@@ -3,15 +3,17 @@ const $ = (s) => document.querySelector(s), key = (...k) => k.map((x) => `<kbd>$
 export const CONTROLS = [
   [key('W', 'A', 'S', 'D'), 'Move (or arrow keys)'], ['Mouse', 'Look (wheel to zoom)'], [key('Shift'), 'Sprint. As a small child: run a few steps'], [key('Space'), 'Jump, or climb when facing a wall. In a fight: dodge. As a baby: haul over a kerb'],
   ['Left click', `Strike, three in a row (or ${key('J')})`], [key('F'), 'Heavy blow: slow, but goes through a guard'], ['Right click', `Guard. Raise it just before a blow lands to parry (or ${key('L')})`], [key('R'), 'Lock on to the nearest enemy'],
-  [key('C'), 'Crouch. Hanging: let go. Swimming: hold to dive'], [key('E'), 'Use what is in front of you: car, motorbike, engine, ledger, dropped weapon, gym machine. Crouched behind an enemy: take them down'], ['Driving', `${key('W', 'S')} go, brake and reverse, ${key('A', 'D')} steer, ${key('Space')} handbrake`], ['Climbing', `Keep ${key('W')} held to climb on, ${key('A', 'D')} to shuffle, ${key('S')} to let go`],
-  [key('Q'), 'Walk or run'], [key('T'), 'Change age, baby or grown (preview)'], [key('V'), 'Switch between Hedzi and Tara, once she has hired you'], [key('O'), 'Change clothes: crimson cloak, stepwell guard, black shirt'], [key('F3'), 'Show world streaming'], [key('Esc'), 'Pause and settings'],
+  [key('C'), 'Crouch. Hanging: let go. Swimming: hold to dive'], [key('E'), 'Use what is in front of you: car, motorbike, engine, ledger, dropped weapon, gym machine, desk, bed, door. Crouched behind an enemy: take them down'], ['Driving', `${key('W', 'S')} go, brake and reverse, ${key('A', 'D')} steer, ${key('Space')} handbrake`], ['Climbing', `Keep ${key('W')} held to climb on, ${key('A', 'D')} to shuffle, ${key('S')} to let go`],
+  [key('Q'), 'Walk or run'], [key('T'), 'Change age, baby or grown (preview)'], [key('V'), 'Switch between Hedzi and Tara, once she has hired you'], [key('O'), 'Change clothes: crimson cloak, stepwell guard, black shirt'], [key('B'), 'Save, wherever you are. The menu keeps three more places'], ['At an engine', `${key('A', 'D')} listen along it, ${key('E')} choose the part that knocks, hold ${key('Space')} to tighten and let go in the green, ${key('C')} to leave it`], [key('M'), 'Rs 1,000 out of nowhere (preview)'], [key('F3'), 'Show world streaming'], [key('Esc'), 'Pause and settings'],
   ['Gamepad', 'Sticks move and look, A jump, climb or dodge, B crouch, X strike or use, Y heavy, LB guard, RB lock on, RT sprint or accelerate, LT brake, D-pad up switch, Start pause'], ['Touch', 'Left side moves, right side looks. Hit, Heavy and Guard appear when there is trouble'],
 ];
 export class UI {
   constructor() { $('#keys').innerHTML = CONTROLS.map(([k, t]) => `<dt>${k}</dt><dd>${t}</dd>`).join(''); this.timers = {}; }
   #show(id, on) { $(id).classList.toggle('on', on); }
+  /** Gone, and out of the way of whatever stands above it. */
+  #fade(id, k, ms) { this.#show(id, false); this.timers[k] = setTimeout(() => { for (const e of $(id).children.length ? $(id).children : [$(id)]) e.textContent = ''; }, ms); }
   title(on) { $('#title').classList.toggle('gone', !on); }
-  caption(text, sec = 4) { clearTimeout(this.timers.c); $('#caption').textContent = text; this.#show('#caption', true); this.timers.c = setTimeout(() => this.#show('#caption', false), sec * 1000); }
+  caption(text, sec = 4) { clearTimeout(this.timers.c); $('#caption').textContent = text; this.#show('#caption', true); this.timers.c = setTimeout(() => this.#fade('#caption', 'c', 700), sec * 1000); }
   goal(head, sub = '') { $('#goal b').textContent = head; $('#goal span').textContent = sub; this.#show('#goal', !!head); }
   sub(t) { if ($('#goal span').textContent !== t) $('#goal span').textContent = t; }
   hint(rows, sec = 14) { clearTimeout(this.timers.h); $('#hint').innerHTML = rows.map(([k, t]) => `${t} ${key(...k)}`).join('<br>'); this.#show('#hint', rows.length > 0); this.timers.h = setTimeout(() => this.#show('#hint', false), sec * 1000); }
@@ -19,7 +21,7 @@ export class UI {
   /** What the use key would do right now, or null. short: the same on a small round button. */
   prompt(t, short = t) { if (t === this.said) return; this.said = t; $('#prompt').innerHTML = t ? `${key('E')} ${t}` : ''; this.#show('#prompt', !!t); $('#tUse').hidden = !t; $('#tUse').textContent = short ?? ''; }
   /** Somebody speaks. */
-  say(name, text, sec = 3.3) { clearTimeout(this.timers.s); $('#say b').textContent = name; $('#say span').textContent = text; this.#show('#say', true); this.timers.s = setTimeout(() => this.#show('#say', false), sec * 1000); }
+  say(name, text, sec = 3.3) { clearTimeout(this.timers.s); $('#say b').textContent = name; $('#say span').textContent = text; this.#show('#say', true); this.timers.s = setTimeout(() => this.#fade('#say', 's', 260), sec * 1000); }
   /** Who is still standing: [{ name, hp, wind, spent, gear }], hp and wind 0..1, or nothing to put it away. */
   vitals(list) {
     const v = $('#vitals'); v.classList.toggle('on', !!list); if (!list) return; while (v.children.length < list.length) v.insertAdjacentHTML('beforeend', '<div><p><b></b><em></em></p><i class="hp"><span></span></i><i class="wind"><span></span></i></div>');
@@ -34,6 +36,16 @@ export class UI {
   drill(q) {
     const e = $('#drill'); e.classList.toggle('on', !!q); $('#ui').classList.toggle('drilling', !!q); if (!q) return; const [head, beat, word, st, wi] = e.children, put = (o, t) => { if (o.textContent !== t) o.textContent = t; }; put(head.children[0], q.name); put(head.children[1], q.rep === undefined ? '' : `${q.rep} of ${q.of}`); beat.style.visibility = q.beat === undefined ? 'hidden' : ''; if (q.beat !== undefined) beat.lastChild.style.left = `${(q.beat * 100).toFixed(1)}%`; put(word, q.word ?? ''); st.querySelector('s').style.transform = `scaleX(${q.strength.toFixed(3)})`; wi.querySelector('s').style.transform = `scaleX(${q.stamina.toFixed(3)})`;
   }
+  /** An engine on the bench: { name, part count, at, wrong, fault (once found), knock 0..1, t, bolts, pull, zone, word }, or null. */
+  bench(q) {
+    const e = $('#bench'); e.classList.toggle('on', !!q); $('#ui').classList.toggle('benching', !!q); if (!q) return; const [head, parts, wave, beat, word] = e.children, put = (o, t) => { if (o.textContent !== t) o.textContent = t; };
+    if (!parts.children.length) { parts.innerHTML = q.parts.map((p) => `<span>${p}</span>`).join(''); wave.innerHTML = '<i></i>'.repeat(31); } put(head.children[0], q.name); put(head.children[1], q.phase === 'listen' ? 'Where does it knock?' : `Bolt ${Math.min(3, q.bolts + 1)} of 3`);
+    [...parts.children].forEach((s, i) => { s.className = q.phase !== 'listen' ? (i === q.fault ? 'yes' : 'no') : i === q.at ? 'at' : q.wrong.has(i) ? 'no' : ''; }); wave.hidden = q.phase !== 'listen'; beat.hidden = q.phase === 'listen';
+    if (!wave.hidden) [...wave.children].forEach((b, i) => { const d = Math.abs(i - 15), beatT = (q.t * 2.2) % 1, hit = Math.exp(-((beatT - d * 0.02) ** 2) * 90); b.style.transform = `scaleY(${Math.min(1, 0.08 + 0.05 * Math.abs(Math.sin(q.t * 9 + i)) + q.knock * hit * (1 - d / 22)).toFixed(3)})`; });
+    else { beat.children[0].style.left = `${q.zone[0] * 100}%`; beat.children[0].style.width = `${(q.zone[1] - q.zone[0]) * 100}%`; beat.children[1].style.transform = `scaleX(${Math.min(1, q.pull).toFixed(3)})`; } put(word, q.word);
+  }
+  /** What he has in his pocket. step: what just came or went. */
+  purse(text, step = 0) { const p = $('#purse'); if (p.textContent !== text) p.textContent = text; if (step) { p.className = step > 0 ? 'up' : 'down'; clearTimeout(this.timers.p); this.timers.p = setTimeout(() => { p.className = ''; }, 1600); } }
   fighting(on) { document.body.classList.toggle('fight', on); }
   riding(on) { document.body.classList.toggle('riding', on); }
   jumpLabel(t) { $('#tJump').textContent = t; }

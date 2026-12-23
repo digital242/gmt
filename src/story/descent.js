@@ -46,4 +46,5 @@ export class Descent {
     if (!P.gateOpen) return ['Neeche', `Find the wheel that opens the water gate, ${way(WINCH, w)}`]; if (!this.said.has('river')) return ['Follow the lullaby up the river', way(NORTH_GATE, w)]; return ['Neeche is open to you', 'The river gate is barred. The lanes and the roofs are not'];
   }
 }
-function way(q, w) { const p = w.hero.pos, dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz), f = w.camera, a = Math.atan2(-f.fz * dx + f.fx * dz, f.fx * dx + f.fz * dz), side = Math.abs(a) < 0.5 ? 'ahead' : Math.abs(a) > 2.5 ? 'behind you' : a > 0 ? 'to the right' : 'to the left'; return `${d < 20 ? Math.round(d) : Math.round(d / 5) * 5} m ${side}`; }
+/** How far something is and which way, as you are looking. */
+export function way(q, w) { const p = w.hero.pos, dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz), f = w.camera, a = Math.atan2(-f.fz * dx + f.fx * dz, f.fx * dx + f.fz * dz), side = Math.abs(a) < 0.5 ? 'ahead' : Math.abs(a) > 2.5 ? 'behind you' : a > 0 ? 'to the right' : 'to the left'; return `${d < 20 ? Math.round(d) : Math.round(d / 5) * 5} m ${side}`; }

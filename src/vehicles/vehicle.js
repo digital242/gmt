@@ -64,6 +64,12 @@ export class Vehicle {
     this.dive += (-a * 0.0036 - this.dive) * damp(7, dt); const tip = clamp(Math.atan((this.v * this.turn) / CENTRE), -0.78, 0.78); this.lean += ((S.wheels === 2 ? tip : -tip * 0.09) - this.lean) * damp(S.wheels === 2 ? 7 : 6, dt);
   }
 
+  /** Carried along a line worked out beforehand, by somebody who knows the way: only the ground under it is felt. */
+  glide(x, z, yaw, v, dt) {
+    const turn = wrapAngle(yaw - this.yaw) / Math.max(dt, 1e-3); this.vel.x = (x - this.pos.x) / Math.max(dt, 1e-3); this.vel.z = (z - this.pos.z) / Math.max(dt, 1e-3); this.pos.x = x; this.pos.z = z; this.yaw = yaw; const e = this.#ground(this.pos.y + this.spec.low + 0.03), k = damp(14, dt); this.pos.y += (e.y - this.pos.y) * k; this.pitch += (e.pitch - this.pitch) * k; this.roll += (e.roll - this.roll) * k;
+    this.dive += (clamp((this.v - v) / Math.max(dt, 1e-3), -6, 6) * 0.0036 - this.dive) * damp(7, dt); this.steer += (clamp((-turn * this.spec.base) / (Math.abs(v) < 0.6 ? 1 : v), -0.6, 0.6) - this.steer) * damp(9, dt); this.v = v; this.spin += (v * dt) / 0.35; this.gas = v > 0.3 ? 0.3 : 0; this.lean *= 1 - damp(6, dt);
+  }
+
   #push() {
     const S = this.spec, hi = this.pos.y + S.high;
     for (const [a, r] of S.discs) { // two wheels can take a flight of steps

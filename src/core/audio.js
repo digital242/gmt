@@ -42,6 +42,13 @@ export class Audio {
   horn() { if (!this.ctx) return; const t = this.ctx.currentTime; for (const [d, l] of [[0, 0.16], [0.24, 0.6]]) for (const f of [392, 494]) this.#tone('sawtooth', f, f * 0.995, 0.055, l, true, t + d); }
   skid() { this.#burst('bandpass', 1500, 800, 3, 0.16, 0.7, 0.03); }
   spanner() { if (!this.ctx) return; const t = this.ctx.currentTime; for (let i = 0; i < 8; i++) this.#tone('triangle', 1500 + (i % 3) * 260, 1300, 0.04, 0.05, true, t + i * 0.36 + (i % 2) * 0.09); }
+  /** Something loose inside an engine. near 0..1: how close the ear is to it. */
+  knock(near = 1) { if (!this.ctx) return; this.#tone('triangle', 210 + near * 60, 120, 0.02 + 0.2 * near * near, 0.07); this.#burst('bandpass', 1300 + near * 900, 700, 4, 0.01 + 0.16 * near * near, 0.045); }
+  /** A spanner taking up the slack; higher as it tightens. */
+  creak(k = 0) { if (!this.ctx) return; this.#tone('sawtooth', 170 + k * 330, 160 + k * 320, 0.018 + k * 0.02, 0.06); }
+  coin(n = 3) { if (!this.ctx) return; const t = this.ctx.currentTime; for (let i = 0; i < n; i++) this.#tone('sine', 2100 + ((i * 377) % 900), 2000 + ((i * 377) % 900), 0.045, 0.3, true, t + i * 0.07); }
+  hammer(near = 1) { if (!this.ctx) return; this.#tone('triangle', 900 + Math.random() * 500, 700, 0.07 * near, 0.06, true); this.#burst('bandpass', 1500, 800, 3, 0.12 * near, 0.06, 0.002, true); }
+  burn() { this.#burst('highpass', 1500, 5200, 0.7, 0.16, 1.1, 0.08); this.#burst('lowpass', 420, 160, 0.7, 0.2, 0.9, 0.1); }
   paper() { this.#burst('highpass', 2200, 4200, 0.8, 0.2, 0.55, 0.02); }
   /** Tara, humming beside you: the same tune, with no door in the way. */
   lullaby() { if (!this.ctx) return; const c = this.ctx, was = this.song, last = this.lastF, g = c.createGain(); g.gain.value = 0.34; g.connect(this.master); g.connect(this.verb); this.song = g; this.lastF = undefined; let t = c.currentTime + 0.2; for (const [n, d] of TUNE.slice(0, 12)) { if (n !== null) this.#hum(SA * 2 * R[n], t, d * 0.66); t += d * 0.66; } this.song = was; this.lastF = last; }

@@ -25,7 +25,7 @@ export class Streamer {
     const out = [], R = Math.ceil(LOAD / CHUNK) + 1, ci = chunkOf(x), cj = chunkOf(z);
     for (let i = ci - R; i <= ci + R; i++) for (let j = cj - R; j <= cj + R; j++) {
       const d = this.dist({ x0: i * CHUNK, z0: j * CHUNK }, x, z), have = this.chunks.get(chunkKey(i, j));
-      if (d < LOAD * Math.max(0.62, this.scale) && (!have || have.era !== this.era)) out.push({ i, j, d: have ? d : d - 1 });
+      if (d < LOAD * Math.max(0.62, this.scale) && (!have || have.era !== this.era || have.stale)) out.push({ i, j, d: have ? d : d - 1 });
     }
     return out.sort((a, b) => a.d - b.d);
   }
@@ -107,6 +107,10 @@ export class Streamer {
   #dispose(c) { this.scene.remove(c.group); c.group.traverse((o) => o.geometry?.dispose()); }
 
   setEra(e) { this.era = e; }
+  /** Something has been built or mended here: make this piece of the city again, in place. The old one stays until the new one is ready. */
+  redo(x, z) { const c = this.chunks.get(chunkKey(chunkOf(x), chunkOf(z))); if (c) c.stale = true; if (this.job && !this.job.low && this.job.i === chunkOf(x) && this.job.j === chunkOf(z)) this.job = null; }
+  /** Is the piece here the way it should be by now? */
+  fresh(x, z) { const c = this.chunks.get(chunkKey(chunkOf(x), chunkOf(z))); return !!c && c.era === this.era && !c.stale; }
   /** True when every chunk within `r` metres exists in the current era. */
   ready(x, z, r = NEAR) { return !this.#wanted(x, z).some((w) => w.d < r - 1); }
 }

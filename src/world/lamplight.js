@@ -3,6 +3,8 @@
 // under the city looks itself up in it. Above the ground none of this applies and the sun does the work.
 import * as THREE from 'three';
 import { GYM } from './gym-plan.js';
+import { estateLamps } from './estate-plan.js';
+import { groundHeight, propsIn } from './layout.js';
 import { C, LAMPS, LANTERNS, TOWER, ring } from './below-plan.js';
 
 const LO = [-93, -62, C.z - 93], SIZE = [186, 58, 186], N = [84, 29, 84], TOP = 3.2;
@@ -21,14 +23,22 @@ export function pour() {
   return { light, from };
 }
 const tex = (data) => { const t = new THREE.Data3DTexture(data, N[0], N[2], N[1]); t.format = THREE.RGBAFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.ClampToEdgeWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
-const p = pour(), COUNT = 12;
-export const LIGHT = { lampC: { value: tex(p.light) }, lampD: { value: tex(p.from) }, roomOn: { value: 0 }, lampFeet: { value: Array.from({ length: COUNT }, () => new THREE.Vector4(0, -999, 0, 0)) } };
+const p = pour(), COUNT = 12, NEAR = 12;
+export const LIGHT = { lampC: { value: tex(p.light) }, lampD: { value: tex(p.from) }, roomOn: { value: 0 }, yard: { value: Array.from({ length: NEAR }, () => new THREE.Vector4(0, -999, 0, 0)) }, yardOn: { value: 0 }, lampFeet: { value: Array.from({ length: COUNT }, () => new THREE.Vector4(0, -999, 0, 0)) } };
 /** Who stands where: a little darkness under each pair of feet. */
 export function stand(list) { const v = LIGHT.lampFeet.value; for (let i = 0; i < COUNT; i++) { const q = list[i]; if (q) v[i].set(q.x, q.y, q.z, 1); else v[i].set(0, -999, 0, 0); } }
 
+// Above the ground a few real lamps are enough: the dozen nearest to you, street lamps and whatever hangs in the workshop and the haveli.
+const posts = []; for (let i = -5; i < 5; i++) for (let j = -5; j < 5; j++) for (const q of propsIn(i, j, 1)) if (q.type === 'lamp') posts.push([q.x, groundHeight(q.x, q.z) + 3.35, q.z, 1.25, true]);
+/** Choose them. night: 0..1. Indoors they burn all day; in the street they only count once the sun has gone. */
+export function burn(at, night, era) {
+  const list = [...(era ? estateLamps() : []), ...(night > 0.02 ? posts : [])].map((q) => ({ q, d: Math.hypot(q[0] - at.x, (q[1] - at.y) * 2.2, q[2] - at.z) })).filter((q) => q.d < 30).sort((a, b) => a.d - b.d).slice(0, NEAR), v = LIGHT.yard.value;
+  LIGHT.yardOn.value = list.length; const edge = list.length === NEAR ? Math.max(12, list[NEAR - 1].d) : 30; v.forEach((o, i) => { const l = list[i]; if (!l) return o.set(0, -999, 0, 0); const [x, y, z, k, street] = l.q; o.set(x, y, z, k * (street ? night : 0.42 + night * 0.58) * Math.min(1, (edge - l.d) / 4 + (i < NEAR - 1 ? 0.12 : 0))); });
+}
+
 const f = (a) => a.map((v) => v.toFixed(2)).join(', ');
 export const LAMP_GLSL = `
-uniform highp sampler3D lampC; uniform highp sampler3D lampD; uniform vec4 lampFeet[${COUNT}]; uniform float roomOn;
+uniform highp sampler3D lampC; uniform highp sampler3D lampD; uniform vec4 lampFeet[${COUNT}]; uniform float roomOn; uniform vec4 yard[${NEAR}]; uniform int yardOn;
 bool roomIn(vec3 q){ return roomOn > 0.5 && all(greaterThan(q, vec3(${f([GYM.room.x0 - 0.14, GYM.y - 0.05, GYM.room.z0 - 0.2])}))) && all(lessThan(q, vec3(${f([GYM.room.x1 + 0.2, GYM.y + GYM.high + 0.03, GYM.room.z1 + 0.2])}))); }
 /** Strip lights under the ceiling of the gym. dir and gloss: a second reading, for what shines. */
 vec3 roomAt(vec3 q, vec3 n, vec3 r, float gloss, out vec3 shine){ const vec2 P[${GYM.lamps.length}] = vec2[](${GYM.lamps.map((l) => `vec2(${f([l.x, l.z])})`).join(', ')}); float e = 0.0, g = 0.0; for (int i = 0; i < ${GYM.lamps.length}; i++) { vec3 d = vec3(P[i].x, ${(GYM.y + GYM.high - 0.1).toFixed(2)}, P[i].y) - q; d.x -= clamp(d.x, -0.68, 0.68); float l2 = dot(d, d); d *= inversesqrt(l2 + 1e-4); e += max(0.0, dot(n, d) * 0.8 + 0.2) / (0.7 + l2 * 0.42); g += pow(max(0.0, dot(r, d)), mix(6.0, 220.0, gloss * gloss)) / (0.8 + l2 * 0.12); } shine = vec3(1.0, 0.96, 0.88) * g; float day = exp(-(q.x - ${GYM.room.x0.toFixed(2)}) * 0.55); return vec3(1.0, 0.95, 0.86) * (e * 1.12 + 0.2 + max(0.0, -n.y) * 0.34) + vec3(1.0, 0.82, 0.6) * day * (0.45 + 0.55 * max(0.0, -n.x)); }
@@ -60,10 +70,14 @@ const SHADE = `
       clearcoatSpecularIndirect = shine * 0.05;
     #endif
   }
+  else {
+  if (yardOn > 0) { vec3 wn = toWorld * normal, wv = normalize(cameraPosition - lp), ref = reflect(-wv, wn); float e = 0.0, g = 0.0, gloss = 1.0 - material.roughness; for (int i = 0; i < yardOn; i++) { vec4 w = yard[i]; vec3 d = w.xyz - lp; float l2 = dot(d, d); if (l2 > 110.0) continue; d *= inversesqrt(l2 + 1e-4); float fall = w.w * smoothstep(110.0, 30.0, l2) / (0.55 + l2 * 0.22); e += fall * max(0.0, dot(wn, d) * 0.78 + 0.22); g += fall * pow(max(0.0, dot(ref, d)), mix(4.0, 90.0, gloss)); }
+    reflectedLight.indirectDiffuse += vec3(1.0, 0.64, 0.33) * e * 2.1 * material.diffuseContribution; reflectedLight.indirectSpecular += vec3(1.0, 0.7, 0.42) * g * gloss * 0.6; }
   #ifdef PERSON
-  else { vec3 wn = toWorld * normal, wv = normalize(cameraPosition - lp); float f = max(0.0, dot(wn, wv)), low = 0.5 - 0.5 * wn.y; // sunlit ground throws warm light back up at people, and the sky catches their edges
+  { vec3 wn = toWorld * normal, wv = normalize(cameraPosition - lp); float f = max(0.0, dot(wn, wv)), low = 0.5 - 0.5 * wn.y; // sunlit ground throws warm light back up at people, and the sky catches their edges
     vec3 bounce = hemisphereLights[0].groundColor * (0.34 + 0.5 * low) * f + hemisphereLights[0].skyColor * 0.55 * pow(1.0 - f, 3.0) * (0.4 + 0.6 * max(0.0, wn.y + 0.5)); reflectedLight.indirectDiffuse += bounce * material.diffuseContribution * 1.25; }
   #endif
+  }
   }
 `;
 /** Teach a material to see by lamplight. Safe to call twice, and on anything. */

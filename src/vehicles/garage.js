@@ -11,7 +11,7 @@ export class Garage {
   constructor(scene, col) {
     this.scene = scene; this.col = col; this.ride = null; this.leaving = false; this.t = 0; this.rev = 0; this.out = false; this.list = [];
     for (const [kind, make] of [['car', makeCar], ['bike', makeBike]]) { const m = make(), v = new Vehicle(kind, col, ...PARK[kind]); v.block(false); v.model = m; m.root.visible = false; m.root.rotation.order = m.body.rotation.order = 'YXZ'; scene.add(m.root); this.list.push(v); }
-    this.street = parked().map((p, i) => ({ ...p, i })); // everything else in town: made when you come near, kept where you leave it
+    this.street = parked().map((p, i) => ({ ...p, x0: p.x, z0: p.z, yaw0: p.yaw, i })); // everything else in town: made when you come near, kept where you leave it
   }
   /** Bring the ones near here to life, one or two a frame, and put far ones away. A moved one is remembered. */
   around(p, near = 95) {
@@ -24,10 +24,14 @@ export class Garage {
   }
   spare = [];
   #model(s) { const i = this.spare.findIndex(([kind, k]) => kind === s.kind && k === s.k); if (i >= 0) return this.spare.splice(i, 1)[0][2]; const m = MAKE[s.kind](s.k); m.root.rotation.order = m.body.rotation.order = 'YXZ'; this.scene.add(m.root); return m; }
+  /** Somebody else's vehicle, here for a while: nobody else gets in unless it is `open`. */
+  guest(kind, k, x, z, yaw) { const v = new Vehicle(kind, this.col, x, z, yaw, `guest:${kind}:${this.guests++}`); v.block(false); v.guest = true; v.k = k; v.model = this.#model({ kind, k }); v.model.root.visible = this.out; this.list.push(v); return v; }
+  guests = 0;
+  dismiss(v) { if (!this.list.includes(v) || v === this.ride) return false; v.block(false); v.model.root.visible = false; this.spare.push([v.kind, v.k, v.model]); this.list.splice(this.list.indexOf(v), 1); return true; }
   /** They exist once Hedzi is grown. Wherever they were left is where they stay. */
-  era(e) { this.out = !!e; for (const v of this.list) { v.model.root.visible = this.out; if (this.out) v.settle(); else v.block(false); } }
+  era(e) { this.out = !!e; for (const v of this.list) { v.model.root.visible = this.out; if (this.out && !v.moving) v.settle(); else v.block(false); } }
   /** The ground they stand on may have been rebuilt or streamed back in. */
-  nearest(p) { let best = null, d = Infinity; if (this.out) for (const v of this.list) { const q = v.near(p) * (v.home ? 1.05 : 1); if (q < d) { d = q; best = v; } } return best; }
+  nearest(p) { let best = null, d = Infinity; if (this.out) for (const v of this.list) { if (v.guest && !v.open) continue; const q = v.near(p) * (v.home ? 1.05 : 1); if (q < d) { d = q; best = v; } } return best; }
 
   enter(v, hero) { this.ride = v; v.driven = true; v.block(false); this.leaving = false; this.t = 0; this.from = { ...hero.pos, yaw: hero.yaw }; }
   /** Returns the place to stand, or null when every side is blocked. */

@@ -2,13 +2,15 @@
 import { makeRng, hash2 } from '../core/math.js';
 import { Batch, Wall } from './batch.js';
 import { DOOR } from './below-plan.js';
+import { ESTATE } from './estate-plan.js';
+import { haveli, workShell } from './estate-build.js';
 import { GYM } from './gym-plan.js';
 import { ALLEYS, CELL, CHUNK, HALF, SHAFT, TANK, WELL, groundHeight, inPit, lotsIn, paving, propsIn, terrainRaw } from './layout.js';
 
-const TRIM = 0xeadcc0, SAND = 0xcfa878, SANDDARK = 0xa8825a, WOOD = 0x6b4426, IRON = 0x3a3532;
-const DYES = [0xc23b22, 0xe08a1c, 0xd8b13a, 0x1f6f66, 0x8c2f5e, 0x2f4f8c, 0xe8dcc0], DOORS = [0x2f6a7a, 0x7a3a22, 0x3f6b4a, 0x5a3a20, 0x9a6a2a];
+export const TRIM = 0xeadcc0, SAND = 0xcfa878, SANDDARK = 0xa8825a, WOOD = 0x6b4426, IRON = 0x3a3532;
+export const DYES = [0xc23b22, 0xe08a1c, 0xd8b13a, 0x1f6f66, 0x8c2f5e, 0x2f4f8c, 0xe8dcc0], DOORS = [0x2f6a7a, 0x7a3a22, 0x3f6b4a, 0x5a3a20, 0x9a6a2a];
 /** Bare lime plaster in the early years; the painted colours arrive with the money. */
-const aged = (c) => [16, 8, 0].reduce((o, s) => o | (Math.round(((c >> s) & 255) * 0.42 + ((0xd2b48a >> s) & 255) * 0.58) << s), 0);
+export const aged = (c) => [16, 8, 0].reduce((o, s) => o | (Math.round(((c >> s) & 255) * 0.42 + ((0xd2b48a >> s) & 255) * 0.58) << s), 0);
 const SHOPS = ['SHARMA SWEETS', 'GUPTA CLOTH', 'NEW LIGHT BANGLES', 'RAJ SPICES', 'MOON TAILORS', 'DESERT RADIO', 'LUCKY TEA', 'ROYAL TURBANS', 'BRASS HOUSE', 'OM GRAINS', 'STAR SANDALS', 'KAMLA SAREES', 'CITY BICYCLES', 'GOLDEN KITES', 'HAVELI BOOKS', 'SUN MEDICINE'];
 export const mul = (hex, k) => ((Math.min(255, ((hex >> 16) & 255) * k) << 16) | (Math.min(255, ((hex >> 8) & 255) * k) << 8) | Math.min(255, (hex & 255) * k)) >>> 0;
 export const FLOOR = 3.3;
@@ -18,7 +20,7 @@ const WHEELS = new Set(['rickshaw', 'wagon', 'van']);
 export function* buildChunk(ci, cj, era) {
   const out = { shell: new Batch(), detail: new Batch(), boxes: [], signs: [], terrain: terrain(ci, cj) };
   yield;
-  for (const lot of lotsIn(ci, cj)) { lot.kind === 'yard' ? yard(out, lot, era) : house(out, lot, era); yield; }
+  for (const lot of lotsIn(ci, cj)) { if (lot.kind === 'gone') continue; if (lot.kind === 'haveli') yield* haveli(out, era); else if (lot.kind === 'yard') yard(out, lot, era); else house(out, lot, era); yield; }
   for (const p of propsIn(ci, cj, era)) if (!WHEELS.has(p.type)) prop(out, p, era);
   for (const a of ALLEYS) if (Math.floor(a.x / CHUNK) === ci && Math.floor(a.z / CHUNK) === cj) lowGate(out, a);
   yield;
@@ -54,8 +56,9 @@ function house(out, l, era) {
   if (l.stairs) { if (along) { stairU = [x1 - SW, x1]; x1 -= SW; } else { stairU = [z1 - SW, z1]; z1 -= SW; } }
   const top = base + l.floors * FLOOR, roofWall = 0.85, fw = new Wall(D, front, x0, x1, z0, z1), sw = new Wall(S, front, x0, x1, z0, z1), W = fw.len;
 
-  const walkIn = l.gym && era;
-  if (walkIn) gymShell(out, sw, fw, l, lo, base, top, colr, trim);
+  const work = l.garage && era && ESTATE.garage, walkIn = (l.gym && era) || work;
+  if (work) workShell(out, sw, fw, l, lo, base, top, colr, trim);
+  else if (walkIn) gymShell(out, sw, fw, l, lo, base, top, colr, trim);
   else {
     S.box('stone', x0, lo - 0.5, z0, x1, base + 0.55, z1, SANDDARK, { ao: 0.6, skip: 'tb' });
     S.box('plaster', x0, base + 0.55, z0, x1, top, z1, colr, { ao: 0.86 });
@@ -80,7 +83,7 @@ function house(out, l, era) {
   if (!l.shop && !l.garage && !walkIn) { fw.box('stone', doorU - 1.1, doorU + 1.1, lo - 0.4, fh + 0.22, 0, 0.6, SAND); const q = fw.bounds(doorU - 1.1, doorU + 1.1, 0, 0.6); solid(out, q.x0, lo - 1, q.z0, q.x1, fh + 0.22, q.z1, true); }
 
   // Ground floor.
-  if (l.garage) garage(out, fw, W, base, era);
+  if (l.garage && !work) garage(out, fw, W, base, era);
   else if (l.shop) shop(out, fw, W, base, lo, rng, era, l);
   else if (!walkIn) {
     fw.arch(doorU, fh + 0.22, 1.15, 2.35, { panel: 'wood', panelHex: rng.pick(DOORS), frame: trim, depth: 0.13, border: 0.2, cusps: 2 });
@@ -114,7 +117,7 @@ function stairs(out, l, su, base, top, lo, along, front) {
   for (let i = 0, u = (su[0] + su[1]) / 2; i < 7; i++) { const a = start - dirUp * i * 0.32, y = base - i * rise, g = along ? groundHeight(u, a) : groundHeight(a, u); if (y < g + 0.04) break; slab(a, a - dirUp * 0.32, y); }
 }
 
-function windowAt(out, w, u, v, rng, trim, barred) {
+export function windowAt(out, w, u, v, rng, trim, barred) {
   const lit = rng.chance(0.13), shutters = !barred && rng.chance(0.4);
   w.arch(u, v, 0.86, 1.45, { panel: lit ? 'glow' : 'dark', panelHex: lit ? 0xd98a3a : 0x2b211c, frame: trim, depth: 0.08, border: 0.11 });
   w.box('stone', u - 0.65, u + 0.65, v - 0.12, v, 0, 0.2, trim); w.box('stone', u - 0.68, u + 0.68, v + 1.62, v + 1.72, 0, 0.3, trim, { skip: '' }); // sill, and a stone hood against the sun
@@ -124,7 +127,7 @@ function windowAt(out, w, u, v, rng, trim, barred) {
 }
 
 /** Overhanging carved balcony with a small domed roof. */
-function jharokha(out, w, u, y, rng, trim, colr) {
+export function jharokha(out, w, u, y, rng, trim, colr) {
   { const q = w.bounds(u - 1.15, u + 1.15, 0, 0.95); solid(out, q.x0, y - 0.1, q.z0, q.x1, y + 2.32, q.z1, true); }
   const hw = 1.0, d = 0.85, c = mul(colr, 1.08);
   for (const s of [-1, 1]) w.quad('stone', s < 0 ? [[u - hw * 0.7, y - 0.75, 0], [u - hw * 0.7, y - 0.05, d * 0.9], [u - hw * 0.7, y - 0.05, 0]].reverse() : [[u + hw * 0.7, y - 0.75, 0], [u + hw * 0.7, y - 0.05, d * 0.9], [u + hw * 0.7, y - 0.05, 0]], trim);
@@ -212,7 +215,7 @@ function yard(out, l, era) {
 }
 
 // ------------------------------------------------------------------ street props
-function tree(out, x, y, z, rng, k = 1) { // neem
+export function tree(out, x, y, z, rng, k = 1) { // neem
   const D = out.shell, h = 3.0 * k; D.lathe('wood', x, y - 0.2, z, [[0.3 * k, 0], [0.21 * k, 0.5], [0.17 * k, h * 0.7], [0.2 * k, h]], 0x5c4632, 8, 0.6); solid(out, x - 0.2, y - 1, z - 0.2, x + 0.2, y + h, z + 0.2, true);
   for (let i = 0; i < 5; i++) { const a = i * 1.26 + rng(), r = 1.3 * k; D.rod('wood', [x, y + h * 0.75, z], [x + Math.cos(a) * r, y + h + 0.9 * k, z + Math.sin(a) * r], 0.07 * k, 0x5c4632); }
   const p = D.part('leaf');
