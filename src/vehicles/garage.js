@@ -5,7 +5,7 @@ import { SEATS, makeBike, makeCar } from './models.js';
 import { SPEC, Vehicle } from './vehicle.js';
 import { MAKE, parked } from './fleet.js';
 
-const PARK = { car: [31.5, 43.6, Math.PI], bike: [31.1, 48.6, Math.PI - 0.5] }, GEARS = { car: [0, 5.5, 10, 14.5, 19], bike: [0, 5, 9, 13.5, 18, 22], rickshaw: [0, 3.5, 6.5, 10, 13.5], wagon: [0, 4.5, 8, 12, 16], van: [0, 4.5, 8, 12, 15] }, GRIP = { L: new THREE.Vector3(0.33, 0.185, -0.215), R: new THREE.Vector3(-0.33, 0.185, -0.215) };
+const PARK = { car: [31.5, 43.6, Math.PI], bike: [31.1, 48.6, Math.PI - 0.5] }, GEARS = { car: [0, 5.5, 10, 14.5, 19], bike: [0, 5, 9, 13.5, 18, 22], rickshaw: [0, 3.5, 6.5, 10, 13.5], wagon: [0, 4.5, 8, 12, 16], van: [0, 4.5, 8, 12, 15], taxi: [0, 5, 9, 13, 18], hatch: [0, 5, 9, 13.5, 18.5], saloon: [0, 6, 11, 16, 22], jeep: [0, 5, 9.5, 14, 19], bus: [0, 3.5, 6.5, 10, 15] }, GRIP = { L: new THREE.Vector3(0.33, 0.185, -0.215), R: new THREE.Vector3(-0.33, 0.185, -0.215) };
 
 export class Garage {
   constructor(scene, col) {

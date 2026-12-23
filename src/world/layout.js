@@ -1,8 +1,9 @@
-// The plan of Suryapur's old city. Pure data and functions: no rendering, no DOM.
+// The plan of Dheradhun's old city. Pure data and functions: no rendering, no DOM.
 // One continuous coordinate space in metres. x = east, z = south, y = up.
 import { hash2, makeRng, noise2, smooth } from '../core/math.js';
 import { C, HALL, TOWER, belowGround, belowWater, ring, roofAt } from './below-plan.js';
 import { HAVELI } from './estate-plan.js';
+import { GATE, inMetro, shape } from './metro-plan.js';
 
 export const CHUNK = 40;          // streaming cell size
 export const CELL = 2;            // terrain lattice size
@@ -24,7 +25,8 @@ export const STREETS_X = [[-176, 8], [-148, 4], [-110, 6], [-70, 4.5], [-33, 7],
 export const STREETS_Z = [[-176, 8], [-150, 4], [-112, 6], [-74, 4.5], [-36, 7], [36, 7], [74, 4.5], [112, 6], [150, 4], [176, 8]];
 export const isChowk = (x, z) => Math.abs(x) < 36.5 && Math.abs(z) < 39.5;
 
-export function terrainRaw(x, z) {
+export function terrainRaw(x, z) { return x > 184 ? shape(x, z, desert(x, z), desert) : desert(x, z); }
+function desert(x, z) {
   const flat = smooth(30, 78, Math.max(Math.abs(x), Math.abs(z)));       // the chowk is level
   let h = (noise2(x / 60, z / 60, 3) - 0.5) * 2.4 * flat;
   h += 8 * smooth(150, 20, Math.hypot(x + 125, z + 120)) * flat;          // the old quarter climbs a hill

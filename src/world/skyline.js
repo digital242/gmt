@@ -1,0 +1,25 @@
+// What stands on the horizon: plain blocks in the colour of the haze, one for every house in both towns, so that each can be
+// seen from the other. They stand just inside the real houses, and disappear behind them as those are built.
+import * as THREE from 'three';
+import { Batch } from './batch.js';
+import { HALF, LOTS, groundHeight } from './layout.js';
+import { PLOTS, TOWERS, heightOf } from './metro-plan.js';
+
+const block = (b, x0, z0, x1, z1, y0, y1, k = 0.6) => b.box('far', x0 + k, y0, z0 + k, x1 - k, y1 - k, z1 - k, 0xffffff, { ao: 1 });
+const mesh = (b, mat) => { const g = b.geometries()[0][1], m = new THREE.Mesh(g, mat); m.renderOrder = -5; m.matrixAutoUpdate = false; return m; };
+export class Skyline {
+  constructor(scene, sky, night) {
+    const mat = new THREE.ShaderMaterial({ uniforms: { hor: sky.u.hor, land: sky.u.land, dusk: night, look: { value: 1 } }, vertexShader: 'varying vec3 vW, vN; void main(){ vW = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `varying vec3 vW, vN; uniform vec3 hor, land; uniform float dusk; float hh(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+        void main(){ float d = length(vW - cameraPosition); if (d < 96.0) discard; float air = min(0.86, 1.0 - exp(-d * d * 0.0000518)); air = mix(air, 0.93, smoothstep(320.0, 900.0, d)); vec3 c = mix(land, hor, 0.3) * (0.62 + 0.3 * max(0.0, dot(vN, normalize(vec3(-0.4, 0.5, 0.5))))); vec2 g = vec2((vW.x + vW.z) / 3.2, vW.y / 3.5), id = floor(g), f = fract(g); float w = step(0.25, f.x) * step(f.x, 0.75) * step(0.3, f.y) * step(f.y, 0.75) * step(0.5, abs(vN.x) + abs(vN.z)); c += vec3(1.0, 0.72, 0.4) * w * step(0.62, hh(id)) * dusk * 1.1; c = mix(c, hor, air); if (dusk > 0.0) c += vec3(1.0, 0.7, 0.4) * w * step(0.62, hh(id)) * dusk * 0.12;
+          gl_FragColor = vec4(c, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }` });
+    const a = new Batch(), b = new Batch(); for (const p of PLOTS) { if (p.kind === 'kesari') { const T = TOWERS.kesari; block(a, T.x0, T.z0, T.x1, T.z1, -1, T.h); } else if (p.floors) block(a, p.x0, p.z0, p.x1, p.z1 - (p.kind === 'bank' ? 4 : p.kind === 'cinema' ? 6 : 0), -1, p.kind === 'cinema' ? 13 : heightOf(p), p.floors > 12 ? 3 : 1); }
+    for (const l of LOTS) if (l.kind === 'house') { const y = groundHeight(l.cx, l.cz); block(b, l.x0, l.z0, l.x1, l.z1, y - 2, y + l.floors * 3.3 - 0.4, 0.5); } const H = HALF; for (const [x0, z0, x1, z1] of [[-H - 5, -H - 5, H + 5, -H], [-H - 5, H, H + 5, H + 5], [-H - 5, -H, -H, H]]) block(b, x0, z0, x1, z1, -3, 11, 0.4); block(b, H, -H, H + 5, 32, -3, 11, 0.4); block(b, H, 40, H + 5, H, -3, 11, 0.4);
+    this.city = mesh(a, mat); this.town = mesh(b, mat); scene.add(this.city, this.town);
+  }
+  /** The city is only there once the years have passed. */
+  update(era, p, deep) { const up = deep === 'above'; this.city.visible = up && !!era; this.town.visible = up && p.x > 60; }
+}

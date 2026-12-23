@@ -1,6 +1,8 @@
-// Everything else on wheels in Suryapur: auto-rickshaws, tempos and little delivery vans. Original shapes, made in code.
+// Everything else on wheels in Dheradhun: auto-rickshaws, tempos and little delivery vans. Original shapes, made in code.
 import * as THREE from 'three';
 import { CHUNK, HALF, propsIn } from '../world/layout.js';
+import { KERBSIDE } from '../world/metro-plan.js';
+import { MOTORS } from './motors.js';
 import { Sculpt, build, lettering, place } from './models.js';
 
 const range = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n), IRON = 0x3a3634, RUBBER = 0x17171a, STEEL = 0xb4b2aa;
@@ -32,7 +34,7 @@ function autoBody(hood, coat) {
 export function makeAuto(k = 0) {
   const [hood, coat] = [[0xe3b024, 0x1f6b3a], [0xe3b024, 0x1b1c1e], [0xd8c69a, 0x2c5f86], [0xd9602a, 0x2a5a4a]][k % 4], root = new THREE.Group(), body = build(autoBody(hood, coat)), small = wheel(0.25, 0.055, 0x8a8a86), wheels = hubs(root, [[0, 0.25, 1.06, true], [0.6, 0.25, -0.82, false], [-0.6, 0.25, -0.82, false]], small), s = new Sculpt(); root.name = 'Auto-rickshaw'; root.add(body);
   s.rod('dark', [0, 0, 0], [0, 0, 0.1], 0.03, 0x1a1a1a, 10); s.tube('chrome', [[-0.13, 0.05, -0.01], [0, 0.0, 0.02], [0.13, 0.05, -0.01]], 0.012, STEEL, 8); for (const x of [-1, 1]) s.rod('rubber', [x * 0.12, 0.05, -0.005], [x * 0.24, 0.05, -0.03], 0.018, 0x151515, 10); const helm = build(s), column = place(new THREE.Group(), 0, 1.02, 0.52, 0, 0.75); column.add(helm); body.add(column);
-  body.add(place(lettering('HORN OK PLEASE', 0.62, 0.075, '#f4e3bd'), 0, 0.86, -1.292, Math.PI), place(lettering(`SRP ${1100 + k * 37}`, 0.34, 0.1, '#17120c', '#e9b94c'), 0, 0.56, -1.292, Math.PI), place(lettering(['MAA KA AASHIRWAD', 'DESERT QUEEN', 'SURYA EXPRESS', 'LUCKY SEVEN'][k % 4], 0.6, 0.07, '#7a2417'), 0, 1.78, -1.215, Math.PI, 0.55)); return { root, body, wheels, helm, turnSteer: 1.4 };
+  body.add(place(lettering('HORN OK PLEASE', 0.62, 0.075, '#f4e3bd'), 0, 0.86, -1.292, Math.PI), place(lettering(`DHR ${1100 + k * 37}`, 0.34, 0.1, '#17120c', '#e9b94c'), 0, 0.56, -1.292, Math.PI), place(lettering(['MAA KA AASHIRWAD', 'DESERT QUEEN', 'SURYA EXPRESS', 'LUCKY SEVEN'][k % 4], 0.6, 0.07, '#7a2417'), 0, 1.78, -1.215, Math.PI, 0.55)); return { root, body, wheels, helm, turnSteer: 1.4 };
 }
 function tempoBody(shut, coat) {
   const b = new Sculpt(); hull(b, 'paint', [[0.72, 0.78, 0.46, 1.2], [0.8, 0.8, 0.44, 1.22], [1.9, 0.8, 0.44, 1.2], [2.06, 0.77, 0.48, 1.16], [2.12, 0.7, 0.54, 1.08]], coat, 0.12); hull(b, 'paint', [[0.72, 0.74, 1.9, 2.04], [0.78, 0.77, 1.88, 2.06], [1.6, 0.76, 1.88, 2.05], [1.7, 0.7, 1.9, 2.0]], coat, 0.07);
@@ -48,8 +50,8 @@ function tempoBody(shut, coat) {
 export function makeTempo(shut, k = 0) {
   const coat = (shut ? [0x2f5d8a, 0x9c2f22, 0x2a6a58] : [0xb8452a, 0xd08a1e, 0x3a5f8a])[k % 3], root = new THREE.Group(), body = build(tempoBody(shut, coat)), wheels = hubs(root, [[0.7, 0.33, 1.42, true], [-0.7, 0.33, 1.42, true], [0.7, 0.33, -1.33, false], [-0.7, 0.33, -1.33, false]], wheel(0.33, 0.1, 0xd6cfb8)), s = new Sculpt(); root.name = shut ? 'Delivery van' : 'Tempo'; root.add(body);
   s.ring('dark', [0, 0, 0], 0.185, 0.014, 0x1a120c, 28); for (const a of [0.1, Math.PI - 0.1, -Math.PI / 2]) s.rod('dark', [0, 0, 0.02], [Math.cos(a) * 0.185, Math.sin(a) * 0.185, 0], 0.01, 0x2a2420, 6); s.rod('dark', [0, 0, -0.01], [0, 0, 0.05], 0.045, 0x1a1a1a, 12); const helm = build(s), column = place(new THREE.Group(), -0.36, 1.24, 1.5, 0, 0.6); column.add(helm); body.add(column);
-  const plate = `SRP ${2200 + k * 41}`; body.add(place(lettering(plate, 0.4, 0.11, '#17120c', '#e9b94c'), 0, 0.62, 2.125), place(lettering(plate, 0.4, 0.11, '#17120c', '#e9b94c'), 0, 0.5, -2.05, Math.PI), place(lettering('BLOW HORN', 0.9, 0.16, '#f4e3bd'), 0, shut ? 1.7 : 0.86, shut ? -2.027 : -2.046, Math.PI)); if (shut) for (const q of [1, -1]) body.add(place(lettering(['KAMLA SAREES', 'SHARMA SWEETS', 'NEW LIGHT DAIRY'][k % 3], 2.1, 0.36, ['#1f4f77', '#7a2417', '#1f5a48'][k % 3]), q * 0.868, 1.5, -0.66, (q * Math.PI) / 2)); return { root, body, wheels, helm, turnSteer: 4.6 };
+  const plate = `DHR ${2200 + k * 41}`; body.add(place(lettering(plate, 0.4, 0.11, '#17120c', '#e9b94c'), 0, 0.62, 2.125), place(lettering(plate, 0.4, 0.11, '#17120c', '#e9b94c'), 0, 0.5, -2.05, Math.PI), place(lettering('BLOW HORN', 0.9, 0.16, '#f4e3bd'), 0, shut ? 1.7 : 0.86, shut ? -2.027 : -2.046, Math.PI)); if (shut) for (const q of [1, -1]) body.add(place(lettering(['KAMLA SAREES', 'SHARMA SWEETS', 'NEW LIGHT DAIRY'][k % 3], 2.1, 0.36, ['#1f4f77', '#7a2417', '#1f5a48'][k % 3]), q * 0.868, 1.5, -0.66, (q * Math.PI) / 2)); return { root, body, wheels, helm, turnSteer: 4.6 };
 }
-export const MAKE = { rickshaw: makeAuto, wagon: (k) => makeTempo(false, k), van: (k) => makeTempo(true, k) };
+export const MAKE = { ...MOTORS, rickshaw: makeAuto, wagon: (k) => makeTempo(false, k), van: (k) => makeTempo(true, k) };
 /** Where each of them stands when the years have passed. */
-export function parked() { const out = [], R = Math.ceil((HALF + 20) / CHUNK); for (let i = -R; i < R; i++) for (let j = -R; j < R; j++) for (const p of propsIn(i, j, 1)) if (MAKE[p.type]) out.push({ kind: p.type, x: p.x, z: p.z, yaw: p.yaw, k: Math.abs(p.seed ?? 0) }); return out; }
+export function parked() { const out = [], R = Math.ceil((HALF + 20) / CHUNK); for (let i = -R; i < R; i++) for (let j = -R; j < R; j++) for (const p of propsIn(i, j, 1)) if (MAKE[p.type]) out.push({ kind: p.type, x: p.x, z: p.z, yaw: p.yaw, k: Math.abs(p.seed ?? 0) }); return [...out, ...KERBSIDE.map((q) => ({ kind: q.kind, x: q.x, z: q.z, yaw: q.yaw, k: q.k }))]; } // the city's come last, so that older saved games still count the others the same way

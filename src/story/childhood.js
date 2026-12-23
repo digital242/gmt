@@ -18,7 +18,7 @@ export function walker(keys, t, rest) { const [x, z] = along(keys, t), [x1, z1] 
 /** The morning you were left. The bin stands where the city puts what it does not want. */
 export const LEFT = {
   len: 18.6,
-  say: [[0.6, 'cap', 'Suryapur, twenty-four years ago', 3.6], [6.3, 'cap', 'Nobody had wanted a child. She had been told so every day.', 4.6], [11.6, 'cap', 'So she left you where the city leaves what it does not want.', 4.8], [15.35, 'cue', 'creak'], [16.1, 'cue', 'tip']],
+  say: [[0.6, 'cap', 'Dheradhun, twenty-four years ago', 3.6], [6.3, 'cap', 'Nobody had wanted a child. She had been told so every day.', 4.6], [11.6, 'cap', 'So she left you where the city leaves what it does not want.', 4.8], [15.35, 'cue', 'creak'], [16.1, 'cue', 'tip']],
   at(t) {
     const face = Math.atan2(BIN.x - 2.15, BIN.z - 58.72), m = walker([[0, -1.7, 70.5], [3.2, -0.2, 63.4], [5.6, 2.15, 58.72], [11.1, 2.15, 58.72], [13.2, 0.9, 61.6], [14.1, 0.85, 61.9], [18.6, -2.2, 71.5]], t, t > 13 ? Math.PI - 0.55 : face);
     const kneel = smooth(5.5, 6.9, t) - smooth(9.9, 11, t), low = smooth(6.7, 8.3, t), free = smooth(9, 9.7, t), tip = Math.min(1, Math.max(0, (t - 16.0) / 0.95) ** 2.2), out = smooth(16.7, 18.4, t);

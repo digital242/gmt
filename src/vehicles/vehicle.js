@@ -11,6 +11,14 @@ Object.assign(SPEC, {
   wagon: { name: 'Tempo', wheels: 4, discs: [[1.32, 0.84], [0.44, 0.88], [-0.44, 0.88], [-1.2, 0.88]], low: 0.34, high: 1.9, base: 2.75, track: 1.4, accel: 6, brake: 13, top: 16, reverse: 5, steer: 0.68, grip: 8, slide: 1.9, exit: [1.42, 2.8], reach: [3, 2.3], boxes: [[1.4, 0.8, 2.05], [0.4, 0.86, 1.1], [-0.5, 0.86, 1.1], [-1.2, 0.86, 1.1]] },
 });
 SPEC.van = { ...SPEC.wagon, name: 'Delivery van', accel: 5.4, top: 15, high: 2.05, boxes: SPEC.wagon.boxes.map(([a, r]) => [a, r, 2.1]) };
+// What the city drives.
+Object.assign(SPEC, {
+  taxi: { name: 'Taxi', wheels: 4, discs: [[1.24, 0.8], [0.4, 0.82], [-0.4, 0.82], [-1.2, 0.8]], low: 0.3, high: 1.45, base: 2.44, track: 1.4, accel: 6.8, brake: 14, top: 18, reverse: 5.5, steer: 0.74, grip: 8, slide: 1.8, exit: [1.35, 2.6], reach: [2.7, 2.1], boxes: [[1.35, 0.76, 0.9], [0.5, 0.8, 1.5], [-0.4, 0.8, 1.54], [-1.25, 0.76, 1.3]] },
+  saloon: { name: 'Black saloon', wheels: 4, discs: [[1.6, 0.92], [0.55, 0.94], [-0.55, 0.94], [-1.6, 0.92]], low: 0.3, high: 1.4, base: 2.88, track: 1.56, accel: 8.4, brake: 16, top: 22, reverse: 6, steer: 0.72, grip: 8, slide: 1.7, exit: [1.45, 3.1], reach: [3.1, 2.3], boxes: [[1.7, 0.86, 0.94], [0.7, 0.9, 1.1], [-0.3, 0.9, 1.44], [-1.6, 0.86, 1]] },
+  jeep: { name: 'Jeep', wheels: 4, discs: [[1.3, 0.92], [0.45, 0.94], [-0.45, 0.94], [-1.35, 0.92]], low: 0.42, high: 1.8, base: 2.7, track: 1.6, accel: 7.4, brake: 14, top: 19, reverse: 6, steer: 0.7, grip: 7.5, slide: 1.8, exit: [1.5, 2.9], reach: [3, 2.3], boxes: [[1.5, 0.88, 1.12], [0.4, 0.92, 1.86], [-0.6, 0.92, 1.86], [-1.5, 0.88, 1.8]] },
+  bus: { name: 'City bus', wheels: 4, discs: [[4, 1.12], [2.4, 1.2], [0.8, 1.2], [-0.8, 1.2], [-2.4, 1.2], [-3.95, 1.12]], low: 0.42, high: 3, base: 5.6, track: 2.1, accel: 4.2, brake: 11, top: 15, reverse: 4, steer: 0.62, grip: 9, slide: 2.4, exit: [1.9, 5.6], reach: [5.4, 2.6], boxes: [[4, 1.15, 3], [2.4, 1.2, 3], [0.8, 1.2, 3], [-0.8, 1.2, 3], [-2.4, 1.2, 3], [-4, 1.15, 3]] },
+});
+SPEC.hatch = { ...SPEC.taxi, name: 'Hatchback', accel: 7.2, top: 18.5 };
 export const CENTRE = 9.8;
 
 export class Vehicle {

@@ -1,5 +1,5 @@
 // The Maharani (a long black saloon) and the Bijlee (a 350 single), modelled here in code. No outside geometry or images.
-// Both face +z with the wheels on y = 0. Left is +x, so the driver sits on the right, as in Suryapur.
+// Both face +z with the wheels on y = 0. Left is +x, so the driver sits on the right, as in Dheradhun.
 import * as THREE from 'three';
 import { clamp, lerp, smooth } from '../core/math.js';
 import { Batch } from '../world/batch.js';
@@ -115,7 +115,7 @@ export function makeCar() {
   for (const [x, z] of [[0.8, AXLE], [-0.8, AXLE], [0.8, -AXLE], [-0.8, -AXLE]]) { const hub = new THREE.Group(), w = proto.clone(); hub.position.set(x, R, z); w.rotation.order = 'YXZ'; if (x < 0) w.rotation.y = Math.PI; hub.add(w); hub.userData = { front: z > 0, side: Math.sign(x), tyre: w }; root.add(hub); wheels.push(hub); }
   const s = new Sculpt(); s.ring('dark', [0, 0, 0], 0.185, 0.0125, 0x1a120c, 32); s.ring('chrome', [0, 0, -0.012], 0.1, 0.005, CHROME, 24); for (const a of [0.12, Math.PI - 0.12, -Math.PI / 2]) s.rod('chrome', [0, 0, 0.02], [Math.cos(a) * 0.185, Math.sin(a) * 0.185, 0], 0.009, CHROME, 6); s.rod('dark', [0, 0, -0.012], [0, 0, 0.36], 0.026, DARK, 12); s.rod('chrome', [0, 0, -0.022], [0, 0, -0.01], 0.028, GOLD, 16);
   const column = place(new THREE.Group(), -0.36, 0.86, 0.34, 0, 0.46), helm = build(s); column.add(helm); body.add(column);
-  body.add(place(lettering('SRP 0024', 0.36, 0.11, '#17120c', '#e9b94c'), 0, 0.36, 2.612 + 0.03), place(lettering('SRP 0024', 0.36, 0.11, '#17120c', '#e9b94c'), 0, 0.66, bow(-2.5, 0) - 0.02, Math.PI), place(lettering('MAHARANI', 0.34, 0.042, '#e8b95a'), 0.27, 0.79, bow(-2.5, 0.3) - 0.015, Math.PI));
+  body.add(place(lettering('DHR 0024', 0.36, 0.11, '#17120c', '#e9b94c'), 0, 0.36, 2.612 + 0.03), place(lettering('DHR 0024', 0.36, 0.11, '#17120c', '#e9b94c'), 0, 0.66, bow(-2.5, 0) - 0.02, Math.PI), place(lettering('MAHARANI', 0.34, 0.042, '#e8b95a'), 0.27, 0.79, bow(-2.5, 0.3) - 0.015, Math.PI));
   for (const s2 of [1, -1]) { const z = 1.1 * 1, y = 0.7; body.add(place(lettering('MAHARANI', 0.3, 0.037, '#e8b95a'), s2 * (wide(-1.95 * z, y) + 0.004), y, -2.12, (s2 * Math.PI) / 2)); }
   return { root, body, wheels, helm, turnSteer: 5.2 };
 }
@@ -162,10 +162,11 @@ export function makeBike() {
   const inv = new THREE.Vector3(0, WR - 0.9, FRONT - 0.42).applyAxisAngle(new THREE.Vector3(1, 0, 0), RAKE), front = new THREE.Group(), upright = place(new THREE.Group(), inv.x, inv.y, inv.z, 0, RAKE); front.add(build(bikeWheel(false))); upright.add(front); const fender = new Sculpt(); guard(fender, [0, 0], 0.07, -1.35, 0.75, WR + 0.03); for (const s of [1, -1]) fender.tube('chrome', [[s * 0.068, 0.02, -0.01], [s * 0.066, 0.21, -0.31]], 0.006, CHROME, 6); upright.add(build(fender)); fork.add(upright);
   const prop = new Sculpt(); prop.tube('dark', [[0, 0, 0], [0.11, -0.22, -0.12]], 0.011, DARK, 7); prop.tube('dark', [[0.09, -0.22, -0.12], [0.14, -0.225, -0.12]], 0.014, DARK, 7); const stand = place(build(prop), 0.13, 0.25, -0.18); body.add(stand);
   fork.add(place(build(bikeLamp()), 0, 0.035, 0.15, 0, RAKE)); const rear = place(new THREE.Group(), 0, WR, REAR); rear.add(build(bikeWheel(true))); body.add(rear);
-  body.add(place(lettering('SRP 0350', 0.2, 0.09, '#17120c', '#e9b94c'), 0, 0.57, REAR - 0.398, Math.PI, 0.12)); for (const s of [1, -1]) body.add(place(lettering('BIJLEE', 0.17, 0.04, '#e8b95a'), s * 0.149, 0.8, 0.13, (s * Math.PI) / 2));
+  body.add(place(lettering('DHR 0350', 0.2, 0.09, '#17120c', '#e9b94c'), 0, 0.57, REAR - 0.398, Math.PI, 0.12)); for (const s of [1, -1]) body.add(place(lettering('BIJLEE', 0.17, 0.04, '#e8b95a'), s * 0.149, 0.8, 0.13, (s * Math.PI) / 2));
   return { root, body, fork, front, rear, stand };
 }
 /** Where a person sits and holds on, in each vehicle's own space. */
 export const SEATS = { car: { hip: [-0.36, 0.475, -0.17], helm: [-0.36, 0.86, 0.34], tilt: 0.46, feet: [0.33, 0.44] }, bike: { hip: [0, 0.905, -0.33], pegs: [0.21, 0.345, -0.02] }, beside: { hip: [0.36, 0.475, -0.17], feet: [0.33, 0.42] }, behind: { hip: [0, 0.965, -0.68], pegs: [0.22, 0.36, -0.36] },
   rickshaw: { hip: [0, 0.8, -0.04], helm: [0, 1.02, 0.52], tilt: 0.75, feet: [0.41, 0.42] }, 'rickshaw beside': { hip: [0.1, 0.86, -0.86], feet: [0.41, -0.32] }, wagon: { hip: [-0.36, 0.96, 0.98], helm: [-0.36, 1.24, 1.5], tilt: 0.6, feet: [0.6, 1.52] }, 'wagon beside': { hip: [0.36, 0.96, 0.98], feet: [0.6, 1.5] } };
+for (const [n, y, x, z, R] of [['taxi', 0.5, 0.34, -0.05, 0], ['hatch', 0.49, 0.34, -0.05, 0], ['saloon', 0.48, 0.4, -0.02, 0], ['jeep', 0.62, 0.4, -0.02, 0], ['bus', 1.17, 0.62, 3.46, 0]]) { SEATS[n] = { hip: [-x, y, z], helm: [-x, y + 0.36, z + (n === 'bus' ? 0.5 : 0.5)], tilt: n === 'bus' ? 0.9 : 0.5, feet: [y - 0.14 - (n === 'bus' ? 0.22 : 0), z + 0.58] }; SEATS[`${n} beside`] = { hip: [n === 'bus' ? 0.68 : x, y, n === 'bus' ? 2.8 : z], feet: [y - 0.14, (n === 'bus' ? 2.8 : z) + 0.56] }; }
 SEATS.van = SEATS.wagon; SEATS['van beside'] = SEATS['wagon beside'];

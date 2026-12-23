@@ -1,4 +1,4 @@
-// The two places in Suryapur that can become his: Iqbal's garage and the old haveli on the west side of the chowk. Where
+// The two places in Dheradhun that can become his: Iqbal's garage and the old haveli on the west side of the chowk. Where
 // everything in them is, and how far the work has got. Pure numbers: building, walls, light and story all read these.
 
 /** What has been done so far. garage: 0 shut, 1 open. haveli: 0 ruin, 1 bought, 2 walls and water, 3 rooms, 4 garden and lights. */

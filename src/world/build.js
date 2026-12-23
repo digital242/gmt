@@ -5,6 +5,8 @@ import { DOOR } from './below-plan.js';
 import { ESTATE } from './estate-plan.js';
 import { haveli, workShell } from './estate-build.js';
 import { GYM } from './gym-plan.js';
+import { buildMetro, highway } from './metro-build.js';
+import { GATE } from './metro-plan.js';
 import { ALLEYS, CELL, CHUNK, HALF, SHAFT, TANK, WELL, groundHeight, inPit, lotsIn, paving, propsIn, terrainRaw } from './layout.js';
 
 export const TRIM = 0xeadcc0, SAND = 0xcfa878, SANDDARK = 0xa8825a, WOOD = 0x6b4426, IRON = 0x3a3532;
@@ -18,13 +20,15 @@ export const FLOOR = 3.3;
 /** These can be driven, so they are never part of the street: see vehicles/fleet.js. */
 const WHEELS = new Set(['rickshaw', 'wagon', 'van']);
 export function* buildChunk(ci, cj, era) {
+  if (ci >= 16 && ci < 26 && cj >= -4 && cj < 6) return yield* buildMetro(ci, cj, era);
   const out = { shell: new Batch(), detail: new Batch(), boxes: [], signs: [], terrain: terrain(ci, cj) };
   yield;
   for (const lot of lotsIn(ci, cj)) { if (lot.kind === 'gone') continue; if (lot.kind === 'haveli') yield* haveli(out, era); else if (lot.kind === 'yard') yard(out, lot, era); else house(out, lot, era); yield; }
   for (const p of propsIn(ci, cj, era)) if (!WHEELS.has(p.type)) prop(out, p, era);
   for (const a of ALLEYS) if (Math.floor(a.x / CHUNK) === ci && Math.floor(a.z / CHUNK) === cj) lowGate(out, a);
   yield;
-  cityWall(out, ci, cj);
+  cityWall(out, ci, cj, era);
+  if (ci >= 4 && ci < 16) highway(out, ci, cj);
   if (ci === -1 && cj === -1) { tank(out); yield; }
   if (ci >= -1 && ci <= 0 && cj >= -1 && cj <= 0) { stepwell(out, ci, cj, era); yield; }
   return out;
@@ -267,20 +271,27 @@ export function prop(out, { type, x, z, yaw, seed, y = groundHeight(x, z) }, era
 }
 
 // ------------------------------------------------------------------ city wall
-function cityWall(out, ci, cj) {
+function cityWall(out, ci, cj, era) {
   const x0 = ci * CHUNK, z0 = cj * CHUNK, x1 = x0 + CHUNK, z1 = z0 + CHUNK, a = HALF, t = 5, H = 11, S = out.shell;
   const seg = (sx0, sz0, sx1, sz1, horiz) => {
     const X0 = Math.max(x0, sx0), X1 = Math.min(x1, sx1), Z0 = Math.max(z0, sz0), Z1 = Math.min(z1, sz1); if (X1 - X0 < 0.01 || Z1 - Z0 < 0.01) return;
     const [lo, hi] = lowest(X0, X1, Z0, Z1); S.box('stone', X0, lo - 2, Z0, X1, hi + H, Z1, SAND, { ao: 0.6 }); solid(out, X0, lo - 4, Z0, X1, hi + H + 1.4, Z1); out.boxes.at(-1).sheer = true;
     for (let u = (horiz ? X0 : Z0) + 0.5; u < (horiz ? X1 : Z1); u += 2) for (const e of horiz ? [Z0, Z1 - 0.6] : [X0, X1 - 0.6]) horiz ? S.box('stone', u, hi + H, e, u + 1.2, hi + H + 1.2, e + 0.6, SAND) : S.box('stone', e, hi + H, u, e + 0.6, hi + H + 1.2, u + 1.2, SAND);
   };
-  seg(-a - t, -a - t, a + t, -a, true); seg(-a - t, a, a + t, a + t, true); seg(-a - t, -a, -a, a, false); seg(a, -a, a + t, a, false);
+  seg(-a - t, -a - t, a + t, -a, true); seg(-a - t, a, a + t, a + t, true); seg(-a - t, -a, -a, a, false); seg(a, -a, a + t, GATE.z0, false); seg(a, GATE.z1, a + t, a, false); if (ci === 4 && cj === 0) eastGate(out, era);
   for (const s of [-1, 1]) for (let k = -4; k <= 4; k++) for (const horiz of [true, false]) {
     const c = k * 44 + (k ? 0 : 0), bx = horiz ? c : s * (a + 1), bz = horiz ? s * (a + 1) : c;
     if (horiz && k === 0) { if (bx >= x0 && bx < x1 && bz >= z0 && bz < z1) gate(out, s, a); continue; }
     if (bx < x0 || bx >= x1 || bz < z0 || bz >= z1) continue;
     const y = groundHeight(bx, bz); S.lathe('stone', bx, y - 2, bz, [[4.4, 0], [3.8, 5], [3.6, 15], [4.1, 15.4], [4.1, 16.6], [3.6, 16.6]], mul(SAND, 0.96), 16, 0.6); S.lathe('plaster', bx, y + 14.4, bz, [[2.4, 0], [2.6, 0.6], [2.1, 1.9], [0.8, 3], [0.15, 3.5], [0, 4.4]], 0xd8b88c, 14); solid(out, bx - 3.1, y - 4, bz - 3.1, bx + 3.1, y + 15, bz + 3.1); out.boxes.at(-1).sheer = true;
   }
+}
+/** The way to the city. In the early years nobody has any business out there, and the leaves are shut. */
+function eastGate(out, era) {
+  const { x0, x1, z0, z1, z } = GATE, y = groundHeight(x0 - 1, z), S = out.shell, D = out.detail, w = new Wall(S, 'W', x0, x1, z0 - 1, z1 + 1), H = 11.4, high = 7.6; S.box('stone', x0, y + high, z0 - 0.02, x1, y + H, z1 + 0.02, 0xd2a578, { skip: '' }); solid(out, x0, y + high, z0, x1, y + H + 1.4, z1); out.boxes.at(-1).sheer = true;
+  w.gateway(w.len / 2, y, 6.6, high - 0.2, x1 - x0, { hex: 0xd2a578, frame: TRIM, border: 0.55, depth: 0.3 }); for (const a of [z0 - 0.02, z1 - 0.18]) { S.box('stone', x0, y - 1, a, x1, y + high, a + 0.2, 0xcfa074, { skip: '' }); solid(out, x0, y - 2, a - 0.3, x1, y + high, a + 0.5); out.boxes.at(-1).sheer = true; } for (const q of [z0 + 1.2, z, z1 - 1.2]) chhatri(out, x0 + 2.5, y + H, q, 0.8, TRIM, 0xd8b88c);
+  if (era) { for (const s of [-1, 1]) { const q = z + s * 3.25; D.box('wood', x0 + 1.2, y, q - 0.09, x0 + 4.2, y + 5.6, q + 0.09, 0x6a3f22, { skip: '' }); for (let i = 0; i < 4; i++) D.box('metal', x0 + 1.2, y + 0.8 + i * 1.4, q - 0.12, x0 + 4.2, y + 0.95 + i * 1.4, q + 0.12, 0x7a6a4a, { skip: '' }); } return; }
+  for (const s of [-1, 1]) { D.box('wood', x0 + 2, y, Math.min(z, z + s * 3.3), x0 + 2.25, y + high - 0.5, Math.max(z, z + s * 3.3), 0x6a3f22, { skip: '' }); for (let i = 0; i < 4; i++) D.box('metal', x0 + 1.95, y + 0.8 + i * 1.5, Math.min(z, z + s * 3.3), x0 + 2.3, y + 0.98 + i * 1.5, Math.max(z, z + s * 3.3), 0x7a6a4a, { skip: '' }); } solid(out, x0 + 1.8, y - 2, z0, x0 + 2.4, y + high, z1); out.boxes.at(-1).sheer = true;
 }
 /** The great gates. Shut in this phase: the road beyond them is where the next districts join. */
 function gate(out, s, a) {

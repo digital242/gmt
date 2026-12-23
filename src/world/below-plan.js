@@ -1,5 +1,5 @@
 // The plan of Diya Ghat, the first district of Neeche. Pure data and functions: no rendering, no DOM.
-// It lies straight under Suryapur, in the same coordinates: the stepwell's shaft comes down through the cavern roof as a
+// It lies straight under Dheradhun, in the same coordinates: the stepwell's shaft comes down through the cavern roof as a
 // tower, stands in a square lake, and the city climbs away from the water in terraces, like a stepwell turned inside out.
 import { hash2, makeRng } from '../core/math.js';
 

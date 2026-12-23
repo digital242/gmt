@@ -39,14 +39,14 @@ export function apply(w, s) {
 /** What to call the place somebody is standing in. */
 export function placeName(p, era = 1) {
   const up = p.y - groundHeight(p.x, p.z, p.y); if (isBelow(p.x, p.z, p.y)) return p.y > -47 && Math.max(Math.abs(p.x), Math.abs(p.z + 44)) < 10 ? 'The long stair' : 'Diya Ghat, in Neeche'; if (inTank(p.x, p.z, p.y)) return 'In the bathing tank'; if (inWell(p.x, p.z)) return p.y < -WELL.depth + 2 ? 'The foot of the stepwell' : 'The stepwell stairs';
-  if (era && inHaveli(p)) return p.y > HAVELI.Y2 - 1 ? 'The haveli roof' : p.y > HAVELI.Y1 - 1 ? 'Upstairs in the haveli' : 'The haveli'; if (era && ESTATE.garage && inShop(p)) return 'The garage'; if (era && indoors(p)) return 'Surya Gym'; if (up > 2.2) return 'On the rooftops'; if (isChowk(p.x, p.z)) return 'The square'; if (Math.abs(p.x) < 8) return p.z > 0 ? 'The south bazaar' : 'The north bazaar'; return `The ${Math.abs(p.x) > Math.abs(p.z) ? (p.x > 0 ? 'eastern' : 'western') : p.z > 0 ? 'southern' : 'northern'} lanes`;
+  if (era && inHaveli(p)) return p.y > HAVELI.Y2 - 1 ? 'The haveli roof' : p.y > HAVELI.Y1 - 1 ? 'Upstairs in the haveli' : 'The haveli'; if (era && ESTATE.garage && inShop(p)) return 'The garage'; if (era && indoors(p)) return 'Surya Gym'; if (up > 2.2) return 'On the rooftops'; if (p.x > 636) return p.y > 40 ? 'The roof of Kesari Tower' : up > 2.2 ? 'Above Kharghar' : Math.hypot(p.x - 880, p.z - 8) < 40 ? 'The lion square, Kharghar' : 'The avenues of Kharghar'; if (p.x > 186) return 'The road to Kharghar'; if (isChowk(p.x, p.z)) return 'The square'; if (Math.abs(p.x) < 8) return p.z > 0 ? 'The south bazaar' : 'The north bazaar'; return `The ${Math.abs(p.x) > Math.abs(p.z) ? (p.x > 0 ? 'eastern' : 'western') : p.z > 0 ? 'southern' : 'northern'} lanes`;
 }
 
 // ------------------------------------------------------------------ keeping it
 /** A saved game that can be trusted, or null. Anything odd in it is refused as a whole. */
 export function check(s) {
   try {
-    if (!s || s.v !== VERSION || (s.era !== 0 && s.era !== 1) || !num(s.t) || !num(s.played)) return null; const p = s.hero.pos; if (![p.x, p.y, p.z, s.hero.yaw].every(num) || Math.max(Math.abs(p.x), Math.abs(p.z)) > 400 || p.y < -90 || p.y > 80) return null;
+    if (!s || s.v !== VERSION || (s.era !== 0 && s.era !== 1) || !num(s.t) || !num(s.played)) return null; const p = s.hero.pos; if (![p.x, p.y, p.z, s.hero.yaw].every(num) || Math.abs(p.z) > 400 || p.x < -400 || p.x > 1200 || p.y < -90 || p.y > 80) return null;
     if (s.posts.length !== 5 || s.fans.list.length !== 3 || !num(s.works.money) || !Array.isArray(s.works.book) || s.estate.haveli < 0 || s.estate.haveli > 4 || !Array.isArray(s.story.told) || !Array.isArray(s.descent.said) || !s.training || !s.passage || !s.house) return null;
     if (s.youth && (![null, 'boy', 'teen'].includes(s.youth.age) || !Array.isArray(s.youth.said) || s.youth.pals.length !== 2 || !num(s.youth.kite.s))) return null; if (s.feud && (typeof s.feud.stage !== 'string' || ![1, 2, 3].includes(s.feud.part) || !num(s.feud.hp))) return null; /* both came later: a game saved before them is still a game */
     return s;

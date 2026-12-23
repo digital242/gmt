@@ -42,7 +42,7 @@ export class Descent {
   goal(w) {
     const p = w.hero.pos, P = this.passage, low = isBelow(p.x, p.z, p.y);
     if (!low) { if (p.y > -WELL.depth + 1.2 || p.z > WELL.z1) return null; if (this.stage === 'below') return null; return P.doorOpen ? ['The door is open', 'The song comes up the stair'] : ['The door knows you', 'Iqbal’s anklet is warm in your hand']; }
-    if (ring(p.x, p.z) < TOWER.out || p.y > -20) return P.gateOpen ? ['The long stair', 'Suryapur at the top, Neeche at the foot'] : p.y > TOWER.floor + 1.5 ? ['Follow the lullaby down', `Water, ${Math.round(p.y - LAKE.level)} m below you`] : ['Dive under the wall', 'East side of the shaft, where the water glows'];
+    if (ring(p.x, p.z) < TOWER.out || p.y > -20) return P.gateOpen ? ['The long stair', 'Dheradhun at the top, Neeche at the foot'] : p.y > TOWER.floor + 1.5 ? ['Follow the lullaby down', `Water, ${Math.round(p.y - LAKE.level)} m below you`] : ['Dive under the wall', 'East side of the shaft, where the water glows'];
     if (!P.gateOpen) return ['Neeche', `Find the wheel that opens the water gate, ${way(WINCH, w)}`]; if (!this.said.has('river')) return ['Follow the lullaby up the river', way(NORTH_GATE, w)]; return ['Neeche is open to you', 'The river gate is barred. The lanes and the roofs are not'];
   }
 }

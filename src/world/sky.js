@@ -61,7 +61,7 @@ export class Sky {
     const day = m <= 1, ang = day ? lerp(0.12, Math.PI - 0.12, m) : lerp(0.5, Math.PI - 0.5, m - 1);
     this.dir = this.u.sunD.value.set(Math.cos(ang), Math.sin(ang) * 0.86 + 0.02, 0.42).normalize().clone();
     const edge = day ? 1 : clamp(Math.min(m - 1, 2 - m) / 0.08, 0, 1); this.night = this.u.night.value = day ? 0 : edge;
-    mix(this.sun.color, 'sun'); this.sun.intensity = lerp(a.si, b.si, k) * (day ? 1 : edge); mix(this.hemi.color, 'sky'); mix(this.hemi.groundColor, 'gnd'); this.hemi.intensity = lerp(a.hi, b.hi, k);
+    mix(this.sun.color, 'sun'); this.sun.intensity = lerp(a.si, b.si, k) * (day ? 1 : edge); mix(this.hemi.color, 'sky'); mix(this.hemi.groundColor, 'gnd'); this.hemi.intensity = this.hemiBase = lerp(a.hi, b.hi, k);
     mix(this.u.top.value, 'top'); mix(this.u.hor.value, 'hor'); mix(this.u.sunC.value, 'sun'); mix(this.u.land.value, 'gnd'); this.haze.copy(this.u.hor.value);
   }
   /** Soft reflections for brass, eyes and glass, taken from the sky itself. */
@@ -77,6 +77,7 @@ export class Sky {
   }
 
   update(dt, focus, camera) {
+    const glow = this.night * smooth(600, 700, camera.position.x) * (1 - this.cave); this.hemi.intensity = this.hemiBase * (1 + glow * 1.7); // a city is never quite dark
     this.#air(camera.position, dt);
     // The shadow frame moves in whole texels so edges never shimmer.
     const texel = (this.span * 2) / this.sun.shadow.mapSize.x, f = new THREE.Vector3(Math.round(focus.x / texel) * texel, focus.y, Math.round(focus.z / texel) * texel);

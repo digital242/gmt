@@ -13,7 +13,7 @@ const UNDER = [{ key: 'shaft', make: () => buildShaft(), d: 0 }, ...BELOW.map(([
 
 export class Streamer {
   constructor(scene, collision, materials) {
-    this.scene = scene; this.col = collision; this.mat = materials; this.era = 0; this.chunks = new Map(); this.job = null; this.signs = new Map(); this.under = new Map(); this.open = false; this.deep = 'above';
+    this.scene = scene; this.col = collision; this.mat = materials; this.era = 0; this.chunks = new Map(); this.job = null; this.signs = new Map(); this.lit = []; this.under = new Map(); this.open = false; this.deep = 'above';
     this.stats = { built: 0, dropped: 0, waits: 0, worst: 0 }; this.scale = 1;
   }
   dist(c, x, z) { return Math.hypot(Math.max(c.x0 - x, 0, x - c.x0 - CHUNK), Math.max(c.z0 - z, 0, z - c.z0 - CHUNK)); }
@@ -78,11 +78,11 @@ export class Streamer {
 
   #install(job, data) {
     const k = chunkKey(job.i, job.j), old = this.chunks.get(k), group = new THREE.Group(), detail = new THREE.Group(); group.name = `chunk ${k}`;
-    const t = data.terrain, g = new THREE.BufferGeometry();
+    const t = data.terrain, g = new THREE.BufferGeometry(); if (t) {
     for (const [n, a, s] of [['position', t.pos, 3], ['normal', t.nor, 3], ['uv', t.uv, 2], ['color', t.col, 3], ['pave', t.pave, 1]]) g.setAttribute(n, new THREE.BufferAttribute(a, s));
-    g.setIndex(t.idx); g.computeBoundingSphere(); const ground = new THREE.Mesh(g, this.mat.ground); ground.receiveShadow = true; ground.userData.flat = true; group.add(ground);
-    for (const [batch, to] of [[data.shell, group], [data.detail, detail]]) for (const [m, geo] of batch.geometries()) { const mesh = new THREE.Mesh(geo, this.mat[m]); mesh.receiveShadow = m !== 'glow'; mesh.userData.flat = m === 'glow'; to.add(mesh); }
-    for (const s of data.signs) detail.add(this.#sign(s));
+    g.setIndex(t.idx); g.computeBoundingSphere(); const ground = new THREE.Mesh(g, this.mat.ground); ground.receiveShadow = true; ground.userData.flat = true; group.add(ground); }
+    for (const [batch, to] of [[data.shell, group], [data.detail, detail]]) for (const [m, geo] of batch.geometries()) { const mesh = new THREE.Mesh(geo, this.mat[m]); const thin = m === 'glow' || m === 'pool'; mesh.receiveShadow = !thin; mesh.userData.flat = thin || m === 'tar' || m === 'paintwork'; if (thin) mesh.renderOrder = 3; to.add(mesh); }
+    for (const s of data.signs) (s.far ? group : detail).add(this.#sign(s));
     group.add(detail); group.traverse((o) => { o.matrixAutoUpdate = false; });
     this.scene.add(group);
     if (old) this.#dispose(old);
@@ -90,8 +90,8 @@ export class Streamer {
     this.chunks.set(k, { group, detail, era: this.era, x0: job.i * CHUNK, z0: job.j * CHUNK }); this.stats.built++;
   }
 
-  #sign({ text, at, n, w, h, bg, fg, neon }) {
-    const key = `${text}${bg}${fg}${(w / h).toFixed(1)}`; let m = this.signs.get(key);
+  #sign({ text, at, n, w, h, bg, fg, neon, lit }) {
+    const key = `${text}${bg}${fg}${(w / h).toFixed(1)}${lit ? 'lit' : ''}`; let m = this.signs.get(key);
     if (!m) {
       const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const x = c.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height);
       x.strokeStyle = fg; x.lineWidth = 7; x.strokeRect(15, 15, c.width - 30, c.height - 30);
@@ -99,13 +99,15 @@ export class Streamer {
       x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, c.width / 2, c.height * 0.53);
       if (neon) { x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height); x.shadowColor = neon; x.strokeStyle = neon; x.lineWidth = 5; for (const b of [46, 18]) { x.shadowBlur = b; x.strokeRect(26, 26, c.width - 52, c.height - 52); x.fillStyle = neon; x.fillText(text, c.width / 2, c.height * 0.53); } x.shadowBlur = 6; x.fillStyle = '#fff4e4'; x.globalAlpha = 0.72; x.fillText(text, c.width / 2, c.height * 0.53); x.globalAlpha = 1; }
       else for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(70,45,20,${(i % 7) * 0.012})`; x.fillRect((i * 733) % c.width, (i * 391) % c.height, 3 + i % 26, 2 + i % 6); }
-      const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; this.signs.set(key, (m = neon ? new THREE.MeshBasicMaterial({ map, color: new THREE.Color(1.5, 1.5, 1.5) }) : lamplit(new THREE.MeshStandardMaterial({ map, roughness: 0.75 }))));
+      const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; this.signs.set(key, (m = neon ? new THREE.MeshBasicMaterial({ map, color: new THREE.Color(1.5, 1.5, 1.5) }) : lamplit(new THREE.MeshStandardMaterial({ map, roughness: 0.75, ...(lit && { emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0 }) })))); if (lit) this.lit.push(m);
     }
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), m); mesh.position.set(...at); mesh.rotation.y = Math.atan2(n[0], n[1]); mesh.receiveShadow = true; mesh.updateMatrix(); return mesh;
   }
 
   #dispose(c) { this.scene.remove(c.group); c.group.traverse((o) => o.geometry?.dispose()); }
 
+  /** The boards of the city light up with the lamps. */
+  dusk(night) { if (this.night === night) return; this.night = night; for (const m of this.lit) m.emissiveIntensity = night * 0.85; }
   setEra(e) { this.era = e; }
   /** Something has been built or mended here: make this piece of the city again, in place. The old one stays until the new one is ready. */
   redo(x, z) { const c = this.chunks.get(chunkKey(chunkOf(x), chunkOf(z))); if (c) c.stale = true; if (this.job && !this.job.low && this.job.i === chunkOf(x) && this.job.j === chunkOf(z)) this.job = null; }

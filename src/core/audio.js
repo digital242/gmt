@@ -57,6 +57,15 @@ export class Audio {
   chime() { if (!this.ctx) return; const t = this.ctx.currentTime; [2, 3, 4].forEach((m, i) => this.#pluck(SA * m, t + i * 0.12, 0.05, 2)); }
   setVolume(v) { this.volume = v; this.master?.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
   pause(on) { if (this.ctx) on ? this.ctx.suspend() : this.ctx.resume(); }
+  /** Somebody else's horn, from that far away. */
+  hoot(kind, d) { if (!this.ctx) return; const k = 0.05 / (1 + (d / 14) ** 2); if (k < 0.0015) return; const t = this.ctx.currentTime, f = { bus: [196, 247], rickshaw: [620, 655], van: [330, 392] }[kind] ?? [415, 523], n = kind === 'rickshaw' ? 3 : 1 + Math.floor(Math.random() * 2); for (let i = 0; i < n; i++) for (const q of f) this.#tone(kind === 'rickshaw' ? 'square' : 'sawtooth', q, q * 0.99, k * (kind === 'rickshaw' ? 0.5 : 1), kind === 'rickshaw' ? 0.09 : 0.2 + Math.random() * 0.25, true, t + i * 0.17); }
+  /** Tyres, metal, and a great deal of glass. */
+  smash(d) { if (!this.ctx) return; const k = 1 / (1 + (d / 26) ** 2); this.#burst('lowpass', 420, 90, 1.1, 0.7 * k, 0.5, 0, true); this.#burst('bandpass', 2600, 900, 2.5, 0.35 * k, 0.6, 0.03, true); this.#burst('highpass', 5200, 3800, 1, 0.16 * k, 0.9, 0.1, true); }
+  /** A whistle that means: everybody stop. */
+  whistle(k = 1) { if (!this.ctx) return; const t = this.ctx.currentTime; for (const [d, l] of [[0, 0.18], [0.26, 0.5]]) for (const f of [2350, 2480]) this.#tone('square', f, f * 1.01, 0.02 * k, l, true, t + d); }
+  /** The sound a city makes when nobody is listening. k: how much of it there is. */
+  hum(k) {
+    if (!this.ctx) return; const c = this.ctx; if (!this.town) { if (k < 0.01) return; const s = c.createBufferSource(), a = c.createBiquadFilter(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; s.loop = true; s.playbackRate.value = 0.55; a.type = 'lowpass'; a.frequency.value = 300; b.type = 'peaking'; b.frequency.value = 120; b.gain.value = 9; g.gain.value = 0; s.connect(a).connect(b).connect(g).connect(this.master); s.start(); this.town = g; } this.town.gain.setTargetAtTime(k * 0.16, c.currentTime, 0.8); }
   /** Two stones that have not moved for twenty-four years. */
   grind(sec = 3.2) { if (!this.ctx) return; this.#burst('lowpass', 210, 90, 1.2, 0.5, sec, 0.3, true); this.#burst('bandpass', 620, 380, 5, 0.09, sec * 0.9, 0.5, true); this.#tone('sine', 47, 36, 0.3, sec, true); }
   ratchet() { if (!this.ctx) return; const t = this.ctx.currentTime; for (let i = 0; i < 13; i++) this.#tone('triangle', 560 + (i % 2) * 90, 330, 0.07, 0.07, true, t + i * 0.2); }

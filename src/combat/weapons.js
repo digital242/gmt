@@ -1,4 +1,4 @@
-// What people fight with in Suryapur: whatever was leaning against the wall. Pure data.
+// What people fight with in Dheradhun: whatever was leaning against the wall. Pure data.
 /** long: metres, from the butt. hands: held in both, or in the right. reach, dmg: against the same blow with a lathi, or a bare fist.
  *  effort: how much more breath each swing costs. uses: blows it has left in it once somebody has dropped it. */
 export const WEAPONS = {

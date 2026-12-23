@@ -21,7 +21,7 @@ export class Townsfolk {
     return false;
   }
   /** The fastest a vehicle may go right now so that it can always stop short of anybody in front of it. */
-  limit(v, others = []) { let max = Infinity; const s = Math.sin(v.yaw), c = Math.cos(v.yaw), [end, r] = v.spec.discs[0]; for (const p of [...this.list, ...others]) { const dx = p.pos.x - v.pos.x, dz = p.pos.z - v.pos.z, a = dx * s + dz * c, l = Math.abs(dx * c - dz * s); if (a > 0 && a < 40 && l < r + 0.55 && Math.abs(p.pos.y - v.pos.y) < 2) max = Math.min(max, Math.sqrt(Math.max(0, 2 * 11 * (a - end - r - 0.8)))); } return max; }
+  limit(v, others = [], only = false) { let max = Infinity; const s = Math.sin(v.yaw), c = Math.cos(v.yaw), [end, r] = v.spec.discs[0]; for (const p of only ? others : [...this.list, ...others]) { const dx = p.pos.x - v.pos.x, dz = p.pos.z - v.pos.z, a = dx * s + dz * c, l = Math.abs(dx * c - dz * s); if (a > 0 && a < 40 && l < r + 0.55 && Math.abs(p.pos.y - v.pos.y) < 2) max = Math.min(max, Math.sqrt(Math.max(0, 2 * 11 * (a - end - r - 0.8)))); } return max; }
   /** Step out of the way of whatever is being driven. */
   aside(p, v, dt) { const s = Math.sin(v.yaw), c = Math.cos(v.yaw), dx = p.pos.x - v.pos.x, dz = p.pos.z - v.pos.z, a = (dx * s + dz * c) * (v.v < 0 ? -1 : 1), l = dx * c - dz * s, r = v.spec.discs[0][1] + 0.85; if (a < -1 || a > 5 + Math.abs(v.v) * 1.5 || Math.abs(l) > r || Math.abs(v.v) < 0.4) { p.side = 0; return; } p.side ||= l < 0 ? -1 : 1; const k = 2.7 * dt * p.side; p.pos.x += c * k; p.pos.z -= s * k; const m = Math.abs(l); p.blocked = m < (p.was ?? 0) + 0.2 * dt ? (p.blocked ?? 0) + dt : 0; p.was = m; if (p.blocked > 0.5) { p.side = -p.side; p.blocked = 0; } }
 

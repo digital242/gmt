@@ -6,7 +6,7 @@ A third-person, story-driven open world, built in phases on one persistent city.
 
 | Phase | What it added |
 | --- | --- |
-| 1 | The streaming world, the district of Suryapur, a child and a grown man to play, the camera, the Inter Bold interface |
+| 1 | The streaming world, the district of Dheradhun, a child and a grown man to play, the camera, the Inter Bold interface |
 | 2 | Climbing, crouching, swimming, the Maharani car and the Bijlee motorbike |
 | 3 | Fighting, Rane's men at five street posts, and Tara, who hires you and fights beside you |
 | 4 | The door at the bottom of the stepwell, the stair behind it, and Diya Ghat, the first district of Neeche, joined to the streets above without a break |
@@ -114,7 +114,7 @@ To skip ahead, press T to grow up and M for money: the first press of M also fre
 11. **Admirers.** Once he is fit, walk the streets. Meera, Zoya and Anaya come after him. Press E to talk; it takes several conversations before one of them falls for him.
 12. **Down.** With the ages past, go down the stepwell stairs to the door at the bottom and press E to fit the anklet. Follow the stair as it winds down. Nothing cuts and nothing loads.
 13. **The dive.** At the foot of the shaft, swim, hold C and go under the east wall where the water glows. You come up in Neeche.
-14. **Diya Ghat.** Walk the ghats, the market and the roofs. Find the wheel that opens the water gate: it gives you a dry way back up to Suryapur.
+14. **Diya Ghat.** Walk the ghats, the market and the roofs. Find the wheel that opens the water gate: it gives you a dry way back up to Dheradhun.
 15. **Lose a fight.** Stand still and let them win. You get up in the same spot.
 16. **Streaming.** Press F3 and drive across the city. Chunks build ahead and drop behind, and play never stops.
 
@@ -134,7 +134,7 @@ Plays the built game in Chromium, 21 checks: the story from the small child to t
 
 ## How the world works
 
-- One scene and one coordinate space. Neeche lies straight under Suryapur, about 55 metres down. Ground, streets and houses come from two plans (`src/world/layout.js` and `src/world/below-plan.js`), so a place is identical each time it is built.
+- One scene and one coordinate space. Neeche lies straight under Dheradhun, about 55 metres down. Ground, streets and houses come from two plans (`src/world/layout.js` and `src/world/below-plan.js`), so a place is identical each time it is built.
 - 40 m chunks are built in small time slices around the player and dropped behind (`src/world/streamer.js`). The stair is long enough for the city below to be built before you see it.
 - Growing up changes the year. Chunks are replaced in place, nearest first. No scene is swapped.
 - The district above ends at the city wall and its shut gates. Below, it ends at rock, water and a barred river gate. Nothing invisible stops the player.
