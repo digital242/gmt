@@ -62,7 +62,7 @@ export class Vehicle {
   #push() {
     const S = this.spec, hi = this.pos.y + S.high;
     for (const [a, r] of S.discs) { // two wheels can take a flight of steps
-      const c = this.at(a), q = { ...c }, lo = (S.climb ? Math.max(this.pos.y, this.col.floor(c.x, c.z, 0.2, this.pos.y + S.low + Math.abs(a) * S.climb)) : this.pos.y) + S.low; if (!this.col.resolve(q, r, lo, hi)) continue; const dx = q.x - c.x, dz = q.z - c.z, d = Math.hypot(dx, dz); if (d < 1e-5) continue;
+      const c = this.at(a), q = { ...c }, lo = (S.climb ? Math.max(this.pos.y, this.col.floor(c.x, c.z, 0.2, this.pos.y + S.low + Math.abs(a) * S.climb)) : this.pos.y) + S.low; if (!this.col.resolve(q, r, Math.min(lo, this.pos.y + S.low), hi, null, true)) continue; const dx = q.x - c.x, dz = q.z - c.z, d = Math.hypot(dx, dz); if (d < 1e-5) continue;
       const s = Math.sin(this.yaw), k = Math.cos(this.yaw); this.pos.x += dx; this.pos.z += dz; this.yaw = wrapAngle(this.yaw + clamp(((dx * k - dz * s) * a) / (a * a + 1.4), -0.06, 0.06)); // a glancing blow turns you along the wall
       const nx = dx / d, nz = dz / d, into = this.vel.x * nx + this.vel.z * nz; if (into < 0) { this.vel.x -= nx * into * 1.12; this.vel.z -= nz * into * 1.12; this.hit = Math.max(this.hit, -into); }
     }

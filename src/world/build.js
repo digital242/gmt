@@ -1,6 +1,7 @@
 // Turns a chunk of the city plan into geometry and collision boxes. A generator, so the streamer can spread the work over frames.
 import { makeRng, hash2 } from '../core/math.js';
 import { Batch, Wall } from './batch.js';
+import { DOOR } from './below-plan.js';
 import { ALLEYS, CELL, CHUNK, HALF, SHAFT, TANK, WELL, groundHeight, inPit, lotsIn, paving, propsIn, terrainRaw } from './layout.js';
 
 const TRIM = 0xeadcc0, SAND = 0xcfa878, SANDDARK = 0xa8825a, WOOD = 0x6b4426, IRON = 0x3a3532;
@@ -8,7 +9,7 @@ const DYES = [0xc23b22, 0xe08a1c, 0xd8b13a, 0x1f6f66, 0x8c2f5e, 0x2f4f8c, 0xe8dc
 /** Bare lime plaster in the early years; the painted colours arrive with the money. */
 const aged = (c) => [16, 8, 0].reduce((o, s) => o | (Math.round(((c >> s) & 255) * 0.42 + ((0xd2b48a >> s) & 255) * 0.58) << s), 0);
 const SHOPS = ['SHARMA SWEETS', 'GUPTA CLOTH', 'NEW LIGHT BANGLES', 'RAJ SPICES', 'MOON TAILORS', 'DESERT RADIO', 'LUCKY TEA', 'ROYAL TURBANS', 'BRASS HOUSE', 'OM GRAINS', 'STAR SANDALS', 'KAMLA SAREES', 'CITY BICYCLES', 'GOLDEN KITES', 'HAVELI BOOKS', 'SUN MEDICINE'];
-const mul = (hex, k) => ((Math.min(255, ((hex >> 16) & 255) * k) << 16) | (Math.min(255, ((hex >> 8) & 255) * k) << 8) | Math.min(255, (hex & 255) * k)) >>> 0;
+export const mul = (hex, k) => ((Math.min(255, ((hex >> 16) & 255) * k) << 16) | (Math.min(255, ((hex >> 8) & 255) * k) << 8) | Math.min(255, (hex & 255) * k)) >>> 0;
 export const FLOOR = 3.3;
 
 export function* buildChunk(ci, cj, era) {
@@ -35,9 +36,9 @@ function terrain(ci, cj) {
   return { pos, nor, uv, col, pave, idx };
 }
 
-const solid = (out, x0, y0, z0, x1, y1, z1, soft) => out.boxes.push({ x0, y0, z0, x1, y1, z1, soft });
+export const solid = (out, x0, y0, z0, x1, y1, z1, soft) => out.boxes.push({ x0, y0, z0, x1, y1, z1, soft });
 /** Something for a hand to hold on a facade. Not solid: walking people never touch it. */
-const grip = (out, w, u0, u1, y, d) => { const q = w.bounds(u0, u1, 0, d); out.boxes.push({ ...q, y0: y - 0.1, y1: y, grip: true }); };
+export const grip = (out, w, u0, u1, y, d) => { const q = w.bounds(u0, u1, 0, d); out.boxes.push({ ...q, y0: y - 0.1, y1: y, grip: true }); };
 const lowest = (x0, x1, z0, z1) => { let lo = 1e9, hi = -1e9; for (const x of [x0, (x0 + x1) / 2, x1]) for (const z of [z0, (z0 + z1) / 2, z1]) { const h = groundHeight(x, z); lo = Math.min(lo, h); hi = Math.max(hi, h); } return [lo, hi]; };
 
 // ------------------------------------------------------------------ houses
@@ -156,6 +157,7 @@ function garage(out, w, W, base, era) {
   w.box('metal', W - 1.2, W - 0.4, y, y + 0.9, 0.05, 0.5, 0x9a3a26, { skip: '' });
   { const a = w.bounds(0.6, 1.4, 0, 0.8), b = w.bounds(W - 1.2, W - 0.4, 0, 0.5); solid(out, a.x0, y - 1, a.z0, a.x1, y + 0.8, a.z1, true); solid(out, b.x0, y - 1, b.z0, b.x1, y + 0.9, b.z1, true); }
   out.signs.push({ text: era ? 'IQBAL MOTOR GARAGE' : 'IQBAL CYCLE WORKS', at: w.at(u, y + 3.35, 0.16), n: w.n, w: Math.min(W - 1, 6.2), h: 0.85, bg: era ? '#7a2417' : '#1f4f57', fg: '#f2ddb0' });
+  if (era) { out.signs.push({ text: 'SEIZED FOR DEBT', at: w.at(u + 0.2, y + 1.5, 0.3), n: w.n, w: 2.6, h: 0.62, bg: '#e8dcc0', fg: '#8c1f14' }); for (const s of [-1, 1]) w.b.rod('metal', w.at(u - hw, y + 1.45 + s * 0.75, 0.2), w.at(u + hw, y + 1.45 - s * 0.75, 0.2), 0.035, IRON, 6); }
 }
 
 function roof(out, l, x0, x1, z0, z1, y, rng, era, colr, trim) {
@@ -200,8 +202,8 @@ function tree(out, x, y, z, rng, k = 1) { // neem
   }
 }
 
-function prop(out, { type, x, z, yaw, seed }, era) {
-  const D = out.detail, y = groundHeight(x, z), rng = makeRng(seed, 3 + era, 13), C = Math.cos(yaw), Sn = Math.sin(yaw), P = (a, b, c) => [x + a * C + c * Sn, y + b, z - a * Sn + c * C];
+export function prop(out, { type, x, z, yaw, seed, y = groundHeight(x, z) }, era) {
+  const D = out.detail, rng = makeRng(seed, 3 + era, 13), C = Math.cos(yaw), Sn = Math.sin(yaw), P = (a, b, c) => [x + a * C + c * Sn, y + b, z - a * Sn + c * C];
   // Rotated box from local half-extents.
   const rb = (m, a0, b0, c0, a1, b1, c1, hex, ao = 0.75) => {
     const v = (a, b, c) => P(a, b, c), nr = (a, c) => [a * C + c * Sn, 0, -a * Sn + c * C], s = [ao, ao, 1, 1];
@@ -291,10 +293,12 @@ function stepwell(out, ci, cj, era) {
   const f0 = Math.max(x0, cx0), f1 = Math.min(x1, cx0 + CHUNK), g0 = Math.max(z0, cz0), g1 = Math.min(z1, cz0 + CHUNK);
   if (f1 > f0 && g1 > g0) S.poly('stone', [[f0, bottom, g1], [f1, bottom, g1], [f1, bottom, g0], [f0, bottom, g0]], [0, 1, 0], 0x9a8468, 0.75);
   for (const [x, s] of [[x0, 1], [x1, -1]]) if (x >= cx0 && x <= cx0 + CHUNK && (s > 0 ? cx0 < 0 : cx0 >= 0)) S.poly('stone', s > 0 ? [[x, bottom, g1], [x, bottom, g0], [x, 0, g0], [x, 0, g1]] : [[x, bottom, g0], [x, bottom, g1], [x, 0, g1], [x, 0, g0]], [s, 0, 0], SAND, [0.45, 0.45, 1, 1]);
-  if (cz0 < 0) S.poly('stone', [[f0, bottom, z0], [f1, bottom, z0], [f1, 0, z0], [f0, 0, z0]], [0, 0, 1], SAND, [0.45, 0.45, 1, 1]);
+  if (cz0 < 0) { // with the doorway cut through it
+    const h = DOOR.half, up = bottom + DOOR.high, face = (a, b, lo, hi) => { a = Math.max(a, f0); b = Math.min(b, f1); const k = (y) => 0.45 + (0.55 * (y - bottom)) / depth; if (b > a) S.poly('stone', [[a, lo, z0], [b, lo, z0], [b, hi, z0], [a, hi, z0]], [0, 0, 1], SAND, [k(lo), k(lo), k(hi), k(hi)]); }; face(x0, -h, bottom, 0); face(h, x1, bottom, 0); face(-h, h, up, 0);
+  }
   else S.poly('stone', [[f1, bottom, z1], [f0, bottom, z1], [f0, 0, z1], [f1, 0, z1]], [0, 0, -1], SAND, [0.45, 0.45, 1, 1]);
   // Solid earth behind the walls, for collision.
-  if (cz0 < 0) solid(out, x0 - 1, bottom - 2, z0 - 1, x1 + 1, 0, z0); else solid(out, x0 - 1, bottom - 2, z1, x1 + 1, 0, z1 + 1);
+  if (cz0 < 0) { solid(out, x0 - 1, bottom - 2, z0 - 1, -DOOR.half, 0, z0); solid(out, DOOR.half, bottom - 2, z0 - 1, x1 + 1, 0, z0); solid(out, -DOOR.half, bottom + DOOR.high, z0 - 1, DOOR.half, 0, z0); } else solid(out, x0 - 1, bottom - 2, z1, x1 + 1, 0, z1 + 1);
   solid(out, ...(cx0 < 0 ? [x0 - 1, bottom - 2, z0, x0, 0, z1] : [x1, bottom - 2, z0, x1 + 1, 0, z1]));
 
   // The great stair: 48 steps in four flights with landings, heading north and down.
@@ -315,10 +319,8 @@ function stepwell(out, ci, cj, era) {
   if (mine(-1, landings[0][0])) for (const px of [-8, 8]) if (mine(px, landings[0][0])) chhatri(out, px, 0.32, landings[0][0], 0.85, TRIM, 0xd8b88c);
   if (mine(8, landings[0][0])) chhatri(out, 8, 0.32, landings[0][0], 0.85, TRIM, 0xd8b88c);
 
-  // The sealed door at the bottom. Light leaks round it; the lullaby comes from behind.
-  if (cz0 < 0) {
-    const w = new Wall(D, 'S', -sh, sh, z0 - 1, z0), left = cx0 < 0; if (left) { w.arch(sh, bottom, 3.1, 5.2, { panel: 'stone', panelHex: 0x6f6a5c, frame: TRIM, depth: 0.5, border: 0.5, mat: 'stone', cusps: 3 }); w.box('glow', sh - 0.03, sh + 0.03, bottom + 0.02, bottom + 4.7, 0.02, 0.04, 0x2fb8a6, { ao: 1 }); w.box('glow', sh - 1.5, sh + 1.5, bottom, bottom + 0.05, 0.02, 0.06, 0x2fb8a6, { ao: 1 }); for (let i = 0; i < 3; i++) for (let k = 0; k < 24; k++) { const a = (k / 24) * 6.283, r = 0.35 + i * 0.32; w.b.lathe('metal', ...w.at(sh + Math.cos(a) * r, bottom + 2.3 + Math.sin(a) * r, 0.03), [[0.0, -0.035], [0.035, 0], [0, 0.035]], 0xc9983f, 5); } }
-  }
+  // The way into the wall at the bottom. The leaves that close it are not part of the ground: they move.
+  if (cz0 < 0 && cx0 < 0) new Wall(D, 'S', -sh, sh, z0 - 1, z0).gateway(sh, bottom, DOOR.half * 2, DOOR.high, 1, { hex: mul(SAND, 0.75), frame: TRIM, border: 0.5, depth: 0.3 });
   // Kerb wall round the top, one gateway on the south side, and its iron grille.
   const ph = 0.95, gapHalf = 1.5; for (const [a, b, c, d] of [[x0 - 0.5, z0 - 0.5, x1 + 0.5, z0], [x0 - 0.5, z0, x0, z1], [x1, z0, x1 + 0.5, z1], [x0 - 0.5, z1, -gapHalf, z1 + 0.5], [gapHalf, z1, x1 + 0.5, z1 + 0.5]]) { block(a, -0.4, b, c, ph, d, SAND); block(a - 0.06, ph, b - 0.06, c + 0.06, ph + 0.1, d + 0.06, TRIM); }
   for (const s of [-1, 1]) { block(s < 0 ? -gapHalf - 0.6 : gapHalf, -0.4, z1 - 0.1, s < 0 ? -gapHalf : gapHalf + 0.6, 3.1, z1 + 0.6, TRIM); } block(-gapHalf - 0.6, 3.1, z1 - 0.1, gapHalf + 0.6, 3.5, z1 + 0.6, TRIM, { skip: '' });

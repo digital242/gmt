@@ -1,0 +1,59 @@
+// Light under the ground. Several hundred lamps are far too many for ordinary light sources, so at start-up they are all
+// poured into one small block of 3D pixels: how much light, what colour, and from which way. Every surface and every person
+// under the city looks itself up in it. Above the ground none of this applies and the sun does the work.
+import * as THREE from 'three';
+import { C, LAMPS, LANTERNS, TOWER, ring } from './below-plan.js';
+
+const LO = [-93, -62, C.z - 93], SIZE = [186, 58, 186], N = [84, 29, 84], TOP = 3.2;
+const lin = new THREE.Color();
+/** Pure sums, so it can be tested. */
+export function pour() {
+  const n = N[0] * N[1] * N[2], sum = new Float32Array(n * 3), way = new Float32Array(n * 3), step = SIZE.map((s, i) => s / N[i]), inside = (x, z) => ring(x, z) < TOWER.out - 0.6;
+  const put = (x, y, z, hex, r, k) => {
+    lin.setHex(hex); const home = inside(x, z), a = [x, y, z].map((v, i) => Math.max(0, Math.floor((v - r - LO[i]) / step[i]))), b = [x, y, z].map((v, i) => Math.min(N[i] - 1, Math.ceil((v + r - LO[i]) / step[i])));
+    for (let j = a[1]; j <= b[1]; j++) for (let l = a[2]; l <= b[2]; l++) for (let i = a[0]; i <= b[0]; i++) {
+      const px = LO[0] + (i + 0.5) * step[0], py = LO[1] + (j + 0.5) * step[1], pz = LO[2] + (l + 0.5) * step[2], dx = x - px, dy = y - py, dz = z - pz, d = Math.hypot(dx, dy, dz); if (d >= r || (py < -13 && inside(px, pz) !== home)) continue;
+      const w = (k * (1 - d / r) ** 1.6) / (1 + d * d * 0.09), o = (j * N[2] + l) * N[0] + i, q = w / (d + 1.4); sum[o * 3] += lin.r * w; sum[o * 3 + 1] += lin.g * w; sum[o * 3 + 2] += lin.b * w; way[o * 3] += dx * q; way[o * 3 + 1] += dy * q; way[o * 3 + 2] += dz * q; }
+  };
+  for (const l of LAMPS) put(l.x, l.y, l.z, l.c, l.r * 1.25, l.k * 1.15); for (const l of LANTERNS) put(l.x, l.y + 0.3, l.z, l.c, 15, 0.42 * l.s);
+  const light = new Uint8Array(n * 4), from = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { let t = 0; for (let c = 0; c < 3; c++) { const v = sum[i * 3 + c]; t += v; light[i * 4 + c] = Math.min(255, Math.sqrt(v / TOP) * 255); from[i * 4 + c] = 128; } t /= 2.2; if (t > 1e-4) for (let c = 0; c < 3; c++) from[i * 4 + c] = Math.max(0, Math.min(255, 128 + (way[i * 3 + c] / t) * 127)); light[i * 4 + 3] = from[i * 4 + 3] = 255; }
+  return { light, from };
+}
+const tex = (data) => { const t = new THREE.Data3DTexture(data, N[0], N[2], N[1]); t.format = THREE.RGBAFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.ClampToEdgeWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
+const p = pour(), COUNT = 12;
+export const LIGHT = { lampC: { value: tex(p.light) }, lampD: { value: tex(p.from) }, lampFeet: { value: Array.from({ length: COUNT }, () => new THREE.Vector4(0, -999, 0, 0)) } };
+/** Who stands where: a little darkness under each pair of feet. */
+export function stand(list) { const v = LIGHT.lampFeet.value; for (let i = 0; i < COUNT; i++) { const q = list[i]; if (q) v[i].set(q.x, q.y, q.z, 1); else v[i].set(0, -999, 0, 0); } }
+
+const f = (a) => a.map((v) => v.toFixed(2)).join(', ');
+export const LAMP_GLSL = `
+uniform highp sampler3D lampC; uniform highp sampler3D lampD; uniform vec4 lampFeet[${COUNT}];
+vec3 lampCell(vec3 q){ return ((q - vec3(${f(LO)})) / vec3(${f(SIZE)})).xzy; }
+vec3 lampAt(vec3 q){ vec3 c = texture(lampC, lampCell(q)).rgb; return c * c * ${TOP.toFixed(2)}; }
+/** x: how far a place belongs to the dark (0 is the open air), y: how much daylight still finds its way in. */
+vec2 lampDark(vec3 q){ if (q.y < -14.0) return vec2(1.0, 0.0); if (q.y > -4.4 || q.z > -20.02 || q.z < -54.2 || abs(q.x) > 9.9) return vec2(0.0, 1.0); return vec2(1.0, smoothstep(-28.0, -19.0, q.z)); }
+vec3 lampAir(vec3 q, float up){ float h = smoothstep(-58.0, -26.0, q.y); return mix(vec3(0.020, 0.052, 0.058), vec3(0.075, 0.045, 0.034), h * 0.55 + up * 0.25); }
+`;
+const SHADE = `
+{ mat3 toWorld = transpose(mat3(viewMatrix)); vec3 lp = cameraPosition - toWorld * vViewPosition; vec2 dk = lampDark(lp);
+  if (dk.x > 0.5) {
+    vec3 wn = toWorld * normal, wv = normalize(cameraPosition - lp); float day = dk.y * dk.y;
+    vec3 near = lp + wn * 0.6, L = lampAt(near), D = texture(lampD, lampCell(near)).xyz * 2.0 - 1.0; float turn = dot(wn, D);
+    float feet = 1.0; if (wn.y > 0.5) for (int i = 0; i < ${COUNT}; i++) { vec4 w = lampFeet[i]; vec2 e = lp.xz - w.xz + D.xz * 0.16; float h = lp.y - w.y; if (h < 0.35 && h > -1.2) feet *= 1.0 - 0.72 * exp(-dot(e, e) * 5.5) * smoothstep(-1.2, 0.0, h); }
+    vec3 me = lampFeet[0].xyz + vec3(0.0, 1.5, 0.0) - lp; float own = lampFeet[0].w * 0.3 * exp(-dot(me, me) * 0.09) * (0.65 + 0.35 * dot(wn, normalize(me + vec3(0.0, 0.8, 0.0)))); // a little light of your own, so that a face is never lost
+    vec3 E = (L * (0.52 + max(-0.4, turn) * 1.35) + lampAir(lp, wn.y) * 1.35 + vec3(1.0, 0.8, 0.6) * own) * feet;
+    vec3 R = reflect(-wv, wn), S = lampAt(lp + R * mix(4.5, 1.6, material.roughness)); float fr = pow(1.0 - max(0.0, dot(wn, wv)), 5.0);
+    reflectedLight.directDiffuse *= 0.0; reflectedLight.directSpecular *= 0.0; reflectedLight.indirectDiffuse *= day; reflectedLight.indirectSpecular *= day;
+    reflectedLight.indirectDiffuse += E * material.diffuseContribution; reflectedLight.indirectSpecular += S * feet * (material.specularColor * material.specularF90 + fr * 0.25 * (1.0 - material.roughness)) * mix(1.3, 0.35, material.roughness);
+    #ifdef USE_CLEARCOAT
+      clearcoatSpecularDirect *= 0.0; clearcoatSpecularIndirect *= day; clearcoatSpecularIndirect += lampAt(lp + R * 4.5) * (0.05 + fr * 0.6);
+    #endif
+  } }
+`;
+/** Teach a material to see by lamplight. Safe to call twice, and on anything. */
+export function lamplit(m) {
+  if (!m?.isMeshStandardMaterial || m.userData.lamplit) return m; m.userData.lamplit = true; const was = m.onBeforeCompile, key = m.customProgramCacheKey.bind(m);
+  m.onBeforeCompile = (s, r) => { was?.call(m, s, r); Object.assign(s.uniforms, LIGHT); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${LAMP_GLSL}`).replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${SHADE}`); };
+  m.customProgramCacheKey = () => `${key()} lamplit ${was}`; return m;
+}
+export const lamplitAll = (root) => root.traverse((o) => { for (const m of [o.material].flat()) lamplit(m); });

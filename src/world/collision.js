@@ -1,12 +1,12 @@
 // Static collision: axis-aligned boxes in a hashed grid plus the terrain height field.
-import { groundHeight } from './layout.js';
+import { groundHeight, rockAbove } from './layout.js';
 const G = 8;
 
 export class CollisionWorld {
   constructor() { this.cells = new Map(); this.holds = new Map(); this.owners = new Map(); }
 
-  /** boxes: [{x0,x1,y0,y1,z0,z1, soft?, sheer?, grip?}]. Soft boxes never block the camera, sheer ones cannot be climbed,
-   *  and grips are not solid at all: they are sills and ledges a hand can hold. */
+  /** boxes: [{x0,x1,y0,y1,z0,z1, soft?, sheer?, grip?, wheels?}]. Soft boxes never block the camera, sheer ones cannot be climbed,
+   *  and grips are not solid at all: they are sills and ledges a hand can hold. Wheels: stops only a vehicle. */
   add(owner, boxes) {
     this.remove(owner);
     const keys = new Set();
@@ -40,14 +40,14 @@ export class CollisionWorld {
 
   /** Highest surface under a foot circle that is no higher than `maxY`. */
   floor(x, z, r, maxY) {
-    let y = groundHeight(x, z);
+    let y = groundHeight(x, z, maxY);
     for (const b of this.query(x - r, x + r, z - r, z + r, tmpA)) if (b.y1 <= maxY && b.y1 > y && circleHits(b, x, z, r)) y = b.y1;
     return y;
   }
 
   /** Lowest underside above `y`. */
   ceiling(x, z, r, y) {
-    let c = Infinity;
+    let c = rockAbove(x, z, y);
     for (const b of this.query(x - r, x + r, z - r, z + r, tmpA)) if (b.y0 >= y && b.y0 < c && circleHits(b, x, z, r)) c = b.y0;
     return c;
   }
@@ -60,7 +60,7 @@ export class CollisionWorld {
   ledge(x, z, dx, dz, lo, hi, reach = 0.8, side = 0.35) {
     const R = reach + 0.1, W = Math.max(R, side + 0.2); let best = null, cost = Infinity;
     for (const map of [this.cells, this.holds]) for (const b of this.query(x - W, x + W, z - W, z + W, tmpD, map)) {
-      if (b.sheer || b.y1 < lo || b.y1 > hi) continue;
+      if (b.sheer || b.wheels || b.y1 < lo || b.y1 > hi) continue;
       for (const [nx, nz] of FACES) {
         if (-(dx * nx + dz * nz) < 0.55) continue;
         const face = nx ? (nx < 0 ? b.x0 : b.x1) : nz < 0 ? b.z0 : b.z1, gap = ((nx ? x : z) - face) * (nx || nz); if (gap < -0.12 || gap > reach) continue;
@@ -76,8 +76,8 @@ export class CollisionWorld {
   }
 
   /** Push a vertical cylinder out of every box between `lo` and `hi`. Mutates p; returns true on contact. */
-  resolve(p, r, lo, hi, hit) {
-    let any = false;
+  resolve(p, r, lo, hi, hit, wheels = false) {
+    let any = false; if (wheels) for (const b of this.query(p.x - r, p.x + r, p.z - r, p.z + r, tmpD, this.holds)) if (b.wheels && b.y1 > lo && b.y0 < hi && circleHits(b, p.x, p.z, r)) { p.z = p.z > (b.z0 + b.z1) / 2 ? b.z1 + r : b.z0 - r; any = true; }
     for (let pass = 0; pass < 3; pass++) {
       let moved = false;
       for (const b of this.query(p.x - r, p.x + r, p.z - r, p.z + r, tmpB)) {
@@ -115,7 +115,7 @@ export class CollisionWorld {
       }
       if (ok && t0 > 0 && t0 < best) best = t0;
     }
-    for (let t = 0.3; t < best; t += 0.3) if (oy + dy * t < groundHeight(ox + dx * t, oz + dz * t) + pad) return Math.max(0.1, t - 0.3);
+    for (let t = 0.3; t < best; t += 0.3) { const x = ox + dx * t, y = oy + dy * t, z = oz + dz * t; if (y < groundHeight(x, z, y) + pad || y > rockAbove(x, z, y) - pad) return Math.max(0.1, t - 0.3); }
     return best;
   }
 }

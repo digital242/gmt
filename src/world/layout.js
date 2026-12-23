@@ -1,6 +1,7 @@
 // The plan of Suryapur's old city. Pure data and functions: no rendering, no DOM.
 // One continuous coordinate space in metres. x = east, z = south, y = up.
 import { hash2, makeRng, noise2, smooth } from '../core/math.js';
+import { C, HALL, TOWER, belowGround, belowWater, ring, roofAt } from './below-plan.js';
 
 export const CHUNK = 40;          // streaming cell size
 export const CELL = 2;            // terrain lattice size
@@ -39,13 +40,21 @@ const latticeH = (i, j) => {
 };
 export const inWell = (x, z) => x > WELL.x0 && x < WELL.x1 && z > WELL.z0 && z < WELL.z1;
 
-export const inTank = (x, z) => x > TANK.x0 && x < TANK.x1 && z > TANK.z0 && z < TANK.z1;
+/** Neeche lies under the same streets, so a height is part of the question. This is the inside of the way down: the hall and the shaft. */
+export const inShaft = (x, z) => ring(x, z) < TOWER.out || (Math.abs(x) < HALL.half + 0.1 && z < WELL.z0 && z > C.z);
+/** True for anything under the city: in the way down, or in the cavern itself. */
+export const isBelow = (x, z, y) => y < -14 || (y < -4.2 && z < WELL.z0 && inShaft(x, z));
+
+export const inTank = (x, z, y = 0) => x > TANK.x0 && x < TANK.x1 && z > TANK.z0 && z < TANK.z1 && y > -8;
 export const inPit = (x, z) => inWell(x, z) || inTank(x, z);
 /** Surface of any water at this spot, or -Infinity where it is dry. */
-export const waterAt = (x, z) => (inTank(x, z) ? TANK.level : -Infinity);
+export const waterAt = (x, z, y = 0) => (isBelow(x, z, y) ? belowWater(x, z) : inTank(x, z) ? TANK.level : -Infinity);
+/** The rock over your head, or Infinity under the open sky. */
+export const rockAbove = (x, z, y) => (y < -14 && ring(x, z) > TOWER.out ? roofAt(x, z) : Infinity);
 
-/** Height of the exact triangles that are drawn, so feet never float or sink. */
-export function groundHeight(x, z) {
+/** Height of the exact triangles that are drawn, so feet never float or sink. y: about how high whoever asks is standing. */
+export function groundHeight(x, z, y = 0) {
+  if (isBelow(x, z, y)) return belowGround(x, z);
   if (inWell(x, z)) return -WELL.depth; if (inTank(x, z)) return -TANK.depth;
   const gx = x / CELL, gz = z / CELL, i = Math.floor(gx), j = Math.floor(gz), u = gx - i, v = gz - j;
   const a = latticeH(i, j), b = latticeH(i + 1, j), c = latticeH(i, j + 1), d = latticeH(i + 1, j + 1);

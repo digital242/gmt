@@ -15,7 +15,7 @@ export class Companion {
   join(p, trail) { if (p) this.ctrl.teleport(p.x, p.z, p.yaw ?? 0); if (p?.y !== undefined) this.ctrl.pos.y = p.y; this.f.hp = this.f.max; this.f.reset(); this.f.gone = false; this.here = true; this.mode = 'follow'; this.i = trail.end; this.arena.add(this.f); }
   leave() { this.here = false; this.arena.remove(this.f); }
   #seen(q, w) { const dx = q.x - w.cam.x, dz = q.z - w.cam.z, d = Math.hypot(dx, dz); return d < 70 && (d < 3 || (dx * w.cam.fx + dz * w.cam.fz) / d > 0.45); }
-  #free(x, z, y) { const f = this.col.floor(x, z, 0.2, y + 0.45); return !inTank(x, z) && Math.abs(f - y) < 0.7 && !this.col.blocked(x, z, 0.32, f + 0.46, f + 1.7); }
+  #free(x, z, y) { const f = this.col.floor(x, z, 0.2, y + 0.45); return !inTank(x, z, y) && Math.abs(f - y) < 0.7 && !this.col.blocked(x, z, 0.32, f + 0.46, f + 1.7); }
 
   /** w: { hero, trail, crew, riding, cam: {x, z, fx, fz} } */
   update(dt, w) {
@@ -43,7 +43,7 @@ export class Companion {
     let q = T.at(this.i); if (!q) return this.#stay(dt); const near = Math.hypot(q.x - p.x, q.z - p.z);
     if (q.foot && near < 0.55 && this.i < T.end) { this.i++; q = T.at(this.i); }
     if (!q.foot) { // from here on you climbed, jumped or swam: do exactly the same, once there is somewhere to arrive
-      let e = this.i; while (e <= T.end && !T.at(e).foot) e++; if (e > T.end || (h.far({ pos: T.at(e) }) < 0.7 && foot)) return this.#late(dt, w, this.#stay(dt, f0(this, q))); this.mode = 'replay'; this.acc = 0; this.start = { ...p }; c.crouching = false; return this.#replay(dt, w);
+      let e = this.i; while (e <= T.end && !T.at(e).foot) e++; const swims = e > T.end && T.at(T.end).mode === 'swim' && T.end - this.i > 34; if ((e > T.end && !swims) || (!swims && h.far({ pos: T.at(e) }) < 0.7 && foot)) return this.#late(dt, w, this.#stay(dt, f0(this, q))); this.mode = 'replay'; this.acc = 0; this.start = { ...p }; c.crouching = false; return this.#replay(dt, w);
     }
     const lag = T.at(T.end).s - q.s + near, how = c.crouching ? 'walk' : lag > 7 || hc.sprinting ? 'sprint' : lag > 3.4 || hc.speed > 2 ? 'run' : 'walk'; this.#move(dt, near < 0.3 && this.i === T.end ? h.pos : q, c.crouching && lag > 4 ? 'run' : how); this.lag = lag; this.#late(dt, w);
   }
@@ -55,7 +55,8 @@ export class Companion {
   }
   #appear(q, i) { const c = this.ctrl; c.teleport(q.x, q.z, q.yaw ?? c.yaw); c.pos.y = this.col.floor(q.x, q.z, 0.2, q.y + 0.45); this.i = i; this.stuck = 0; this.arrived = (this.arrived ?? 0) + 1; }
   #replay(dt, w) {
-    const T = w.trail, c = this.ctrl; this.acc += dt * 1.12; let q = T.at(this.i); if (!q) { this.mode = 'follow'; this.#land(); this.i = T.end; return; }
+    const T = w.trail, c = this.ctrl; let q = T.at(this.i); if (q && !q.foot && T.at(T.end).mode === 'swim' && T.end - this.i < 26) { c.vel.x = c.vel.y = c.vel.z = 0; return; } // you are still in the water: tread it a little way behind you
+    this.acc += dt * 1.12; if (!q) { this.mode = 'follow'; this.#land(); this.i = T.end; return; }
     while (q && !q.foot && this.acc >= Math.max(0.02, q.dt)) { this.acc -= Math.max(0.02, q.dt); this.start = { x: q.x, y: q.y, z: q.z }; q = T.at(++this.i); }
     if (!q || q.foot) { if (q) { c.pos.x = q.x; c.pos.z = q.z; c.pos.y = q.y; } this.mode = 'follow'; this.i = Math.min(this.i, T.end); return this.#land(); }
     const k = clamp(this.acc / Math.max(0.02, q.dt), 0, 1), s = this.start; c.pos.x = lerp(s.x, q.x, k); c.pos.y = lerp(s.y, q.y, k); c.pos.z = lerp(s.z, q.z, k); c.yaw = wrapAngle(c.yaw + wrapAngle(q.yaw - c.yaw) * Math.min(1, dt * 14)); Object.assign(c, { mode: q.mode, hold: q.hold, since: q.since, span: q.span, shimmy: q.shimmy, airTime: Math.max(q.air, 0.07), depth: q.depth, under: q.under, grounded: false }); c.vel.x = q.vx; c.vel.y = q.vy; c.vel.z = q.vz;

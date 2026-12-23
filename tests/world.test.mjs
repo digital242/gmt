@@ -3,10 +3,11 @@ import { test } from 'node:test';
 import { buildChunk } from '../src/world/build.js';
 import { CollisionWorld } from '../src/world/collision.js';
 import { CELL, CHUNK, GARAGE, GRILLE, HALF, LOTS, NODES, SPAWN, STREETS_X, STREETS_Z, WELL, chunkKey, groundHeight, terrainRaw } from '../src/world/layout.js';
+import { Passage } from '../src/world/passage.js';
 import { BODY, Controller } from '../src/player/controller.js';
 
 const make = (i, j, era) => { const g = buildChunk(i, j, era); let r; do r = g.next(); while (!r.done); return r.value; };
-const R = Math.ceil((HALF + 20) / CHUNK), worlds = [0, 1].map((era) => { const col = new CollisionWorld(); for (let i = -R; i < R; i++) for (let j = -R; j < R; j++) col.add(chunkKey(i, j), make(i, j, era).boxes); return col; });
+const R = Math.ceil((HALF + 20) / CHUNK), worlds = [0, 1].map((era) => { const col = new CollisionWorld(); for (let i = -R; i < R; i++) for (let j = -R; j < R; j++) col.add(chunkKey(i, j), make(i, j, era).boxes); new Passage(col).set(era); return col; });
 const still = { x: 0, z: 0 }, none = { sprint: false, walk: false, jump: false, jumpPressed: false }, H = 1 / 60;
 const spawn = (stage, x, z, yaw = 0, col = worlds[stage === 'baby' ? 0 : 1]) => { const c = new Controller(col); c.setStage(stage); c.teleport(x, z, yaw); return c; };
 const run = (c, sec, wish, b = none) => { for (let i = 0; i < sec / H; i++) c.update(H, wish, b); return c; };

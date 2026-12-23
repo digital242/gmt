@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import { lamplit } from '../world/lamplight.js';
 import { Rig } from './rig.js';
 
 // Embedded pictures load as ordinary images, because hosts with a strict security policy refuse to fetch blob: addresses.
@@ -11,7 +12,7 @@ export function load(name) {
     g.scene.traverse((o) => {
       if (!o.isMesh) return; const old = o.material;
       if (old.name === 'hair') { o.material = new THREE.MeshPhysicalMaterial(); THREE.MeshStandardMaterial.prototype.copy.call(o.material, old); Object.assign(o.material, { roughness: 0.6, specularIntensity: 0.12 }); }
-      if (old.map) old.map.anisotropy = 4; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+      if (old.map) old.map.anisotropy = 4; lamplit(o.material); o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
     });
     return g.scene;
   }));

@@ -25,8 +25,9 @@ export class Controller {
   setStage(stage) { this.stage = stage; this.body = BODY[stage]; this.toddle = 0; this.crouching = false; if (this.mode !== 'ground') { this.mode = 'ground'; this.hold = null; this.grounded = false; } }
   get height() { return this.crouching ? this.body.crouch : this.body.height; }
   get canStand() { return this.col.ceiling(this.pos.x, this.pos.z, this.body.radius * 0.9, this.pos.y + 1) >= this.pos.y + this.body.height; }
-  teleport(x, z, yaw = this.yaw) {
-    this.pos.x = x; this.pos.z = z; this.pos.y = this.col.floor(x, z, this.body.radius * 0.6, 1e9); this.yaw = yaw;
+  /** y: look for the floor from this height down. Without it, the highest one there is. */
+  teleport(x, z, yaw = this.yaw, y = 1e9) {
+    this.pos.x = x; this.pos.z = z; this.pos.y = this.col.floor(x, z, this.body.radius * 0.6, y); this.yaw = yaw;
     this.vel.x = this.vel.y = this.vel.z = 0; this.grounded = true; this.mode = 'ground'; this.hold = null; this.crouching = false; Object.assign(this.lastSafe, this.pos);
   }
   get speed() { return Math.hypot(this.vel.x, this.vel.z); }
@@ -38,7 +39,7 @@ export class Controller {
     const len = Math.min(1, Math.hypot(wish.x, wish.z)); this.event = null; this.lock = Math.max(0, this.lock - dt); this.since += dt; this.jumped = false;
     if (this.mode === 'swim') return this.#swim(dt, wish, len, buttons);
     if (this.mode !== 'ground') return this.#cling(dt, wish, len, buttons);
-    const water = baby ? -Infinity : waterAt(this.pos.x, this.pos.z); this.depth = Math.max(0, water - this.pos.y);
+    const water = baby ? -Infinity : waterAt(this.pos.x, this.pos.z, this.pos.y); this.depth = Math.max(0, water - this.pos.y);
     if (this.depth > FLOAT - 0.17 && this.col.floor(this.pos.x, this.pos.z, 0.2, this.pos.y + 0.4) < water - FLOAT + 0.17) { this.mode = 'swim'; this.since = 0; this.grounded = false; this.crouching = false; this.event = { type: 'splash', force: clamp(-this.vel.y / 8, 0.15, 1) }; return; }
     if (b.hands) {
       if (buttons.duckPressed) { if (!this.crouching) this.crouching = this.grounded; else if (this.canStand) this.crouching = false; }
@@ -86,7 +87,7 @@ export class Controller {
       const d = unit(wish), h = this.col.ledge(this.pos.x, this.pos.z, d.x, d.z, this.pos.y + 0.8, this.pos.y + 2.3, 0.62);
       if (h && (h.stand || h.y > this.pos.y + 1.3)) this.#grab(h);
     }
-    if (this.pos.y < -60) this.teleport(this.lastSafe.x, this.lastSafe.z);
+    if (this.pos.y < -90) this.teleport(this.lastSafe.x, this.lastSafe.z, this.yaw, this.lastSafe.y + 0.5);
   }
 
   #slice(dt, buttons) {
@@ -143,10 +144,10 @@ export class Controller {
 
   // ------------------------------------------------------------------ water
   #swim(dt, wish, len, buttons) {
-    const p = this.pos, v = this.vel, w = waterAt(p.x, p.z), rest = w - FLOAT; this.depth = w - p.y; this.under = this.depth > FLOAT + 0.35; this.sprinting = buttons.sprint && len > 0.1; this.airTime = 0;
+    const p = this.pos, v = this.vel, w = waterAt(p.x, p.z, p.y), rest = w - FLOAT; this.depth = w - p.y; this.under = this.depth > FLOAT + 0.35; this.sprinting = buttons.sprint && len > 0.1; this.airTime = 0;
     const top = this.sprinting ? 2.9 : 1.9, k = damp(3.4, dt); v.x += (wish.x * top - v.x) * k; v.z += (wish.z * top - v.z) * k;
     if (len > 0.05) this.yaw = wrapAngle(this.yaw + clamp(wrapAngle(Math.atan2(wish.x, wish.z) - this.yaw) * damp(5, dt), -0.2, 0.2));
-    // Hold to dive. Let go and you float back up by yourself: the water in Suryapur is not out to get anyone.
+    // Hold to dive. Let go and you float back up by yourself: the water here is not out to get anyone.
     const vy = buttons.duck ? -1.9 : buttons.jump && this.under ? 2.4 : clamp((rest - p.y) * 2.4, -1.6, 1.25); v.y += (vy - v.y) * damp(4.5, dt);
     p.x += v.x * dt; p.z += v.z * dt; p.y = Math.min(p.y + v.y * dt, rest + 0.12);
     this.col.resolve(p, this.body.radius, p.y + 0.45, p.y + 1.5, (nx, nz) => { const d = v.x * nx + v.z * nz; if (d < 0) { v.x -= nx * d; v.z -= nz * d; } });

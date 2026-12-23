@@ -88,8 +88,21 @@ export class Wall {
       return [u + s * hw * Math.pow(Math.cos(a), 0.8) * lobes, spring + (top - spring + (hw - w / 2)) * (0.86 * Math.sin(a) + 0.14 * t * t)]; };
     const N = 14, hw = w / 2, inner = [[u - hw, v], [u + hw, v]], outer = [[u - hw - border, v], [u + hw + border, v]];
     for (let i = 0; i <= N; i++) { inner.push(curve(i / N, hw)); outer.push(curve(i / N, hw + border)); }
-    this.quad(panel, inner.map((q) => [q[0], q[1], 0.015]), panelHex, inner.map((q) => 0.75 + 0.35 * ((q[1] - v) / h)));
+    if (panel) this.quad(panel, inner.map((q) => [q[0], q[1], 0.015]), panelHex, inner.map((q) => 0.75 + 0.35 * ((q[1] - v) / h)));
     const L = inner.length; // frame strip, skipping the sill
     for (let i = 1; i < L; i++) { const j = (i + 1) % L; this.quad(mat, [[...inner[i], depth], [...outer[i], depth], [...outer[j], depth], [...inner[j], depth]], frame); this.quad(mat, [[...inner[i], 0], [...inner[i], depth], [...inner[j], depth], [...inner[j], 0]], frame, 0.55); this.quad(mat, [[...outer[j], 0], [...outer[j], depth], [...outer[i], depth], [...outer[i], 0]], frame, 0.8); }
+  }
+  /** A flat stretch of wall with one square hole in it. */
+  sheet(m, u0, u1, v0, v1, hex, hole, step = 4, d = 0) {
+    const put = (a, b, c, e) => { if (b - a > 0.01 && e - c > 0.01) for (let v = c; v < e - 0.01; v += step) { const t = Math.min(e, v + step); this.quad(m, [[a, v, d], [b, v, d], [b, t, d], [a, t, d]], hex); } };
+    if (!hole) return put(u0, u1, v0, v1); const [a, b, c, e] = hole; put(u0, a, v0, v1); put(b, u1, v0, v1); put(a, b, v0, c); put(a, b, e, v1);
+  }
+  /** A pointed way through a wall `thick` metres deep: stone in the corners above it, the soffit, and a raised surround on both faces. */
+  gateway(u, v, w, h, thick, { hex = 0xcfa878, frame = 0xeadcc0, border = 0.3, depth = 0.16, mat = 'stone', cusps = 3 } = {}) {
+    const hw = w / 2, spring = v + h * 0.62, top = v + h, N = 16, curve = (k, o) => { const s = k < 0.5 ? 1 : -1, t = k < 0.5 ? k * 2 : 2 - k * 2, a = t * Math.PI * 0.5; return [u + s * (hw + o) * Math.pow(Math.cos(a), 0.8) * (1 - 0.05 * Math.abs(Math.sin(t * Math.PI * cusps))), spring + (top - spring + o) * (0.86 * Math.sin(a) + 0.14 * t * t)]; };
+    for (const [d, s] of [[0, 1], [-thick, -1]]) { const q = (pts, c, k) => this.quad(mat, (s > 0 ? pts : pts.reverse()).map((p) => [p[0], p[1], d + s * (p[2] ?? 0)]), c, k);
+      for (let i = 0; i < N; i++) { const a = curve(i / N, 0), b = curve((i + 1) / N, 0), A = curve(i / N, border), B = curve((i + 1) / N, border); q([a, [a[0], top], [b[0], top], b], hex); q([[...a, depth], [...A, depth], [...B, depth], [...b, depth]], frame); q([[...b, 0], [...a, 0], [...a, depth], [...b, depth]], frame, 0.6); q([[...A, 0], [...B, 0], [...B, depth], [...A, depth]], frame, 0.85); }
+      for (const e of [-1, 1]) { const x = u + e * hw, X = u + e * (hw + border), l = Math.min(x, X), r = Math.max(x, X); q([[l, v, depth], [r, v, depth], [r, spring, depth], [l, spring, depth]], frame); q(e > 0 ? [[r, v, depth], [r, v, 0], [r, spring, 0], [r, spring, depth]] : [[l, v, 0], [l, v, depth], [l, spring, depth], [l, spring, 0]], frame, 0.8); } }
+    const run = [[u + hw, v], ...Array.from({ length: N + 1 }, (_, i) => curve(i / N, 0)), [u - hw, v]]; for (let i = 0; i < run.length - 1; i++) this.quad(mat, [[...run[i], -thick - depth], [...run[i], depth], [...run[i + 1], depth], [...run[i + 1], -thick - depth]], hex, 0.7);
   }
 }

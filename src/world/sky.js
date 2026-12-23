@@ -1,6 +1,7 @@
 // Sun, sky, haze and drifting dust. The time of day is a single number, so it can be swept smoothly in front of the player.
 import * as THREE from 'three';
-import { clamp, lerp } from '../core/math.js';
+import { clamp, damp, lerp, smooth } from '../core/math.js';
+import { isBelow } from './layout.js';
 
 // t: 0 sunrise, 0.5 noon, 1 sunset, 1..2 night
 const KEYS = [
@@ -14,6 +15,7 @@ const KEYS = [
   { t: 2.0, sun: 0xff9a5c, si: 1.6, top: 0x4a6a9c, hor: 0xf0b080, sky: 0xb8b4cc, gnd: 0x8a6a50, hi: 1.0 },
 ];
 export const TIME = { baby: 0.17, adult: 0.83 };
+const DARK = 0x0c1d20;
 const A = new THREE.Color(), B = new THREE.Color();
 
 export class Sky {
@@ -22,10 +24,10 @@ export class Sky {
     this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.035; scene.add(this.sun, this.sun.target); this.setShadowSpan(34);
     this.hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1); scene.add(this.hemi);
     scene.fog = new THREE.FogExp2(0xffffff, 0.0072);
-    this.u = { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, sunD: { value: new THREE.Vector3() }, land: { value: new THREE.Color() }, night: { value: 0 } };
+    this.u = { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, sunD: { value: new THREE.Vector3() }, land: { value: new THREE.Color() }, night: { value: 0 }, cave: { value: 0 }, dark: { value: new THREE.Color(DARK) } }; this.cave = 0; this.under = false; this.haze = new THREE.Color();
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: this.u,
       vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `varying vec3 vD; uniform vec3 top, hor, sunC, sunD, land; uniform float night;
+      fragmentShader: `varying vec3 vD; uniform vec3 top, hor, sunC, sunD, land; uniform float night, cave; uniform vec3 dark;
         float h1(float n){ return fract(sin(n) * 43758.5453); }
         float nz(float x){ float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(h1(i), h1(i + 1.0), f); }
         float h2(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
@@ -43,6 +45,7 @@ export class Sky {
           gl_FragColor = vec4(c, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, dark, cave);
         }` })); this.dome.frustumCulled = false; this.dome.renderOrder = -10; scene.add(this.dome);
     // Dust hanging in the sun.
     const n = 420, p = new Float32Array(n * 3); for (let i = 0; i < p.length; i++) p[i] = Math.random() * 18; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
@@ -59,14 +62,22 @@ export class Sky {
     this.dir = this.u.sunD.value.set(Math.cos(ang), Math.sin(ang) * 0.86 + 0.02, 0.42).normalize().clone();
     const edge = day ? 1 : clamp(Math.min(m - 1, 2 - m) / 0.08, 0, 1); this.night = this.u.night.value = day ? 0 : edge;
     mix(this.sun.color, 'sun'); this.sun.intensity = lerp(a.si, b.si, k) * (day ? 1 : edge); mix(this.hemi.color, 'sky'); mix(this.hemi.groundColor, 'gnd'); this.hemi.intensity = lerp(a.hi, b.hi, k);
-    mix(this.u.top.value, 'top'); mix(this.u.hor.value, 'hor'); mix(this.u.sunC.value, 'sun'); mix(this.u.land.value, 'gnd'); this.scene.fog.color.copy(this.u.hor.value); mix(this.dustU.col.value, 'sun');
+    mix(this.u.top.value, 'top'); mix(this.u.hor.value, 'hor'); mix(this.u.sunC.value, 'sun'); mix(this.u.land.value, 'gnd'); this.haze.copy(this.u.hor.value);
   }
   /** Soft reflections for brass, eyes and glass, taken from the sky itself. */
   bakeReflections() { const s = new THREE.Scene(), d = this.dome.clone(); s.add(d); const old = this.scene.environment; this.scene.environment = this.pmrem.fromScene(s, 0.02, 0.1, 2000).texture; this.scene.environmentIntensity = 0.32; for (const m of this.mirrors) { m.envMap = this.scene.environment; m.needsUpdate = true; } old?.dispose(); }
   /** Paint, chrome and water reflect more of the sky than plaster does. */
   reflect(...m) { this.mirrors.push(...m); for (const q of m) q.envMap = this.scene.environment; }
 
+  /** The haze belongs to wherever the camera is: warm above, the colour of old copper below, thick and green under water. It changes with the steps you take, never by itself. */
+  #air(p, dt) {
+    const b = p.y < -14 ? 1 : isBelow(p.x, p.z, p.y) ? smooth(-20.5, -29, p.z) : 0; this.cave += (b - this.cave) * damp(9, dt); if (Math.abs(b - this.cave) < 0.002) this.cave = b; const k = (this.u.cave.value = this.cave), fog = this.scene.fog;
+    if (this.under) { fog.density = 0.13 - 0.045 * k; fog.color.setHex(0x2b6a5e).lerp(B.setHex(0x0b4a47), k); } else { fog.density = lerp(0.0072, 0.0098, k); fog.color.copy(this.haze).lerp(B.setHex(DARK), k); }
+    fog.color.getRGB(this.u.dark.value, THREE.SRGBColorSpace); this.dustU.col.value.copy(this.sun.color).lerp(B.setHex(0x9a6a3a), k); this.renderer.toneMappingExposure = lerp(0.86, 1.12, k);
+  }
+
   update(dt, focus, camera) {
+    this.#air(camera.position, dt);
     // The shadow frame moves in whole texels so edges never shimmer.
     const texel = (this.span * 2) / this.sun.shadow.mapSize.x, f = new THREE.Vector3(Math.round(focus.x / texel) * texel, focus.y, Math.round(focus.z / texel) * texel);
     this.sun.target.position.copy(f); this.sun.position.copy(f).addScaledVector(this.dir, 95); this.dome.position.copy(camera.position); this.dustU.off.value.copy(camera.position); this.dustU.time.value += dt;

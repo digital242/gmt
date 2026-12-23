@@ -1,6 +1,7 @@
 // Every surface texture is painted in code at start-up. No image files to download or license.
 import * as THREE from 'three';
 import { hash2 } from '../core/math.js';
+import { LAMP_GLSL, LIGHT, lamplit } from './lamplight.js';
 
 const S = 256;
 /** Tileable fractal noise. */
@@ -23,12 +24,16 @@ export function makeMaterials() {
   const wood = paint((x, y) => { const p = Math.floor((x / S) * 6), g = tile((x * 6) % S, y / 4, 16, p + 50), seam = (x % (S / 6)) < 2 ? 0.35 : 0; return grey(0.62 + g * 0.34 + hash2(p, 1, 9) * 0.1 - seam, 0.06); });
   const cloth = paint((x, y) => { const w = ((x >> 1) + (y >> 1)) % 2 ? 0.06 : 0; return grey(0.86 + tile(x, y, 8, 61) * 0.14 - w, 0); });
 
+  const rock = paint((x, y) => { const n = tile(x, y, 3, 71), f = tile(x, y, 14, 72), k = Math.abs(tile(x, y, 5, 73) - 0.5) < 0.02 ? 0.16 : 0; return grey(0.5 + n * 0.32 + f * 0.24 - k, 0.05); });
+  const tin = paint((x, y) => { const r = 0.5 + 0.5 * Math.sin((x / S) * Math.PI * 2 * 14), rust = tile(x, y, 5, 81) > 0.58 ? 0.2 : 0; return [0.6 + r * 0.32 + rust * 0.5, 0.6 + r * 0.32 - rust * 0.4, 0.6 + r * 0.32 - rust]; });
+
   const std = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, ...o });
   const M = {
     plaster: std({ map: plaster }), stone: std({ map: stone, roughness: 0.88 }), wood: std({ map: wood, roughness: 0.8 }),
     cloth: std({ map: cloth, side: THREE.DoubleSide }), dark: std({ roughness: 0.6 }), metal: std({ roughness: 0.42, metalness: 0.65 }), paint: std({ roughness: 0.35 }),
     clay: std({ roughness: 0.9 }), leaf: std({ roughness: 0.8, side: THREE.DoubleSide }),
     glow: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: true }),
+    flag: std({ map: flag, roughness: 0.72 }), rock: std({ map: rock }), tin: std({ map: tin, roughness: 0.6, metalness: 0.15 }),
   };
   // Ground: dust everywhere, flagstones blended in where `pave` says so.
   M.ground = std({ map: dust });
@@ -55,6 +60,25 @@ export function makeMaterials() {
       vec3 wn = normalize(vec3(-g.x, 1.0, -g.y)); if (cameraPosition.y < vW.y) wn = -wn; normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);`)
       .replace('#include <opaque_fragment>', `float look = abs(dot(normalize(vViewPosition), normal)); diffuseColor.a = cameraPosition.y < vW.y ? 0.55 : mix(0.97, 0.62, pow(look, 1.4)); #include <opaque_fragment>`.replace('; #include', ';\n#include'));
   };
+  // The lake under the city has no sky to reflect, so it reflects the lamps: a few steps along the mirrored view through the block of light.
+  M.lake = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...LIGHT, wTime: u.time, wWho: u.who, air: { value: new THREE.Color(0x0a1f20) } },
+    vertexShader: 'varying vec3 vW; void main(){ vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }',
+    fragmentShader: `varying vec3 vW; uniform float wTime; uniform vec4 wWho; uniform vec3 air; ${LAMP_GLSL}
+      void main(){ vec2 q = vW.xz; float t = wTime; vec2 g = vec2(0.0);
+        g += vec2(0.6, 0.8) * cos(dot(q, vec2(0.6, 0.8)) * 1.9 + t * 0.8) * 0.020; g += vec2(-0.7, 0.7) * cos(dot(q, vec2(-0.7, 0.7)) * 3.7 - t * 1.2) * 0.017; g += vec2(0.2, -0.98) * cos(dot(q, vec2(0.2, -0.98)) * 8.3 + t * 1.9 + sin(q.x * 1.7)) * 0.016; g += vec2(0.97, -0.24) * cos(dot(q, vec2(0.97, -0.24)) * 14.0 - t * 2.6 + sin(q.y * 2.1)) * 0.012;
+        vec2 e = q - wWho.xy; float r = length(e) + 1e-3; g += e / r * cos(r * 9.0 - t * 7.0) * exp(-r * 0.75) * 0.2 * wWho.z;
+        vec3 v = cameraPosition - vW; float far = length(v); v /= far; bool under = v.y < 0.0; vec3 n = normalize(vec3(-g.x, 1.0, -g.y)); if (under) n = -n; float look = clamp(dot(v, n), 0.0, 1.0), fr = 0.04 + 0.96 * pow(1.0 - look, 5.0);
+        vec3 d = reflect(-v, n), sum = vec3(0.0); if (!under) { d.y = abs(d.y) + 0.02; d = normalize(d); float s = 0.7; for (int i = 0; i < 9; i++) { sum += lampAt(vW + d * s) * min(1.0, 0.35 + s * 0.06); s *= 1.55; } sum *= 0.2; }
+        vec3 here = lampAt(vW + vec3(0.0, 0.9, 0.0)), body = vec3(0.010, 0.045, 0.045) + here * vec3(0.05, 0.13, 0.11); vec3 c = under ? vec3(0.05, 0.30, 0.27) + here * 0.35 : mix(body, sum + body * 0.4, clamp(fr * 1.6 + 0.10, 0.0, 1.0));
+        gl_FragColor = vec4(c, under ? 0.5 : mix(0.98, 0.7, pow(look, 1.3)));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        gl_FragColor.rgb = mix(air, gl_FragColor.rgb, exp(-far * far * 0.00009)); }` });
+  // The soft glow round every flame.
+  M.halo = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { tall: { value: 720 }, time: u.time },
+    vertexShader: 'attribute vec4 tint; attribute float size; uniform float tall, time; varying vec3 vC; void main(){ vec4 m = modelViewMatrix * vec4(position, 1.0); float d = -m.z, f = 0.93 + 0.07 * sin(time * (5.0 + fract(position.x) * 4.0) + position.z * 7.0); vC = tint.rgb * tint.a * f * exp(-d * d * 0.00012) * smoothstep(0.4, 2.0, d); gl_Position = projectionMatrix * m; gl_Position.z -= 0.0006 * gl_Position.w; gl_PointSize = min(size * tall * projectionMatrix[1][1] * 0.5 / max(d, 0.1), 700.0); }',
+    fragmentShader: 'varying vec3 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0, a = max(0.0, 1.0 - r); gl_FragColor = vec4(vC * (a * a * 0.55 + a * a * a * a * 0.9), 1.0); }' });
+  for (const m of Object.values(M)) if (m !== M.water) lamplit(m);
   for (const [k, m] of Object.entries(M)) m.name = k;
   return M;
 }

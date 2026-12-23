@@ -1,14 +1,19 @@
 // Keeps the city around the player in memory. There is one world and one coordinate space: chunks are built a few
 // milliseconds at a time, well beyond the haze, and dropped behind you. Nothing ever waits for them.
 import * as THREE from 'three';
+import { C, DOOR, RIM } from './below-plan.js';
+import { BELOW, buildBelow, buildShaft } from './below-build.js';
 import { buildChunk } from './build.js';
-import { CHUNK, chunkKey, chunkOf } from './layout.js';
+import { lamplit } from './lamplight.js';
+import { CHUNK, chunkKey, chunkOf, isBelow } from './layout.js';
 
 const LOAD = 185, DROP = 225, DETAIL = 95, SHADOW = 75, NEAR = 62;
+/** The city below is made while you are still on the stairs, and let go once you are well away from the well. */
+const UNDER = [{ key: 'shaft', make: () => buildShaft(), d: 0 }, ...BELOW.map(([i, j]) => ({ key: `b:${i},${j}`, i, j, make: () => buildBelow(i, j) }))];
 
 export class Streamer {
   constructor(scene, collision, materials) {
-    this.scene = scene; this.col = collision; this.mat = materials; this.era = 0; this.chunks = new Map(); this.job = null; this.signs = new Map();
+    this.scene = scene; this.col = collision; this.mat = materials; this.era = 0; this.chunks = new Map(); this.job = null; this.signs = new Map(); this.under = new Map(); this.open = false; this.deep = 'above';
     this.stats = { built: 0, dropped: 0, waits: 0, worst: 0 }; this.scale = 1;
   }
   dist(c, x, z) { return Math.hypot(Math.max(c.x0 - x, 0, x - c.x0 - CHUNK), Math.max(c.z0 - z, 0, z - c.z0 - CHUNK)); }
@@ -25,15 +30,33 @@ export class Streamer {
     return out.sort((a, b) => a.d - b.d);
   }
 
-  update(x, z, budget = 3) {
+  /** What is missing below. y and door decide how much of it is needed at all. */
+  #lower(x, y, z) {
+    if (!this.era) return []; const well = Math.hypot(x - DOOR.x, z - DOOR.z), low = y < -5; if (!low && well > 70) return [];
+    return UNDER.filter((u) => !this.under.has(u.key) && (low || u.key === 'shaft')).map((u) => ({ ...u, d: u.key === 'shaft' ? 0 : 1 + this.dist({ x0: u.i * CHUNK, z0: u.j * CHUNK }, x, z) })).sort((a, b) => a.d - b.d);
+  }
+  #next(x, y, z) {
+    const top = this.#wanted(x, z), low = this.#lower(x, y, z), a = top[0], b = low[0]; if (b && (!a || y < -14 || a.d > 55 || (b.key === 'shaft' && a.d > 25))) return { ...b, low: true, gen: b.make() }; return a && { ...a, gen: buildChunk(a.i, a.j, this.era) };
+  }
+
+  update(x, z, budget = 3, y = 0, eye = null) {
     const t0 = performance.now(); let guard = 0;
     while (performance.now() - t0 < budget && guard++ < 400) {
-      if (!this.job || this.job.era !== this.era) { const w = this.#wanted(x, z)[0]; if (!w) { this.job = null; break; } this.job = { ...w, era: this.era, gen: buildChunk(w.i, w.j, this.era) }; }
-      const r = this.job.gen.next(); if (r.done) { this.#install(this.job, r.value); this.job = null; }
+      if (!this.job || this.job.era !== this.era) { const w = this.#next(x, y, z); if (!w) { this.job = null; break; } this.job = { ...w, era: this.era }; }
+      const r = this.job.gen.next(); if (r.done) { if (this.job.low) this.#lay(this.job, r.value); else this.#install(this.job, r.value); this.job = null; }
     }
     this.stats.worst = Math.max(this.stats.worst * 0.99, performance.now() - t0);
-    this.#visibility(x, z);
+    this.#visibility(x, z); this.#layers(x, y, z, eye ?? { x, y: y + 1.5, z });
   }
+  /** Two cities share the map. Only what could be seen from here is drawn: the streets, the way down, the city of lanterns, or two of them at once where they meet. */
+  #layers(x, y, z, e) {
+    const well = Math.hypot(x - DOOR.x, z - DOOR.z); if (this.under.size && (!this.era || (y > -3 && well > 90))) { for (const [k, c] of this.under) { this.#dispose(c); this.col.remove(k); this.stats.dropped++; } this.under.clear(); }
+    const inTower = Math.max(Math.abs(e.x - C.x), Math.abs(e.z - C.z)) < 9.6, down = isBelow(e.x, e.z, e.y) || y < -14, out = e.y < -14 && !inTower, up = !down || (e.y > -21 && y > -22), city = out || (down && (e.y < -46 || y < -48)); this.deep = !down ? 'above' : city ? 'city' : 'shaft';
+    if (this.sunlit !== up) { this.sunlit = up; for (const c of this.chunks.values()) c.group.visible = up; } for (const c of this.chunks.values()) if (c.group.visible !== up) c.group.visible = up;
+    for (const [k, c] of this.under) { if (k === 'shaft') { c.group.visible = down || (this.open && well < 80); continue; } c.group.visible = city; if (city) c.detail.visible = this.dist(c, e.x, e.z) < DETAIL * Math.max(0.6, this.scale) * 0.75; }
+  }
+  /** Is everything within r metres below in place? */
+  readyBelow(x, z, r = NEAR) { return UNDER.every((u) => this.under.has(u.key) || (u.key !== 'shaft' && this.dist({ x0: u.i * CHUNK, z0: u.j * CHUNK }, x, z) > r)); }
 
   #visibility(x, z) {
     for (const [k, c] of this.chunks) {
@@ -42,6 +65,15 @@ export class Streamer {
       c.detail.visible = d < DETAIL * this.scale;
       const s = d < SHADOW; if (c.shadow !== s) { c.shadow = s; c.group.traverse((o) => { if (o.isMesh && !o.userData.flat) o.castShadow = s; }); }
     }
+  }
+
+  /** A piece of the city below goes in. It has no ground of its own: the terraces are the ground. */
+  #lay(job, data) {
+    const group = new THREE.Group(), detail = new THREE.Group(); group.name = `below ${job.key}`; group.visible = false;
+    for (const [batch, to] of [[data.shell, group], [data.detail, detail]]) for (const [m, geo] of batch.geometries()) { const mesh = new THREE.Mesh(geo, this.mat[m]); if (m === 'lake') mesh.renderOrder = 2; to.add(mesh); }
+    if (data.halos.length) { const g = new THREE.BufferGeometry(), c = new THREE.Color(), p = [], t = [], s = []; for (const [x, y, z, hex, size, k] of data.halos) { c.setHex(hex); p.push(x, y, z); t.push(c.r, c.g, c.b, k); s.push(size); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('tint', new THREE.Float32BufferAttribute(t, 4)); g.setAttribute('size', new THREE.Float32BufferAttribute(s, 1)); g.computeBoundingSphere(); g.boundingSphere.radius += 4; const o = new THREE.Points(g, this.mat.halo); o.renderOrder = 4; group.add(o); }
+    for (const s of data.signs) detail.add(this.#sign(s)); group.add(detail); group.traverse((o) => { o.matrixAutoUpdate = false; }); this.scene.add(group); this.col.add(job.key, data.boxes);
+    this.under.set(job.key, { group, detail, x0: (job.i ?? 0) * CHUNK, z0: (job.j ?? 0) * CHUNK }); this.stats.built++;
   }
 
   #install(job, data) {
@@ -58,15 +90,16 @@ export class Streamer {
     this.chunks.set(k, { group, detail, era: this.era, x0: job.i * CHUNK, z0: job.j * CHUNK }); this.stats.built++;
   }
 
-  #sign({ text, at, n, w, h, bg, fg }) {
-    const key = text + bg; let m = this.signs.get(key);
+  #sign({ text, at, n, w, h, bg, fg, neon }) {
+    const key = `${text}${bg}${fg}${(w / h).toFixed(1)}`; let m = this.signs.get(key);
     if (!m) {
       const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const x = c.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height);
       x.strokeStyle = fg; x.lineWidth = 7; x.strokeRect(15, 15, c.width - 30, c.height - 30);
       let size = c.height * 0.6; do { x.font = `700 ${size}px Inter`; size -= 3; } while (x.measureText(text).width > c.width - 110);
       x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, c.width / 2, c.height * 0.53);
-      for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(70,45,20,${(i % 7) * 0.012})`; x.fillRect((i * 733) % c.width, (i * 391) % c.height, 3 + i % 26, 2 + i % 6); }
-      const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; this.signs.set(key, (m = new THREE.MeshStandardMaterial({ map, roughness: 0.75 })));
+      if (neon) { x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height); x.shadowColor = neon; x.strokeStyle = neon; x.lineWidth = 5; for (const b of [46, 18]) { x.shadowBlur = b; x.strokeRect(26, 26, c.width - 52, c.height - 52); x.fillStyle = neon; x.fillText(text, c.width / 2, c.height * 0.53); } x.shadowBlur = 6; x.fillStyle = '#fff4e4'; x.globalAlpha = 0.72; x.fillText(text, c.width / 2, c.height * 0.53); x.globalAlpha = 1; }
+      else for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(70,45,20,${(i % 7) * 0.012})`; x.fillRect((i * 733) % c.width, (i * 391) % c.height, 3 + i % 26, 2 + i % 6); }
+      const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; this.signs.set(key, (m = neon ? new THREE.MeshBasicMaterial({ map, color: new THREE.Color(1.5, 1.5, 1.5) }) : lamplit(new THREE.MeshStandardMaterial({ map, roughness: 0.75 }))));
     }
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), m); mesh.position.set(...at); mesh.rotation.y = Math.atan2(n[0], n[1]); mesh.receiveShadow = true; mesh.updateMatrix(); return mesh;
   }

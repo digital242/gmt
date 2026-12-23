@@ -1,19 +1,22 @@
 // People going about their day. They walk the street graph, pause, glance at the player and step round obstacles.
 import { clamp, damp, makeRng, wrapAngle } from '../core/math.js';
 import { person } from '../player/people.js';
-import { NODES, groundHeight } from './layout.js';
+import { PATHS, TOWER, ring } from './below-plan.js';
+import { NODES, groundHeight, isBelow } from './layout.js';
 
 const CASTING = ['town_a', 'town_b', 'town_c', 'town_d', 'town_e', 'town_f'];
 export class Townsfolk {
   constructor(scene, col, count = 9) { this.scene = scene; this.col = col; this.list = []; this.count = count; this.rng = makeRng(99, 1); this.time = 0; }
   async summon() { for (let i = 0; i < this.count; i++) { const p = await person(CASTING[i % CASTING.length]); Object.assign(p, { pos: { x: 1e6, y: 0, z: 0 }, yaw: 0, speed: 0, wait: 0, pace: 0.95 + this.rng() * 0.45, stuck: 0, lane: this.rng.range(-1.3, 1.3) }); p.root.visible = false; this.scene.add(p.root); this.list.push(p); } }
 
+  /** The streets have one set of ways and the terraces below have another. On the long stair between them there is nobody. */
   #place(p, player, first, cam) {
+    const low = isBelow(player.x, player.z, player.y), ways = low ? PATHS : NODES; if (low && player.y > -47 && ring(player.x, player.z) < TOWER.out + 1) return false;
     for (let k = 0; k < 40; k++) {
-      const a = this.rng.pick(NODES), b = NODES[this.rng.pick(a.links)], t = this.rng(), x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t, d = Math.hypot(x - player.x, z - player.z);
+      const a = this.rng.pick(ways), b = ways[this.rng.pick(a.links)], t = this.rng(), x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t, d = Math.hypot(x - player.x, z - player.z);
       const hidden = (x - player.x) * cam.fx + (z - player.z) * cam.fz < 0;
       if (d < 60 && d > (first ? 6 : hidden ? 24 : 50)) { // out of sight, or out in the haze
-        p.from = a; p.to = b; p.pos.x = x; p.pos.z = z; p.pos.y = groundHeight(x, z); p.yaw = Math.atan2(b.x - a.x, b.z - a.z); this.col.resolve(p.pos, 0.35, p.pos.y + 0.45, p.pos.y + 1.6); return true; }
+        p.from = a; p.to = b; p.pos.x = x; p.pos.z = z; p.ways = ways; p.pos.y = low ? this.col.floor(x, z, 0.2, Math.max(a.y, b.y) + 0.3) : groundHeight(x, z); p.yaw = Math.atan2(b.x - a.x, b.z - a.z); this.col.resolve(p.pos, 0.35, p.pos.y + 0.45, p.pos.y + 1.6); return true; }
     }
     return false;
   }
@@ -27,12 +30,12 @@ export class Townsfolk {
     this.time += dt;
     for (const p of this.list) {
       const dx = player.x - p.pos.x, dz = player.z - p.pos.z, d = Math.hypot(dx, dz);
-      if (d > 66) { p.root.visible = this.#place(p, player, !p.placed, cam); p.placed ||= p.root.visible; continue; }
+      if (d > 66 || p.ways !== (isBelow(player.x, player.z, player.y) ? PATHS : NODES)) { p.root.visible = this.#place(p, player, !p.placed, cam); p.placed ||= p.root.visible; continue; }
       const behind = d > 12 && (p.pos.x - cam.x) * cam.fx + (p.pos.z - cam.z) * cam.fz < -3; p.root.visible = !behind;
       let want = p.wait > 0 ? 0 : p.pace; p.wait = Math.max(0, p.wait - dt); p.fear = Math.max(0, (p.fear ?? 0) - dt);
       if (trouble) { const tx = trouble.x - p.pos.x, tz = trouble.z - p.pos.z, td = Math.hypot(tx, tz); if (td < 15) { if (p.fear <= 0 && tx * (p.to.x - p.pos.x) + tz * (p.to.z - p.pos.z) > 0) { [p.from, p.to] = [p.to, p.from]; p.lane = -p.lane; } p.fear = 5; p.wait = 0; } } if (p.fear > 0) want = 2.9;
       const len = Math.hypot(p.to.x - p.from.x, p.to.z - p.from.z), ux = (p.to.x - p.from.x) / len, uz = (p.to.z - p.from.z) / len, gx = p.to.x - uz * p.lane, gz = p.to.z + ux * p.lane, ex = gx - p.pos.x, ez = gz - p.pos.z;
-      if (Math.hypot(ex, ez) < 1.6 || ex * ux + ez * uz < 0) { const next = p.to.links.map((i) => NODES[i]).filter((n) => n !== p.from); p.from = p.to; p.to = next.length ? this.rng.pick(next) : p.from; if (this.rng.chance(0.3)) p.wait = this.rng.range(2, 7); continue; }
+      if (Math.hypot(ex, ez) < 1.6 || ex * ux + ez * uz < 0) { const next = p.to.links.map((i) => p.ways[i]).filter((n) => n !== p.from); p.from = p.to; p.to = next.length ? this.rng.pick(next) : p.from; if (this.rng.chance(0.3)) p.wait = this.rng.range(2, 7); continue; }
       const ahead = (dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)) / (d || 1); if (d < 1.5 && ahead > 0.3) want = 0;                 // never walk into the player
       for (const q of this.list) if (q !== p) { const qx = q.pos.x - p.pos.x, qz = q.pos.z - p.pos.z, qd = Math.hypot(qx, qz); if (qd < 0.8 && qd > 0.01) { p.pos.x -= (qx / qd) * dt * 0.6; p.pos.z -= (qz / qd) * dt * 0.6; } }
       p.speed += (want - p.speed) * damp(5, dt); const turn = wrapAngle(Math.atan2(ex, ez) + (p.dodge ?? 0) - p.yaw); if (want) p.yaw = wrapAngle(p.yaw + clamp(turn, -(p.fear > 0 ? 6 : 2.6) * dt, (p.fear > 0 ? 6 : 2.6) * dt)); p.dodge = (p.dodge ?? 0) * (1 - dt * 0.7);

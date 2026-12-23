@@ -1,4 +1,5 @@
 // How Rane's men look: a few bodies shared by whoever is near, their sticks, and the red trunks they guard.
+import { lamplit } from '../world/lamplight.js';
 import * as THREE from 'three';
 import { animate } from '../player/animate.js';
 import { person } from '../player/people.js';
@@ -9,7 +10,7 @@ const UP = new THREE.Vector3(0, 1, 0), a = new THREE.Vector3(), b = new THREE.Ve
 export class Gang {
   constructor(scene, crew, col) {
     this.scene = scene; this.crew = crew; this.col = col; this.pool = []; this.worn = new Map(); this.sticks = []; this.used = 0;
-    this.stickGeo = new THREE.CylinderGeometry(0.0155, 0.019, LONG, 8); this.stickMat = new THREE.MeshStandardMaterial({ color: 0xa8713a, roughness: 0.62 }); this.books = null;
+    this.stickGeo = new THREE.CylinderGeometry(0.0155, 0.019, LONG, 8); this.stickMat = lamplit(new THREE.MeshStandardMaterial({ color: 0xa8713a, roughness: 0.62 })); this.books = null;
   }
   /** The trunks carry lettering, so they are made once the typeface is there. */
   furnish() { this.books = this.crew.posts.map((p) => this.#trunk(p)); }

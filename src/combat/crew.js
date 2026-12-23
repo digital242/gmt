@@ -2,7 +2,7 @@
 import { clamp, lerp, makeRng, wrapAngle } from '../core/math.js';
 import { Controller } from '../player/controller.js';
 import { pickUp, steer } from '../player/steer.js';
-import { groundHeight, inTank } from '../world/layout.js';
+import { groundHeight, inTank, isBelow } from '../world/layout.js';
 import { Fighter, MOVES } from './fighter.js';
 
 export const KIND = {
@@ -40,7 +40,7 @@ export class Crew {
 
   /** w: { hero, mate, riding, trail, cam: {x, z, fx, fz} } */
   update(dt, w) {
-    if (!this.on) return; const h = w.hero.pos; this.truce = Math.max(0, this.truce - dt); this.hush = Math.max(0, this.hush - dt);
+    if (!this.on) return; const h = w.hero.pos; if (isBelow(h.x, h.z, h.y)) { if (this.here) this.#leave(); return; } this.truce = Math.max(0, this.truce - dt); this.hush = Math.max(0, this.hush - dt);
     if (this.here && Math.hypot(this.here.x - h.x, this.here.z - h.z) > SLEEP) this.#leave();
     if (!this.here) for (const p of this.posts) if (Math.hypot(p.x - h.x, p.z - h.z) < WAKE) { if (p.away > (p.cleared ? 300 : 15)) { p.men.forEach((m) => m.settle()); p.cleared = false; } this.here = p; for (const m of p.men) { if (!m.away) this.arena.add(m.f); } break; }
     for (const p of this.posts) p.away = p === this.here ? 0 : p.away + dt;

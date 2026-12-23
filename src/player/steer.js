@@ -2,7 +2,7 @@
 import { inTank } from '../world/layout.js';
 
 const TRY = [0, 0.45, -0.45, 0.9, -0.9, 1.4, -1.4, 1.95, -1.95];
-const open = (col, p, x, z, r) => { if (inTank(x, z)) return false; const f = col.floor(x, z, 0.2, p.y + 0.45); return p.y - f < 0.9 && !col.blocked(x, z, r, Math.max(p.y, f) + 0.46, p.y + 1.6); };
+const open = (col, p, x, z, r) => { if (inTank(x, z, p.y)) return false; const f = col.floor(x, z, 0.2, p.y + 0.45); return p.y - f < 0.9 && !col.blocked(x, z, r, Math.max(p.y, f) + 0.46, p.y + 1.6); };
 /** who carries { bend } between calls so nobody dithers in front of a post. Returns a unit direction, or nothing when boxed in. */
 export function steer(col, who, p, to, r = 0.34) {
   const dx = to.x - p.x, dz = to.z - p.z, d = Math.hypot(dx, dz); if (d < 0.05) return { x: 0, z: 0 }; const a = Math.atan2(dx, dz), side = Math.sign(who.bend || 1);
