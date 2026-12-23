@@ -49,7 +49,7 @@ export class Debt {
     const p = this.crew.here, h = w.hero, m = this.tara; if (this.crew.won) { this.crew.won = null; if (p && !p.torn) this.tell([m.f.name, 'The book. Before they remember how to stand up.']); }
     if (p && !p.torn && !this.told.has(p.name) && Math.hypot(p.x - h.pos.x, p.z - h.pos.z) < 34) { this.told.add(p.name); if (this.told.size === 1) this.tell([m.f.name, 'Red waistcoats. Go in quietly from behind, or loudly from in front.']); else if (p.men.some((q) => q.kind === 'strongman') && !this.big) { this.big = true; this.tell([m.f.name, 'That big one cannot be blocked. When both arms go up, be somewhere else.']); } }
     // On a rooftop, when nothing is happening, she hums your lullaby.
-    this.calm = w.high && w.still > 1.5 && m.here && m.d < 6 && !this.crew.fighting.length ? this.calm + dt : 0; if (this.calm > 2.5 && !this.sung) { this.sung = true; this.cues.push('lullaby'); const it = [['Tara', 'That? I do not know. It comes up through the floor at night. Everyone here has it.'], ['Veer', 'I had it before I had a name.']]; this.queue.push({ t: 11, name: it[0][0], text: it[0][1] }, { t: 15.5, name: it[1][0], text: it[1][1] }); }
+    this.calm = w.high && w.still > 1.5 && m.here && m.d < 6 && !this.crew.fighting.length ? this.calm + dt : 0; if (this.calm > 2.5 && !this.sung) { this.sung = true; this.cues.push('lullaby'); const it = [['Tara', 'That? I do not know. It comes up through the floor at night. Everyone here has it.'], ['Hedzi', 'I had it before I had a name.']]; this.queue.push({ t: 11, name: it[0][0], text: it[0][1] }, { t: 15.5, name: it[1][0], text: it[1][1] }); }
   }
   /** The one thing the use key would do for the story here, or null. */
   offer(w) {

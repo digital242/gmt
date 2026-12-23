@@ -6,7 +6,7 @@ import { WELL } from './layout.js';
 export const HINGE = -20.95, LEAF = 0.3;
 export class Passage {
   constructor(col) { this.col = col; this.door = this.gate = 0; this.doorOpen = this.gateOpen = false; this.era = -1; this.set(0); }
-  /** In the year of the baby the door is shut and nobody has ever opened it. What Veer opened stays open for Veer. */
+  /** In the year of the baby the door is shut and nobody has ever opened it. What Hedzi opened stays open for Hedzi. */
   set(era) { this.era = era; this.#walls(); }
   get ajar() { return this.era ? this.door : 0; }
   get raised() { return this.era ? this.gate : 0; }

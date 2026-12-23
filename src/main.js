@@ -46,7 +46,7 @@ const QUALITY = { high: { px: 1.75, shadow: 2048, reach: 1, folk: 12 }, medium: 
 
 const scene = new THREE.Scene(), col = new CollisionWorld(), sky = new Sky(scene, renderer), materials = makeMaterials(), city = new Streamer(scene, col, materials);
 const hero = new Controller(col), cam = new FollowCamera(col), ui = new UI(), input = new Input(canvas), audio = new Audio();
-const arena = new Arena(col), veer = new Fighter(hero, { side: 'us', name: 'Veer', heal: 10 }), crew = new Crew(col, arena), mate = new Companion(col, arena), trail = new Trail(), story = new Debt(crew, mate, arena), gang = new Gang(scene, crew, col), puffs = new Puffs(scene), training = new Training(), fans = new Admirers(col), gym = new GymView(scene);
+const arena = new Arena(col), veer = new Fighter(hero, { side: 'us', name: 'Hedzi', heal: 10 }), crew = new Crew(col, arena), mate = new Companion(col, arena), trail = new Trail(), story = new Debt(crew, mate, arena), gang = new Gang(scene, crew, col), puffs = new Puffs(scene), training = new Training(), fans = new Admirers(col), gym = new GymView(scene);
 materials.lake.uniforms.air = sky.u.dark; const passage = new Passage(col), descent = new Descent(passage), doors = new PassageView(scene, materials, passage);
 const folk = new Townsfolk(scene, col, QUALITY[options.quality]?.folk ?? 9), cast = {};
 let who = 'baby', era = 0, paused = false, started = false, walking = false, debug = false, still = 0, change = null, pixel = 1, frame = 16, near = null, sunk = false, wet = 0, stroke = 0, found = false, act = null, fight = 0, lock = null, aim = null, freeze = 0, taught = false, hurt = 0, alone = 0, dead = 0, last = performance.now(), clock = 0;
@@ -57,18 +57,18 @@ const body = () => cast[who];
 let garage = null; // the car and the motorbike: made after the first picture, long before anyone is old enough to drive
 const friend = () => (story.hired && era ? cast[who === 'tara' ? 'veer' : 'tara'] : null); // the body of whoever you are not
 function wear(name) { for (const p of Object.values(cast)) p.root.visible = false; who = name; if (cast[name]) { cast[name].root.visible = true; cast[name].view = undefined; } worth(name); }
-/** What each of the two is worth: Veer brings whatever he has built at the gym, whoever is playing him. */
+/** What each of the two is worth: Hedzi brings whatever he has built at the gym, whoever is playing him. */
 function worth(name = who) {
-  const T = training, a = veer.hp / veer.max, b = mate.f.hp / mate.f.max, her = name === 'tara'; Object.assign(veer, her ? { name: 'Tara', power: 0.85, max: 100, lungs: 1 } : { name: 'Veer', power: T.power, max: T.max, lungs: T.lungs }); Object.assign(mate.f, her ? { name: 'Veer', power: 0.7 * T.power, max: T.max * 0.9, lungs: T.lungs } : { name: 'Tara', power: 0.6, max: 90, lungs: 1 }); veer.hp = a * veer.max; mate.f.hp = b * mate.f.max;
+  const T = training, a = veer.hp / veer.max, b = mate.f.hp / mate.f.max, her = name === 'tara'; Object.assign(veer, her ? { name: 'Tara', power: 0.85, max: 100, lungs: 1 } : { name: 'Hedzi', power: T.power, max: T.max, lungs: T.lungs }); Object.assign(mate.f, her ? { name: 'Hedzi', power: 0.7 * T.power, max: T.max * 0.9, lungs: T.lungs } : { name: 'Tara', power: 0.6, max: 90, lungs: 1 }); veer.hp = a * veer.max; mate.f.hp = b * mate.f.max;
 }
-const bodies = {}; // Veer before, on the way, and after
+const bodies = {}; // Hedzi before, on the way, and after
 /** Change the body he walks about in, on the spot. */
 function reshape() { const p = bodies[training.shape.model]; if (!p || p === cast.veer) return; const old = cast.veer, on = old.root.visible; old.root.visible = false; cast.veer = p; p.view = undefined; p.root.visible = on; }
 /** Change places: you go on as the other one, from where they stand, and the camera walks over. */
 function swap() {
   if (!era || change || garage?.ride || !cast.tara || !cast.veer) return; if (!story.hired) return ui.caption('You have not met Tara yet', 2); if (!mate.here || mate.mode === 'ride' || mate.mode === 'replay' || !veer.free || !mate.f.free || hero.mode !== 'ground' || !hero.grounded || mate.d > 40) return;
   const a = hero, b = mate.ctrl, was = { ...a.pos }, at = { ...b.pos, yaw: b.yaw }, hp = veer.hp / veer.max, views = [cast[who].view, friend().view]; b.teleport(a.pos.x, a.pos.z, a.yaw); b.pos.y = was.y; a.teleport(at.x, at.z, at.yaw); a.pos.y = at.y; a.crouching = b.crouching = false; veer.hp = (mate.f.hp / mate.f.max) * veer.max; mate.f.hp = hp * mate.f.max; for (const k of ['armed', 'weapon', 'wind', 'spent']) [veer[k], mate.f[k]] = [mate.f[k], veer[k]];
-  for (const m of crew.men) m.foe = m.foe === veer ? mate.f : m.foe === mate.f ? veer : m.foe; const other = who === 'veer' ? 'tara' : 'veer', old = who; wear(other); cast[old].root.visible = true; cast[other].view = views[1]; cast[old].view = views[0]; trail.clear(); mate.i = 0; lock = null; cam.glide(was, a.pos); ui.caption(who === 'tara' ? 'Tara' : 'Veer', 1.6);
+  for (const m of crew.men) m.foe = m.foe === veer ? mate.f : m.foe === mate.f ? veer : m.foe; const other = who === 'veer' ? 'tara' : 'veer', old = who; wear(other); cast[old].root.visible = true; cast[other].view = views[1]; cast[old].view = views[0]; trail.clear(); mate.i = 0; lock = null; cam.glide(was, a.pos); ui.caption(who === 'tara' ? 'Tara' : 'Hedzi', 1.6);
 }
 
 // ------------------------------------------------------------------ growing up: 24 years pass around you, in place

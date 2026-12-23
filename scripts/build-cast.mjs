@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import { Document, NodeIO } from '@gltf-transform/core';
 import { CAST } from './cast.mjs';
-import { fabricPNG } from './fabric.mjs';
+import { fabricPNG, strandsPNG } from './fabric.mjs';
 
 const D = 'assets-src/makehuman/';
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -14,6 +14,14 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a) => Math
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const srgb = (h) => [16, 8, 0].map((s) => { const c = ((h >> s) & 255) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
 const mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
+/** Pull a head onto measured proportions. marks: [u, v, u2, v2] in face units, mirrored left and right (u: eyes at -1 and 1; v: eyes at 0, mouth at -1 once done). */
+function reshape(P, marks) {
+  const at = (s) => skel.joints[skel.bones[`eye.${s}`].head].reduce((q, i, _, l) => add(q, P[i], 1 / l.length), [0, 0, 0]), L = at('L'), R = at('R'), mx = (L[0] + R[0]) / 2, ex = (L[0] - R[0]) / 2, TALL = 1.97, M = marks.flatMap(([u, v, a, b]) => (u ? [[u, v, a, b], [-u, v, -a, b]] : [[u, v, a, b]])), n = M.length;
+  const phi = (u, v) => { const r = u * u + v * v; return r > 0 ? r * Math.log(r) : 0; }, A = [], B = []; for (let i = 0; i < n; i++) { A.push([...M.map((q, j) => phi(M[i][0] - q[0], (M[i][1] - q[1]) * TALL) + (i === j ? 0.002 : 0)), 1, M[i][0], M[i][1]]); B.push([M[i][2] - M[i][0], M[i][3] - M[i][1]]); } for (const f of [() => 1, (q) => q[0], (q) => q[1]]) { A.push([...M.map(f), 0, 0, 0]); B.push([0, 0]); }
+  const N = n + 3; for (let i = 0; i < N; i++) { let p = i; for (let r = i; r < N; r++) if (Math.abs(A[r][i]) > Math.abs(A[p][i])) p = r; [A[i], A[p]] = [A[p], A[i]]; [B[i], B[p]] = [B[p], B[i]]; for (let r = 0; r < N; r++) if (r !== i) { const k = A[r][i] / A[i][i]; if (k) { for (let q = i; q < N; q++) A[r][q] -= k * A[i][q]; B[r][0] -= k * B[i][0]; B[r][1] -= k * B[i][1]; } } }
+  const w = B.map((b, i) => b.map((v) => v / A[i][i]));
+  P.forEach((p, i) => { if (!/head|neck/.test(dominant[i]) && p[1] < L[1] - ex * 9) return; const u = (p[0] - mx) / ex, v = (p[1] - L[1]) / ex / TALL; if (Math.abs(u) > 4 || v < -3.4 || v > 1.4) return; const d = [0, 1].map((k) => M.reduce((s, q, j) => s + w[j][k] * phi(u - q[0], (v - q[1]) * TALL), w[n][k] + w[n + 1][k] * u + w[n + 2][k] * v)), hold = ss(-3.4, -2.5, v) * ss(1.4, 0.9, v) * ss(L[2] - ex * 5.6, L[2] - ex * 3.2, p[2]) * ss(4, 2.9, Math.abs(u)); p[0] += d[0] * ex * hold; p[1] += d[1] * ex * TALL * hold; });
+}
 const rngOf = (s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const wob = (x, y, z) => Math.sin(x * 1.7 + y * 2.3) * Math.sin(y * 1.9 - z * 1.3) * Math.sin(z * 2.1 + x * 1.1);
 
@@ -68,6 +76,7 @@ export function buildCharacter(name, c) {
     for (const [mm, a1] of [[m, mw], ['averagemuscle', 1 - mw]]) for (const [wt, a2] of [[w, ww], ['averageweight', 1 - ww]]) apply(`macrodetails/universal-${g}-${a}-${mm}-${wt}`, gw * aw * a1 * a2);
   }
   for (const [f, w] of Object.entries(c.detail ?? {})) apply(f, w);
+  if (c.face) reshape(P, c.face.shape);
   const joint = (n) => { const ids = skel.joints[n]; return ids.reduce((s, i) => add(s, P[i], 1 / ids.length), [0, 0, 0]); };
   let lo = 1e9, hi = -1e9;
   for (let i = 0; i < 13380; i++) { lo = Math.min(lo, P[i][1]); hi = Math.max(hi, P[i][1]); }
@@ -164,10 +173,14 @@ export function buildCharacter(name, c) {
     return Math.min((y - line) * fh, round);
   };
   use('skin', { name: 'skin', rough: 0.58 });
+  const FU = c.face?.u, FV = c.face?.v, ground = skin.map((v) => v * 1.3), painted = (i) => { // how much of the painted portrait a point of the head takes
+    if (!c.face?.file || region(i) !== 'head') return 0; const p = P[i], u = Math.abs(p[0]) / ex, v = (p[1] - eyeL[1]) / fh, e = [[-1.72, 0.2], [-1.6, 0.6], [-1.45, 0.95], [-1.2, 1.3], [-1.0, 1.5], [-0.5, 1.78], [0, 1.9], [0.8, 1.9]], k = e.findIndex((q) => q[0] > v); if (k < 1) return 0; const edge = lerp(e[k - 1][1], e[k][1], (v - e[k - 1][0]) / (e[k][0] - e[k - 1][0])); return ss(edge + 0.12, edge - 0.14, u) * ss(0.12, 0.42, BN.get(i)[2]) * ss(-1.72, -1.6, v) * ss(0.75, 0.55, v);
+  };
   const visible = groups.body.filter((f) => !covers.some((fn) => f.every((i) => fn(P[i], region(i)) > 0.014 * H)));
   const bmap = new Map(), G = (u, v, s) => Math.exp(-(u * u + v * v) / (s * s));
   const cool = srgb(0x5b4038), blush = srgb(c.blush ?? 0xb0523f), glow = srgb(0xe0a878);
-  for (const f of visible) quad(...f.map((i) => {
+  const paint = c.face?.file && visible.filter((f) => f.some((i) => painted(i) > 0) && f.every((i) => BN.get(i)[2] > 0.02));
+  for (const set of [visible.filter((f) => !paint?.includes(f)), paint ?? []]) { if (set === paint) { bmap.clear(); use('face', { name: 'skin', rough: 0.6, tex: { file: c.face.file } }); } if (set.length) for (const f of set) quad(...f.map((i) => {
     if (!bmap.has(i)) {
       const p = P[i], n = BN.get(i), r = region(i);
       let col = skin.map((v) => v * (1 + 0.05 * wob(p[0] / U * 46, p[1] / U * 46, p[2] / U * 46)));
@@ -186,18 +199,20 @@ export function buildCharacter(name, c) {
           const jaw = ss(-0.5, -1.12, v - Math.max(0, u - 1.25) * 0.5) * ss(0.35, 0.95, u + (v < -1.22 ? 1 : 0) + (v < -0.62 && v > -0.95 && u < 0.95 ? 1 : 0)) * ss(-2.15, -1.9, v) * ss(-0.35, 0.1, (p[2] - headC[2]) / (skullZ - headC[2]));
           col = mix(col, hairC, clamp(jaw * (1 - lipA)) * c.beard * (0.85 + 0.15 * wob(p[0] * 900, p[1] * 900, p[2] * 900)));
         }
+        if (c.goatee) col = mix(col, hairC, clamp(c.goatee * (1 - lipA) * fz * (0.75 * G(u * 0.8, (v + 1.62) * 1.5, 0.42) + 0.5 * G(u * 1.6, (v + 1.33) * 2, 0.16) + 0.5 * G(u - 0.55, (v + 0.78) * 2.2, 0.36) + 0.34 * G(u - 1.02, v + 1.15, 0.26)) * (0.85 + 0.3 * wob(p[0] * 900, p[1] * 900, p[2] * 900))));
         if (h.style !== 'none') col = mix(col, hairC, 0.62 * ss(-0.11, 0.02, hairField(p) / fh) * (p[1] > eyeL[1] - fh * 1.3 ? 1 : 0)); // soft hairline
       }
-      bmap.set(i, vert(p, n, col, weights[i]));
+      if (set === paint) { const k = painted(i); col = col.map((v, q) => lerp(v / ground[q], 1, k)); }
+      bmap.set(i, vert(p, n, col, weights[i], set === paint ? [(p[0] / ex - FU[0]) / (FU[1] - FU[0]), (FV[1] - (p[1] - eyeL[1]) / fh) / (FV[1] - FV[0])] : [0, 0]));
     }
     return bmap.get(i);
-  }));
+  })); }
 
   // Eyes: spheres with a crisp iris, kept glossy so they catch the sky.
   use('eye', { name: 'eye', rough: 0.12 });
   const eyeIds = groups['helper-l-eye'].flat(), er = Math.max(...eyeIds.map((i) => len(sub(P[i], eyeL)))) * 0.985;
   for (const e of [eyeL, eyeR]) {
-    const iris = c.iris ?? 0x43240f, rings = [[0, 0x030303], [0.19, 0x030303], [0.21, iris, 1.7], [0.36, iris, 1.1], [0.45, iris, 0.35], [0.5, 0xd8d0c4], [0.8, 0xcfc4b6], [1.15, 0xb79a88], [1.7, 0x8a6a5c]];
+    const iris = c.iris ?? 0x43240f, rings = [[0, 0x030303], [0.19, 0x030303], [0.21, iris, 1.7], [0.38, iris, 1.1], [0.47, iris, 0.35], [0.52, c.white ?? 0xd8d0c4], [0.8, c.white ?? 0xcfc4b6], [1.15, 0xb79a88], [1.7, 0x8a6a5c]];
     let prev = null;
     for (const [a, col, k = 1] of rings) {
       const ring = []; for (let s = 0; s < 18; s++) { const th = (s / 18) * Math.PI * 2, n = [Math.sin(a) * Math.cos(th), Math.sin(a) * Math.sin(th), Math.cos(a)], lid = a < 0.5 ? 1 : lerp(1, 0.55, ss(0.1, 0.7, n[1])); ring.push(vert(add(e, n, er), n, srgb(col).map((v) => v * k * lid * (a > 0.2 && a < 0.4 && s % 2 ? 0.8 : 1)), headW)); }
@@ -218,6 +233,7 @@ export function buildCharacter(name, c) {
   use('hair', { name: 'hair', rough: 0.5 });
   if (c.brows !== 0) for (const s of [1, -1]) strip([...Array(10)].map((_, k) => { const u = k / 9; return [s * ex * lerp(0.42, 1.72, u), eyeL[1] + fh * (0.36 + (c.browArch ?? 0.12) * Math.sin(Math.pow(u, 1.35) * 2.75) - 0.03 * u), fh * 0.052 * (c.brows ?? 1) * Math.pow(Math.sin(Math.PI * clamp(0.1 + u * 0.88)), 0.7)]; }), 0.0034 * U, 1);
   if (c.moustache) for (const s of [1, -1]) strip([...Array(9)].map((_, k) => { const u = k / 8; return [s * ex * lerp(0.02, c.moustache.span ?? 1.0, u), mouth[1] + fh * (0.235 - 0.16 * u * u + (c.moustache.curl ?? 0) * Math.max(0, u - 0.62) * 1.6), fh * 0.085 * (c.moustache.w ?? 1) * Math.pow(Math.sin(Math.PI * clamp(0.28 + u * 0.7)), 0.8)]; }), 0.0045 * U, 1);
+  if (c.goatee) for (let r = 0; r < 3; r++) for (let k = -5; k <= 5; k++) { const x = k * 0.082 * ex * (1 - r * 0.12), y0 = mouth[1] - fh * (0.44 + r * 0.13 + 0.05 * Math.cos(k)), l = fh * (0.17 + 0.04 * Math.sin(k * 7 + r)) * (1 - Math.abs(k) * 0.05); if (r === 0 && Math.abs(k) > 1 && Math.abs(k) < 4) continue; strip([0, 0.35, 0.7, 1].map((u) => [x * (1 - u * 0.14) + Math.sin(k * 3 + r) * fh * 0.012 * u, y0 - l * u, fh * 0.021 * (1 - u * 0.75)]), 0.0022 * U, 0.8); }
   for (const g of ['helper-l-eyelashes-1', 'helper-l-eyelashes-2', 'helper-r-eyelashes-1', 'helper-r-eyelashes-2']) {
     const upper = g.endsWith('2'); if (!upper && !(c.kajal ?? 0)) continue;
     const LN = normals(P, groups[g]), m = new Map(); for (const f of groups[g]) quad(...f.map((i) => { if (!m.has(i)) m.set(i, vert(P[i], LN.get(i), [0.01, 0.008, 0.008], headW)); return m.get(i); }));
@@ -228,16 +244,17 @@ export function buildCharacter(name, c) {
     for (let a = 0; a < 8; a++) for (let b = 0; b < seg; b++) quad(rows[a][b], rows[a][b + 1], rows[a + 1][b + 1], rows[a + 1][b]);
   };
   if (h.style !== 'none') {
+    if (h.style === 'curls') use('curls', { name: 'hair', rough: 0.5, tex: { strands: true } });
     const scalpIds = new Set(), m = new Map(), tip = srgb(h.tip ?? h.color);
     for (const f of groups.body) {
       if (!f.every((i) => region(i) === 'head')) continue;
       const poly = clip(f.map((i) => ({ id: String(i), p: P[i], n: BN.get(i), w: headW, r: 'head' })), hairField, 'h');
       if (!poly) continue;
-      const ids = poly.map((q) => { if (!m.has(q.id)) { const d = clamp(hairField(q.p) / (0.03 * U)); m.set(q.id, vert(add(q.p, q.n, 0.0012 * U + h.thick * Math.sqrt(d)), q.n, hairC.map((v) => v * 0.8), headW)); if (!q.cut && !isEar(q.p)) scalpIds.add(+q.id); } return m.get(q.id); });
+      const ids = poly.map((q) => { if (!m.has(q.id)) { const d = clamp(hairField(q.p) / (0.03 * U)); m.set(q.id, vert(add(q.p, q.n, 0.0012 * U + h.thick * Math.sqrt(d)), q.n, hairC.map((v) => v * 0.8), headW, [0.25, 0.1])); if (!q.cut && !isEar(q.p)) scalpIds.add(+q.id); } return m.get(q.id); });
       for (let k = 1; k < ids.length - 1; k++) out.idx.push(ids[0], ids[k], ids[k + 1]);
     }
     const ids = [...scalpIds], whorl = add(headC, [0.012 * U, crownY - headC[1], -0.045 * U]);
-    for (let q = 0; q < h.tufts; q++) {
+    for (let q = 0; q < (h.tufts ?? 0); q++) {
       const i = ids[Math.floor(rnd() * ids.length)], L = h.length * (0.7 + rnd() * 0.6) * (h.vary ? h.vary(sub(P[i], headC), U) : 1), W = h.width * (0.7 + rnd() * 0.6), tone = 0.72 + rnd() * 0.36, layer = rnd();
       let over = 0, p = add(P[i], BN.get(i), h.thick), prev = null, n = BN.get(i), d = norm(h.flow(sub(P[i], headC), sub(P[i], whorl), rnd, U));
       for (let s = 0; s <= 6; s++) {
@@ -250,6 +267,17 @@ export function buildCharacter(name, c) {
         const k = nearestHead(p), kn = BN.get(k), up = dot(sub(p, P[k]), kn), want = (0.0025 + h.lift * (0.35 + layer * 0.65) * Math.sin(Math.PI * (0.18 + u * 0.72))) * U + h.thick * clamp(hairField(p) / (0.02 * U));
         p = add(p, kn, (want - up) * 0.8); n = norm(add(n, kn, 0.9));
       }
+    }
+    if (h.style === 'curls') { use('curls', { name: 'hair', rough: 0.5, tex: { strands: true } }); // loose ringlets: each lock is a small coil that leaves the scalp, stands off it and rolls over under its own weight
+      const n0 = h.coils, S = 12, picked = [], tri = [], sum = []; let area = 0; for (const f of groups.body) if (f.every((i) => scalpIds.has(i))) for (const T of [[f[0], f[1], f[2]], [f[0], f[2], f[3]]]) if (T[2] !== undefined) { area += len(cross(sub(P[T[1]], P[T[0]]), sub(P[T[2]], P[T[0]]))); tri.push(T); sum.push(area); }
+      const spot = () => { const r = rnd() * area, T = tri[sum.findIndex((v) => v >= r)]; let a = rnd(), b = rnd(); if (a + b > 1) { a = 1 - a; b = 1 - b; } const at = (F) => add(add(F(T[0]).map((v) => v * (1 - a - b)), F(T[1]), a), F(T[2]), b); return { p: at((i) => P[i]), n: norm(at((i) => BN.get(i))) }; };
+      for (let q = 0; q < n0; q++) { let best, far = -1; for (let z = 0; z < 7; z++) { const s = spot(); let d = 1e9; for (const j of picked.slice(-170)) d = Math.min(d, (s.p[0] - j.p[0]) ** 2 + (s.p[1] - j.p[1]) ** 2 + (s.p[2] - j.p[2]) ** 2); if (d > far) { far = d; best = s; } } picked.push(best); }
+      picked.forEach((at, q) => {
+        const o = sub(at.p, headC), up = clamp(o[1] / (0.1 * U)), front = clamp(o[2] / (0.09 * U)) * clamp(1 - Math.abs(o[1] - 0.05 * U) / (0.07 * U)), layer = q / n0, N0 = norm(add(at.n, norm(o), 0.9)), vol = h.volume * U * (0.4 + 0.6 * layer) * (0.62 + 0.38 * up + 0.12 * front) * (h.shape ? h.shape(o, U) : 1);
+        const roll = (rnd() - 0.5) * 2.4, fall = norm([o[0] * 5 + roll, -0.45 - 0.5 * (1 - up) - front * 0.8, o[2] * 5 + (rnd() - 0.5) * 2.4 + front * 0.6]), ax = norm(sub(fall, N0.map((v) => v * dot(fall, N0)))), e2 = cross(ax, N0), R = h.coil * U * (0.72 + rnd() * 0.56), turns = h.turns * (0.75 + rnd() * 0.5) * (rnd() < 0.5 ? 1 : -1), th0 = rnd() * 6.28, L = h.length * U * (0.7 + rnd() * 0.6), W = h.width * U * (0.75 + rnd() * 0.5), tone = 0.66 + rnd() * 0.5, path = [];
+        for (let s = 0; s <= S; s++) { const u = s / S, th = th0 + turns * u * Math.PI * 2, r = R * Math.min(1, u * 5) * (1 - 0.35 * u), lift = vol * Math.pow(Math.min(1, u * 2.4), 0.7) - u * u * L * 0.22, c = add(add(at.p, N0, lift), ax, (u - 0.12) * L * 0.62); let p = add(add(c, N0, Math.cos(th) * r), e2, Math.sin(th) * r); const k = nearestHead(p), kn = BN.get(k), d = dot(sub(p, P[k]), kn); if (d < 0.004 * U) p = add(p, kn, 0.004 * U - d); path.push({ p, n: norm(add(N0.map((v) => v * Math.cos(th)), e2, Math.sin(th))), depth: clamp((dot(sub(p, at.p), N0) - 0.008 * U) / (h.volume * U)) }); }
+        const flip = rnd() < 0.5; let prev = null; path.forEach(({ p, n, depth }, s) => { const u = s / S, d = norm(sub(path[Math.min(S, s + 1)].p, path[Math.max(0, s - 1)].p)), a = norm(cross(d, n)), b = cross(a, d), w = W * (0.62 + 0.38 * Math.min(1, u * 4)) * (1 - 0.45 * u * u), C = mix(hairC, tip, 0.1 + 0.9 * Math.max(0, n[1] * 0.5 + 0.35) * depth).map((v) => v * tone * (0.2 + 2.1 * depth * depth)), out3 = norm(add(b, norm(sub(p, headC)), 0.9)), v = [[1, 0], [0, 0.34], [-1, 0]].map(([x, y]) => vert(add(add(p, a, x * w), b, y * w), norm(add(out3, a, x * 0.75)), C, headW, [flip ? 0.25 + x * 0.24 : 0.75 - x * 0.24, u * 0.985 + 0.005])); if (prev) for (let k = 0; k < 2; k++) quad(prev[k], prev[k + 1], v[k + 1], v[k]); prev = v; });
+      });
     }
     const seat = eyeL[1] + fh * (h.style === 'braid' ? -0.22 : 0.1), far = h.style === 'braid' ? 2 : -2, nape = P[ids.reduce((b, i) => (P[i][2] + Math.abs(P[i][1] - seat) * far < P[b][2] + Math.abs(P[b][1] - seat) * far ? i : b))];
     if (h.style === 'bun') { blob(add([0, nape[1], nape[2]], [0, 0.004, -0.022].map((v) => v * U)), [0, 0.35, -0.94], 0.041 * U, 0.03 * U, 0.041 * U, hairC.map((v) => v * 1.5), headW, 20); if (h.flower) for (let k = 0; k < 13; k++) { const a = (k / 13) * Math.PI * 2; blob(add([0, nape[1], nape[2]], [Math.cos(a) * 0.041 * U, Math.sin(a) * 0.041 * U + 0.004, -0.012 * U]), [0, 0, -1], 0.0085 * U, 0.006 * U, 0.0085 * U, srgb(h.flower), headW, 6); } }
@@ -270,7 +298,10 @@ export function buildCharacter(name, c) {
   // Brass and gold.
   use('metal', { name: 'metal', rough: 0.28, metal: 1 });
   const torus = (o, u, v, R, tr, col, w, nseg = 26) => { const ax = norm(cross(u, v)), rows = []; for (let i = 0; i < nseg; i++) { const a = (i / nseg) * Math.PI * 2, dr = add(u.map((x) => x * Math.cos(a)), v, Math.sin(a)), row = []; for (let q = 0; q < 7; q++) { const e = (q / 7) * Math.PI * 2, n = add(dr.map((x) => x * Math.cos(e)), ax, Math.sin(e)); row.push(vert(add(add(o, dr, R), n, tr), n, srgb(col), w)); } rows.push(row); } rows.forEach((x, i) => { const n = rows[(i + 1) % nseg]; for (let q = 0; q < 7; q++) quad(x[q], n[q], n[(q + 1) % 7], x[(q + 1) % 7]); }); };
-  for (const b of c.rings ?? []) for (let k = 0; k < (b.count ?? 1); k++) { const A = J[b.bone], B = J[b.to], ax = norm(sub(B, A)), u = norm(cross(ax, [0, 0, 1])), v = cross(ax, u); torus(add(A, sub(B, A), b.at - k * 0.03), u, v, b.r, b.t, b.colors ? b.colors[k % b.colors.length] : b.color, new Map([[boneIndex[b.bone], 1]])); }
+  for (const b of (c.rings ?? []).filter((q) => q.beads)) { use('beads', { name: 'eye', rough: 0.12 }); const A = J[b.bone], B = J[b.to], ax = norm(sub(B, A)), u = norm(cross(ax, [0, 0, 1])), v = cross(ax, u), w = new Map([[boneIndex[b.bone], 1]]); for (let k = 0; k < b.count; k++) for (let i = 0; i < b.beads; i++) { const a = ((i + k * 0.5) / b.beads) * Math.PI * 2; blob(add(add(add(add(A, sub(B, A), b.at - k * 0.034), u, Math.cos(a) * b.r), v, Math.sin(a) * b.r), ax, Math.sin(a * 2 + k) * 0.001), ax, b.t, b.t, b.t, srgb(b.color), w, 6); } use('metal', { name: 'metal', rough: 0.28, metal: 1 }); }
+  if (c.stud) { const s = c.stud, lobe = headIds.filter((i) => Math.sign(P[i][0]) === s && Math.abs(P[i][1] - (eyeL[1] - fh * 0.62)) < 0.004 * U).reduce((b, i) => (Math.abs(P[i][0]) > Math.abs(P[b]?.[0] ?? 0) ? i : b), -1); if (lobe >= 0) blob(add(P[lobe], [s * 0.0012, -0.002 * U, 0.001]), [s, 0, 0], 0.0026 * U, 0.0018 * U, 0.0026 * U, srgb(0xf2f2ee), headW, 8); }
+  if (c.buttons) { const front = groups['helper-tights'].flat().filter((i) => P[i][2] > t.mid(P[i][1]) && !/Arm|hand|fingers/.test(region(i))), BNt = normals(P, groups['helper-tights']); use('buttons', { name: 'leather', rough: 0.5 }); for (const y0 of c.buttons.at) { const y = t.waist + y0 * H, i = front.reduce((b, q) => (P[q][0] ** 2 + (P[q][1] - y) ** 2 < P[b][0] ** 2 + (P[b][1] - y) ** 2 ? q : b)); blob(add([0, P[i][1], P[i][2]], BNt.get(i), c.buttons.out * H), norm([0, BNt.get(i)[1], BNt.get(i)[2]]), 0.0046 * U, 0.0014 * U, 0.0046 * U, srgb(c.buttons.color), weights[i], 8); } use('metal', { name: 'metal', rough: 0.28, metal: 1 }); }
+  for (const b of (c.rings ?? []).filter((q) => !q.beads)) for (let k = 0; k < (b.count ?? 1); k++) { const A = J[b.bone], B = J[b.to], ax = norm(sub(B, A)), u = norm(cross(ax, [0, 0, 1])), v = cross(ax, u); torus(add(A, sub(B, A), b.at - k * 0.03), u, v, b.r, b.t, b.colors ? b.colors[k % b.colors.length] : b.color, new Map([[boneIndex[b.bone], 1]])); }
   if (c.earrings) for (const s of [1, -1]) { const lobe = headIds.filter((i) => Math.sign(P[i][0]) === s && Math.abs(P[i][1] - (eyeL[1] - fh * 0.62)) < 0.004 * U).reduce((b, i) => (Math.abs(P[i][0]) > Math.abs(P[b]?.[0] ?? 0) ? i : b), -1); if (lobe >= 0) torus(add(P[lobe], [s * 0.001, -0.011 * U, 0]), [0, 0, 1], [0, 1, 0], c.earrings * U, 0.0014 * U, 0xe0ac45, headW, 16); }
   if (c.bindi) { use('bindi', { name: 'skin', rough: 0.6 }); const [a, n] = onFace(0, eyeL[1] + fh * 0.42), x = norm(cross([0, 1, 0], n)), y = cross(n, x), o = vert(add(a, n, 0.0014), n, srgb(c.bindi), headW), ring = [...Array(12)].map((_, k) => vert(add(add(add(a, n, 0.0011), x, Math.cos(k / 6 * Math.PI) * 0.0042 * U), y, Math.sin(k / 6 * Math.PI) * 0.0042 * U), n, srgb(c.bindi), headW)); ring.forEach((q, k) => out.idx.push(o, q, ring[(k + 1) % 12])); }
 
@@ -308,7 +339,7 @@ export function buildCharacter(name, c) {
     const nv = o.pos.length / 3, col = new Uint16Array(nv * 4), wg = new Uint8Array(nv * 4); tris += o.idx.length / 3;
     for (let i = 0; i < nv; i++) { for (let q = 0; q < 3; q++) col[i * 4 + q] = Math.round(clamp(clean(o.col[i * 3 + q])) * 65535); col[i * 4 + 3] = 65535; let s = 0; for (let q = 1; q < 4; q++) s += wg[i * 4 + q] = Math.round(o.wgt[i * 4 + q] * 255); wg[i * 4] = 255 - s; }
     const mat = doc.createMaterial(o.mat.name).setRoughnessFactor(o.mat.rough).setMetallicFactor(o.mat.metal ?? 0).setDoubleSided(/cloth|hair|leather/.test(o.mat.name));
-    if (o.mat.tex) { const k2 = JSON.stringify(o.mat.tex); if (!textures.has(k2)) textures.set(k2, doc.createTexture(o.mat.tex.kind).setImage(fabricPNG(o.mat.tex)).setMimeType('image/png')); mat.setBaseColorTexture(textures.get(k2)); }
+    if (o.mat.tex) { const k2 = JSON.stringify(o.mat.tex); if (!textures.has(k2)) textures.set(k2, o.mat.tex.strands ? doc.createTexture('strands').setImage(strandsPNG()).setMimeType('image/png') : o.mat.tex.file ? doc.createTexture('face').setImage(fs.readFileSync(o.mat.tex.file)).setMimeType('image/jpeg') : doc.createTexture(o.mat.tex.kind).setImage(fabricPNG(o.mat.tex)).setMimeType('image/png')); mat.setBaseColorTexture(textures.get(k2)); if (o.mat.tex.strands) mat.setAlphaMode('MASK').setAlphaCutoff(0.5); }
     const prim = doc.createPrimitive().setMaterial(mat).setAttribute('POSITION', acc('VEC3', new Float32Array(o.pos.map(clean)))).setAttribute('NORMAL', acc('VEC3', new Int8Array(o.nor.map((v) => Math.round(clean(v) * 127)))).setNormalized(true)).setAttribute('COLOR_0', acc('VEC4', col).setNormalized(true))
       .setAttribute('JOINTS_0', acc('VEC4', new Uint8Array(o.jnt))).setAttribute('WEIGHTS_0', acc('VEC4', wg).setNormalized(true)).setIndices(acc('SCALAR', nv > 65535 ? new Uint32Array(o.idx) : new Uint16Array(o.idx)));
     if (o.mat.tex) prim.setAttribute('TEXCOORD_0', acc('VEC2', new Float32Array(o.uv.map(clean))));

@@ -8,7 +8,7 @@ import { steer } from './steer.js';
 
 const STILL = { x: 0, z: 0 }, NO = { sprint: false, walk: false, jump: false };
 /** The same body does for either of them, whichever one you are not playing. */
-const VOICE = { Tara: { up: 'I am up. I am up.', help: ['Up. You still owe me an engine.', 'On your feet, mechanic.'] }, Veer: { up: 'Still here.', help: ['Take my hand.', 'Up. I am not driving that car home.'] } };
+const VOICE = { Tara: { up: 'I am up. I am up.', help: ['Up. You still owe me an engine.', 'On your feet, mechanic.'] }, Hedzi: { up: 'Still here.', help: ['Take my hand.', 'Up. I am not driving that car home.'] } };
 export class Companion {
   constructor(col, arena) { this.col = col; this.arena = arena; this.ctrl = new Controller(col); this.ctrl.setStage('adult'); this.f = new Fighter(this.ctrl, { side: 'us', name: 'Tara', max: 90, power: 0.6, heal: 9 }); this.rng = makeRng(24, 7); this.here = false; this.mode = 'follow'; this.i = 0; this.stuck = 0; this.bend = 1; this.cool = 1; this.words = []; this.behind = 0; this.t = 0; this.acc = 0; this.going = false; }
   get pos() { return this.ctrl.pos; }

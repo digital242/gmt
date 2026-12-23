@@ -24,6 +24,13 @@ const MOTIF = {
   denim: (x, y) => [((x + y) % 4 < 1 ? 0.35 : 0) + hash(x, 3) * 0.25, 0],
   leather: (x, y) => { const g = (hash(x >> 2, y >> 2) + hash(x >> 1, y >> 1)) / 2; return [g > 0.72 ? 0.35 : 0, 0]; },
 };
+/** A lock of hair: fine strands side by side, ragged at the edges and thinning out towards the end. */
+export function strandsPNG() {
+  const raw = Buffer.alloc(N * (N * 4 + 1)), w = 128; // u across the lock (repeated twice), v along it
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = (x % w) / w, v = y / N, s = Math.floor((u + 0.012 * Math.sin(v * 9 + u * 7)) * 30), h = hash(s, 7), h2 = hash(s, 19), f = ((u + 0.012 * Math.sin(v * 9 + u * 7)) * 30) % 1, edge = Math.abs(u - 0.5) * 2, end = 1.02 - 0.42 * hash(s, 31) * (0.35 + edge), o = y * (N * 4 + 1) + 1 + x * 4, k = (0.42 + 0.58 * h) * (0.72 + 0.28 * Math.sin(f * Math.PI)) + (h2 > 0.86 ? 0.25 : 0), on = v < end && !(edge > 0.62 && h2 < (edge - 0.62) * 2.1) && !(h < 0.1 && v > 0.3); for (let q = 0; q < 3; q++) raw[o + q] = Math.min(255, Math.round((k * 255) / 6) * 6); raw[o + 3] = on ? 255 : 0; }
+  const head = Buffer.alloc(13); head.writeUInt32BE(N); head.writeUInt32BE(N, 4); head[8] = 8; head[9] = 6;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
+}
 export function fabricPNG({ kind, base, motif = base, accent = motif, weave = 0.13 }) {
   const raw = Buffer.alloc(N * (N * 3 + 1)), B = rgb(base), M = rgb(motif), A = rgb(accent), f = MOTIF[kind];
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {

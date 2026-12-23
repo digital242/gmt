@@ -4,7 +4,7 @@ export const CONTROLS = [
   [key('W', 'A', 'S', 'D'), 'Move (or arrow keys)'], ['Mouse', 'Look (wheel to zoom)'], [key('Shift'), 'Sprint. As a baby: stand and toddle'], [key('Space'), 'Jump, or climb when facing a wall. In a fight: dodge. As a baby: haul over a kerb'],
   ['Left click', `Strike, three in a row (or ${key('J')})`], [key('F'), 'Heavy blow: slow, but goes through a guard'], ['Right click', `Guard. Raise it just before a blow lands to parry (or ${key('L')})`], [key('R'), 'Lock on to the nearest enemy'],
   [key('C'), 'Crouch. Hanging: let go. Swimming: hold to dive'], [key('E'), 'Use what is in front of you: car, motorbike, engine, ledger, dropped weapon, gym machine. Crouched behind an enemy: take them down'], ['Driving', `${key('W', 'S')} go, brake and reverse, ${key('A', 'D')} steer, ${key('Space')} handbrake`], ['Climbing', `Keep ${key('W')} held to climb on, ${key('A', 'D')} to shuffle, ${key('S')} to let go`],
-  [key('Q'), 'Walk or run'], [key('T'), 'Change age, baby or grown (preview)'], [key('V'), 'Switch between Veer and Tara, once she has hired you'], [key('F3'), 'Show world streaming'], [key('Esc'), 'Pause and settings'],
+  [key('Q'), 'Walk or run'], [key('T'), 'Change age, baby or grown (preview)'], [key('V'), 'Switch between Hedzi and Tara, once she has hired you'], [key('F3'), 'Show world streaming'], [key('Esc'), 'Pause and settings'],
   ['Gamepad', 'Sticks move and look, A jump, climb or dodge, B crouch, X strike or use, Y heavy, LB guard, RB lock on, RT sprint or accelerate, LT brake, D-pad up switch, Start pause'], ['Touch', 'Left side moves, right side looks. Hit, Heavy and Guard appear when there is trouble'],
 ];
 export class UI {

@@ -1,4 +1,4 @@
-// All sound is synthesised live: an original lullaby rising out of the stepwell, a tanpura drone, wind, steps and, once Veer
+// All sound is synthesised live: an original lullaby rising out of the stepwell, a tanpura drone, wind, steps and, once Hedzi
 // has grown, a low electronic pulse under it all.
 const SA = 220, R = [1, 16 / 15, 6 / 5, 4 / 3, 3 / 2, 8 / 5, 9 / 5, 2]; // Bhairavi colours
 const TUNE = [[4, 2], [5, 1], [4, 1], [3, 1], [2, 2], [3, 1], [4, 3], [null, 1], [3, 1.5], [2, 0.5], [1, 1], [0, 3], [null, 1], [2, 1], [3, 1], [4, 2], [7, 2], [6, 1], [5, 1], [4, 2], [3, 1], [2, 1], [1, 1], [0, 4], [null, 3]];

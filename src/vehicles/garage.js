@@ -24,7 +24,7 @@ export class Garage {
   }
   spare = [];
   #model(s) { const i = this.spare.findIndex(([kind, k]) => kind === s.kind && k === s.k); if (i >= 0) return this.spare.splice(i, 1)[0][2]; const m = MAKE[s.kind](s.k); m.root.rotation.order = m.body.rotation.order = 'YXZ'; this.scene.add(m.root); return m; }
-  /** They exist once Veer is grown. Wherever they were left is where they stay. */
+  /** They exist once Hedzi is grown. Wherever they were left is where they stay. */
   era(e) { this.out = !!e; for (const v of this.list) { v.model.root.visible = this.out; if (this.out) v.settle(); else v.block(false); } }
   /** The ground they stand on may have been rebuilt or streamed back in. */
   nearest(p) { let best = null, d = Infinity; if (this.out) for (const v of this.list) { const q = v.near(p) * (v.home ? 1.05 : 1); if (q < d) { d = q; best = v; } } return best; }

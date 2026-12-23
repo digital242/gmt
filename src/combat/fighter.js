@@ -1,4 +1,4 @@
-// What a body can do in a fight, whoever it belongs to: Veer, Tara and Rane's men all run on this. Pure logic: no rendering, no DOM.
+// What a body can do in a fight, whoever it belongs to: Hedzi, Tara and Rane's men all run on this. Pure logic: no rendering, no DOM.
 import { clamp, wrapAngle } from '../core/math.js';
 import { WEAPONS } from './weapons.js';
 
