@@ -59,6 +59,8 @@ for (const c of CROSS) for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1
     if (c.a < 4) { tie(at(c.a, c.b, 1), at(c.a + 1, c.b, 0)); tie(at(c.a, c.b, 3), at(c.a + 1, c.b, 2)); } if (c.b < 4) { tie(at(c.a, c.b, 2), at(c.a, c.b + 1, 0)); tie(at(c.a, c.b, 3), at(c.a, c.b + 1, 1)); }
   }
 }
+// The lion square is somewhere to walk as well: a ring round the fountain, tied to the pavements.
+{ const c = CROSS[2 * 5 + 2], ring = [[856, 12], [868, 27.2], [892, 27.2], [904, 12], [888, 10.4], [872, 10.4]].map(([x, z]) => WALKS.push({ x, z, c, sx: 0, sz: 0, links: [], over: {} }) - 1), tie = (p, q) => { WALKS[p].links.push(q); WALKS[q].links.push(p); }, at = (a, b, k) => (a * 5 + b) * 4 + k; ring.forEach((p, i) => tie(p, ring[(i + 1) % 6])); tie(ring[1], at(2, 2, 1)); tie(ring[0], at(2, 2, 1)); tie(ring[2], at(3, 2, 0)); tie(ring[3], at(3, 2, 0)); }
 /** Street lamps, for the eye and for the light they give. */
 export const POSTS = []; for (const [list, along] of [[AVES_Z, true], [AVES_X, false]]) for (const c of list) for (let k = 0; k < 16; k++) { const u = (along ? 690 : -110) + k * 20 + (k % 4 ? 0 : 3), s = k % 2 ? 1 : -1, x = along ? u : c + s * 7.7, z = along ? c + s * 7.7 : u, [q] = along ? [AVES_X] : [AVES_Z]; if (q.some((v) => Math.abs(v - u) < 9) || u > (along ? 1000 : 200)) continue; POSTS.push({ x, z, dx: along ? 0 : -s, dz: along ? -s : 0 }); }
 for (let x = 215; x < 640; x += 34) { const s = Math.round(x / 34) % 2 ? 1 : -1; POSTS.push({ x, z: roadZ(x) + s * 6.6, dx: 0, dz: -s, way: true }); }

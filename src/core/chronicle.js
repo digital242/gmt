@@ -16,9 +16,9 @@ const FIGHTER = ['hp', 'wind', 'spent', 'armed', 'weapon'];
 
 /** w: { crew, story, descent, passage, training, fans, mate, works, house, youth, feud } */
 export function capture(w) {
-  const { crew, story, descent, passage, training, fans, mate, works, house, youth, feud } = w;
+  const { crew, story, descent, passage, training, fans, mate, works, house, youth, feud, khar } = w;
   return {
-    ...(youth && { youth: youth.save() }), ...(feud && { feud: feud.save() }), estate: { ...ESTATE }, works: works.save(), house: house.save(), training: pick(training, ['strength', 'stamina', 'sets', 'last']),
+    ...(youth && { youth: youth.save() }), ...(feud && { feud: feud.save() }), ...(khar && { khar: khar.save() }), estate: { ...ESTATE }, works: works.save(), house: house.save(), training: pick(training, ['strength', 'stamina', 'sets', 'last']),
     story: { ...pick(story, ['stage', 'sung', 'big']), told: [...story.told] }, descent: { ...pick(descent, ['stage', 'next']), said: [...descent.said] }, passage: pick(passage, ['doorOpen', 'gateOpen']),
     posts: crew.posts.map((p) => ({ torn: p.torn, cleared: p.cleared, away: p.away, men: p === crew.here || p.men.some((m) => m.out) ? p.men.map((m) => ({ body: body(m.ctrl), hp: m.f.hp, armed: m.f.armed, mind: m.mind, out: m.out, away: m.away })) : null })), here: crew.here ? crew.posts.indexOf(crew.here) : -1, truce: crew.truce, drops: crew.drops.map((d) => ({ ...d })),
     mate: mate.here ? { body: body(mate.ctrl), riding: mate.mode === 'ride', ...pick(mate.f, FIGHTER) } : null,
@@ -27,7 +27,7 @@ export function capture(w) {
 }
 /** Put it all back. The caller has already made it the right year, and hands in the hero's fighter. */
 export function apply(w, s) {
-  const { crew, story, descent, passage, training, fans, mate, works, house, arena, trail, youth, feud } = w; crew.dismiss(); youth?.load(s.youth); feud?.load(s.feud); Object.assign(ESTATE, s.estate); works.load(s.works); house.load(s.house); Object.assign(training, s.training); training.set = null;
+  const { crew, story, descent, passage, training, fans, mate, works, house, arena, trail, youth, feud, khar } = w; crew.dismiss(); youth?.load(s.youth); feud?.load(s.feud); khar?.load(s.khar); Object.assign(ESTATE, s.estate); works.load(s.works); house.load(s.house); Object.assign(training, s.training); training.set = null;
   Object.assign(story, s.story, { told: new Set(s.story.told), queue: [], words: [], cues: [], calm: 0, page: null, t: 0 }); if (story.stage === 'dash') story.stage = 'wait'; Object.assign(descent, s.descent, { said: new Set(s.descent.said), lines: [], words: [], cues: [], hush: 6, arrive: -9, t: 0 });
   Object.assign(passage, s.passage, { door: s.passage.doorOpen ? 1 : 0, gate: s.passage.gateOpen ? 1 : 0 }); passage.set(s.era);
   if (crew.here) for (const m of crew.men) arena.remove(m.f); crew.turns.clear(); crew.here = s.era && s.here >= 0 ? crew.posts[s.here] : null; crew.truce = s.truce; crew.words = []; crew.drops = s.drops.map((d) => ({ ...d })); crew.won = null;
@@ -48,7 +48,7 @@ export function check(s) {
   try {
     if (!s || s.v !== VERSION || (s.era !== 0 && s.era !== 1) || !num(s.t) || !num(s.played)) return null; const p = s.hero.pos; if (![p.x, p.y, p.z, s.hero.yaw].every(num) || Math.abs(p.z) > 400 || p.x < -400 || p.x > 1200 || p.y < -90 || p.y > 80) return null;
     if (s.posts.length !== 5 || s.fans.list.length !== 3 || !num(s.works.money) || !Array.isArray(s.works.book) || s.estate.haveli < 0 || s.estate.haveli > 4 || !Array.isArray(s.story.told) || !Array.isArray(s.descent.said) || !s.training || !s.passage || !s.house) return null;
-    if (s.youth && (![null, 'boy', 'teen'].includes(s.youth.age) || !Array.isArray(s.youth.said) || s.youth.pals.length !== 2 || !num(s.youth.kite.s))) return null; if (s.feud && (typeof s.feud.stage !== 'string' || ![1, 2, 3].includes(s.feud.part) || !num(s.feud.hp))) return null; /* both came later: a game saved before them is still a game */
+    if (s.youth && (![null, 'boy', 'teen'].includes(s.youth.age) || !Array.isArray(s.youth.said) || s.youth.pals.length !== 2 || !num(s.youth.kite.s))) return null; if (s.feud && (typeof s.feud.stage !== 'string' || ![1, 2, 3].includes(s.feud.part) || !num(s.feud.hp))) return null; if (s.khar && (typeof s.khar.stage !== 'string' || !Array.isArray(s.khar.said) || ![null, 'press', 'throne'].includes(s.khar.end))) return null; /* both came later: a game saved before them is still a game */
     return s;
   } catch { return null; }
 }

@@ -14,6 +14,12 @@ export const KIND = {
   strongman: { model: 'rane_b', max: 110, power: 1, moves: ['pound'], cover: 0, tough: true, big: true, weapon: 'hammer', lungs: 0.6 },
 };
 /** Where they collect. book: the ledger on its trunk. men: kind, and where they stand and stroll to, from the middle. */
+// Kesari's people: black suits, black glasses, and very little to say.
+Object.assign(KIND, {
+  suit:  { model: 'suit_a', max: 48, power: 0.7, moves: ['swing', 'hook', 'swing'], cover: 0.2, weapon: 'spanner', lungs: 0.55 },
+  baton: { model: 'suit_a', max: 50, power: 0.7, moves: ['lathi', 'sweep2'], cover: 0.22, weapon: 'rod', lungs: 0.5 },
+  bull:  { model: 'suit_b', max: 105, power: 0.9, moves: ['pound'], cover: 0, tough: true, big: true, weapon: 'hammer', lungs: 0.6 },
+});
 export const POSTS = [
   { name: 'the south bazaar', x: 0, z: 74, book: [3.1, 69.9, -Math.PI / 2], men: [['collector', 1.2, -2.5, -3, 1], ['batsman', -2, 3.5, 2.5, 6]] },
   { name: 'the north bazaar', x: 0, z: -74, book: [-4.3, -78, Math.PI / 2], men: [['collector', -2.5, -3, 3, -5], ['rodman', 2, 4, -2.5, 6], ['lathi', 0, 0, 7, 0]] },
@@ -25,10 +31,10 @@ export const WAKE = 62, SLEEP = 74, LEASH = 46, NO = { sprint: false, walk: fals
 
 class Man {
   constructor(col, post, [kind, x, z, x2, z2], rng) {
-    this.kind = kind; this.spec = KIND[kind]; this.post = post; this.home = { x: post.x + x, z: post.z + z }; this.walk = { x: post.x + x2, z: post.z + z2 }; this.ctrl = new Controller(col); this.ctrl.setStage('guard'); this.rng = rng;
+    this.kind = kind; this.spec = KIND[kind]; this.post = post; this.home = { x: post.x + x, z: post.z + z, y: post.y > 20 ? post.y + 1 : post.street ? 0.9 : undefined }; this.walk = { x: post.x + x2, z: post.z + z2 }; this.ctrl = new Controller(col); this.ctrl.setStage('guard'); this.rng = rng;
     this.f = new Fighter(this.ctrl, { side: 'rane', name: kind, max: this.spec.max, power: this.spec.power, tough: this.spec.tough, big: this.spec.big, armed: 999, weapon: this.spec.weapon, lungs: this.spec.lungs }); this.settle();
   }
-  settle() { this.ctrl.teleport(this.home.x, this.home.z, this.rng() * 6.28); this.f.hp = this.f.max; this.f.wind = 100; this.f.spent = false; this.f.take(this.spec.weapon, 999); this.f.reset(); this.f.gone = false; Object.assign(this, { mind: 'post', alarm: 0, last: null, lost: 0, wait: 1 + this.rng() * 4, out: false, bend: 1, spin: this.rng.chance(0.5) ? 1 : -1, cover: 0, beaten: 0, foe: null, way: null, wayT: 0, apart: 0, stuck: 0, idle: 0, away: false, flee: null, next: null }); }
+  settle() { this.ctrl.teleport(this.home.x, this.home.z, this.rng() * 6.28, this.home.y); this.f.hp = this.f.max; this.f.wind = 100; this.f.spent = false; this.f.take(this.spec.weapon, 999); this.f.reset(); this.f.gone = false; Object.assign(this, { mind: 'post', alarm: 0, last: null, lost: 0, wait: 1 + this.rng() * 4, out: false, bend: 1, spin: this.rng.chance(0.5) ? 1 : -1, cover: 0, beaten: 0, foe: null, way: null, wayT: 0, apart: 0, stuck: 0, idle: 0, away: false, flee: null, next: null }); }
   get pos() { return this.ctrl.pos; }
 }
 
@@ -45,7 +51,7 @@ export class Crew {
   /** Nobody else is about just now. */
   clear() { if (this.here) this.#leave(); }
   /** It is over, and they have seen how. They pick themselves up and go. */
-  scatter() { for (const m of this.extra) if (!m.boss && !m.out) { m.out = true; m.f.gone = true; m.f.reset(); m.idle = 0; m.flee = null; } this.turns.clear(); }
+  scatter() { for (const m of this.extra) if (!m.boss && !m.out) { m.out = true; m.f.gone = true; m.f.gone = true; m.f.reset(); m.idle = 0; m.flee = null; } this.turns.clear(); }
   /** Whoever came along goes again. */
   dismiss() { for (const m of this.extra) this.arena.remove(m.f); this.extra = []; this.turns.clear(); }
 

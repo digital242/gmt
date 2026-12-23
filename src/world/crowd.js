@@ -11,7 +11,7 @@ export class Crowd {
   #place(p, cam, first) {
     for (let k = 0; k < 24; k++) {
       const i = Math.floor(this.rng() * WALKS.length), a = WALKS[i]; if (Math.abs(a.x - p.x) > 110 || Math.abs(a.z - p.z) > 110) continue; const j = this.rng.pick(a.links), b = WALKS[j]; if (a.over[j]) continue; const t = this.rng(), x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t, d = Math.hypot(x - p.x, z - p.z), seen = cam && (x - cam.x) * cam.fx + (z - cam.z) * cam.fz > 0; if (d > FAR - 8 || d < (first ? 4 : seen ? 56 : 12)) continue;
-      const lane = this.rng.range(-1.1, 1.15), len = Math.hypot(b.x - a.x, b.z - a.z), ux = (b.x - a.x) / len, uz = (b.z - a.z) / len, chat = this.rng.chance(0.16); return { kind: Math.floor(this.rng() * KINDS), pos: { x: x - uz * lane, y: KERB, z: z + ux * lane }, yaw: Math.atan2(ux, uz) + (chat ? this.rng.range(1, 5) : 0), v: 0, pace: this.rng.range(0.95, 1.75), from: i, to: j, lane, wait: 0, idle: chat ? this.rng.range(8, 40) : 0, call: this.rng.chance(0.16), phase: this.rng(), fear: 0, tone: this.rng.range(0.82, 1.1), side: 0, tall: this.rng.range(0.95, 1.05) };
+      const lane = this.rng.range(-1.1, 1.15), len = Math.hypot(b.x - a.x, b.z - a.z), ux = (b.x - a.x) / len, uz = (b.z - a.z) / len, chat = this.rng.chance(0.16); return { kind: Math.floor(this.rng() * KINDS), pos: { x: x - uz * lane, y: KERB, z: z + ux * lane }, yaw: Math.atan2(ux, uz) + (chat ? this.rng.range(1, 5) : 0), v: 0, pace: this.rng.range(0.95, 1.75), from: i, to: j, lane, wait: 0, idle: chat ? this.rng.range(8, 40) : 0, call: this.rng.chance(0.16), phase: this.rng(), fear: 0, tone: this.rng.range(0.82, 1.1), dye: Math.floor(this.rng() * 9), side: 0, tall: this.rng.range(0.95, 1.05) };
     } return null;
   }
   /** w: { pos, cam, t: the clock of the lights, car: whatever you are driving, movers: other cars } */
@@ -24,7 +24,8 @@ export class Crowd {
   #one(q, dt, w) {
     const a = WALKS[q.from], b = WALKS[q.to], p = q.pos, len = Math.hypot(b.x - a.x, b.z - a.z) || 1, ux = (b.x - a.x) / len, uz = (b.z - a.z) / len; let want = q.pace, aim = null; const T = this.trouble, S = this.sight; q.fear = Math.max(0, q.fear - dt); q.watch = false; if (q.idle > 0) { q.idle -= dt; want = 0; }
     if (T) { const dx = p.x - T.x, dz = p.z - T.z, d = Math.hypot(dx, dz); if (d < T.r) { if (q.fear <= 0 && (T.x - p.x) * ux + (T.z - p.z) * uz > 0 && !a.over[q.to]) { [q.from, q.to] = [q.to, q.from]; q.lane = -q.lane; } q.fear = 4 + this.rng() * 3; q.idle = 0; } }
-    if (q.fear > 0) want = 3.6;
+    const R = this.room; if (R) { const dx = p.x - R.x, dz = p.z - R.z, d = Math.hypot(dx, dz); if (d < R.r) { if ((R.x - p.x) * ux + (R.z - p.z) * uz > 0) { [q.from, q.to] = [q.to, q.from]; q.lane = -q.lane; q.held = null; } q.idle = 0; if (d < R.r - 1.2) want = 2.2; } } // somebody is being talked to there: they go round
+    if (q.thief) want = 5.2; else if (q.fear > 0) want = 3.6;
     else if (S && !a.over[q.to]) { const dx = S.x - p.x, dz = S.z - p.z, d = Math.hypot(dx, dz); if (d < 19) { q.watch = true; want = d > S.r + (q.phase * 3) ? 1.6 : 0; aim = Math.atan2(dx, dz); if (Math.abs(this.#off(p)) < 0.4 && want) want = 0; } }
     // Along the pavement, or over the zebra once the cars have to stop.
     const fx = b.x - uz * q.lane, fz = b.z + ux * q.lane, ex = fx - p.x, ez = fz - p.z, left = ex * ux + ez * uz; if (!aim && left < 0.25) { this.#turn(q, b, w); return; }
@@ -41,6 +42,8 @@ export class Crowd {
   }
   #off(p) { return SAFE; }
   #spread(dt) { const L = this.list, k = Math.min(1, dt * 5); this.beat = ((this.beat ?? 0) + 1) % 3; for (let i = this.beat; i < L.length; i += 3) { const a = L[i].pos; for (let j = 0; j < L.length; j++) { if (j === i) continue; const b = L[j].pos, dx = a.x - b.x; if (dx > 0.62 || dx < -0.62) continue; const dz = a.z - b.z; if (dz > 0.62 || dz < -0.62) continue; const d = Math.hypot(dx, dz) || 0.01; if (d < 0.62) { a.x += (dx / d) * (0.62 - d) * k * 1.5; a.z += (dz / d) * (0.62 - d) * k * 1.5; } } } }
+  /** Somebody new in it: out of a car, usually, and not pleased. */
+  add(kind, x, z, fear = 0) { let best = 0, d = 1e9; WALKS.forEach((n, i) => { const e = Math.hypot(n.x - x, n.z - z); if (e < d) { d = e; best = i; } }); const q = { kind, pos: { x, y: KERB, z }, yaw: 0, v: 0, pace: 1.4, from: best, to: best, lane: 0, wait: 0, idle: 0, call: false, phase: 0, fear, tone: 1, dye: kind % 9, side: 0, tall: 1 }; this.list.push(q); return q; }
   /** Something to look at, or to run from. */
   look(x, z, r = 3.5, t = 12) { this.sight = { x, z, r, t }; }
   scare(x, z, r = 17, t = 1.5) { this.trouble = { x, z, r, t }; }

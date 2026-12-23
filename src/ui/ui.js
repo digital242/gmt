@@ -45,7 +45,7 @@ export class UI {
     else { beat.children[0].style.left = `${q.zone[0] * 100}%`; beat.children[0].style.width = `${(q.zone[1] - q.zone[0]) * 100}%`; beat.children[1].style.transform = `scaleX(${Math.min(1, q.pull).toFixed(3)})`; } put(word, q.word);
   }
   /** The one man who has a bar of his own: { name, hp (0..1), part, note }, or null. */
-  boss(q) { const e = $('#boss'); e.classList.toggle('on', !!q); if (!q) return; const [name, bar, note] = e.children; if (name.textContent !== q.name) name.textContent = q.name; bar.firstElementChild.style.transform = `scaleX(${q.hp.toFixed(3)})`; if (note.textContent !== q.note) note.textContent = q.note; e.classList.toggle('reading', !!q.reading); }
+  boss(q) { const e = $('#boss'); e.classList.toggle('on', !!q); if (!q) return; const [name, bar, note] = e.children; if (name.textContent !== q.name) name.textContent = q.name; bar.firstElementChild.style.transform = `scaleX(${q.hp.toFixed(3)})`; if (note.textContent !== q.note) note.textContent = q.note; e.classList.toggle('reading', !!q.reading); e.classList.toggle('two', !!q.two); }
   /** What he has in his pocket. step: what just came or went. */
   purse(text, step = 0) { const p = $('#purse'); if (p.textContent !== text) p.textContent = text; if (step) { p.className = step > 0 ? 'up' : 'down'; clearTimeout(this.timers.p); this.timers.p = setTimeout(() => { p.className = ''; }, 1600); } }
   fighting(on) { document.body.classList.toggle('fight', on); }

@@ -2,7 +2,7 @@
 
 A third-person, story-driven open world, built in phases on one persistent city. The city under the city is called Neeche.
 
-**This is phase 6.**
+**This is phase 7.** The town is Dheradhun. The city at the other end of the road is Kharghar.
 
 | Phase | What it added |
 | --- | --- |
@@ -12,10 +12,11 @@ A third-person, story-driven open world, built in phases on one persistent city.
 | 4 | The door at the bottom of the stepwell, the stair behind it, and Diya Ghat, the first district of Neeche, joined to the streets above without a break |
 | 5 | Iqbal & Son, a garage to win back and run; a ruined haveli to buy, rebuild and live in; and saving anywhere |
 | 6 | The years with Iqbal, played at nine and at fifteen in the old streets; Rane himself, who takes Tara and is fought where it all began |
+| 7 | The east gate, the road through the rock, and Kharghar: towers, crowds, traffic, robberies and accidents; and Hedzi's father, Devraj Kesari, at the top of his own tower |
 
 Phase 5 also brings lamps that light streets and rooms at night, sleeping to change the time of day, and a small marker over whatever you are asked to go to. Phase 4 also brought: the opening scene and the 24 years with Iqbal; Hedzi as the hero, at two, as a boy and as a grown man; three sets of clothes with cloaks that move; the gym, where his body changes; Meera, Zoya and Anaya; a new fighting style; five weapons with health and stamina bars; every vehicle in town to drive; and new lighting.
 
-Still to come, each only after approval: the remaining districts, stories and endings; and a chapter in a crowded big city among its gangsters, where Hedzi goes looking for his father, one of the most powerful criminals in the country, with ministers for friends. Phase 6 only leaves the first trace of him: a brass coin with a lion on it. None of these has been started.
+Still to come, each only after approval: the remaining districts of Neeche, their stories, and the endings. None of these has been started.
 
 ## Engine
 
@@ -49,7 +50,7 @@ Open the address it prints. `npm run build` writes the finished game to `dist`, 
 | While hanging: shuffle, let go, leap away | A and D, C or S, S with Space | Left stick, B, back with A | Push sideways, Crouch, back with Jump |
 | Crouch, on or off | C | B | Crouch |
 | Dive while swimming | Hold C | Hold B | Hold Crouch |
-| Use: vehicle, engine, ledger, dropped weapon, door, wheel, gym machine, desk, bed; talk | E | X | the gold button |
+| Use: vehicle, somebody else's car, engine, lift, ledger, dropped weapon, door, wheel, gym machine, desk, bed; talk | E | X | the gold button |
 | At an engine: listen along it, choose a part, tighten, leave | A and D, E, hold Space and let go in the green, C | Left stick, X, A, B | Push sideways, the gold button, hold Jump, Crouch |
 | Strike, three in a row; at a sprint, a running strike | Left click or J | X | Hit |
 | Heavy blow, goes through a guard | F or K | Y | Heavy |
@@ -67,11 +68,25 @@ Open the address it prints. `npm run build` writes the finished game to `dist`, 
 | Change age, child or grown (preview) | T | | |
 | As a boy or a teenager: let the years go on | T | | |
 | Tear all five ledgers, so that Rane comes (preview) | N | | |
+| Go straight to the road outside Kharghar (preview) | G | | |
 | Rs 1,000 and the key to the garage (preview) | M | | |
 | Show world streaming | F3 or ` | | |
 | Pause, controls and settings | Esc, P, H or F1 | Start | II |
 
-T, M and N are there for testing. The story change happens by itself at the stepwell gate.
+T, M, N and G are there for testing. The story change happens by itself at the stepwell gate.
+
+## Play test of phase 7, about twenty-five minutes
+
+1. **The road.** Once Rane is beaten and Iqbal has been asked, get into the Maharani and drive out through the east gate, on the same latitude as the garage street. To go straight there, be grown (T), then press G.
+2. **Kharghar.** Walk about. The lights change, people wait for them, and cars stop for you. Press E beside any car that is standing still to take it, with or without its owner's blessing.
+3. **The bank.** Ask at the door whose lion it is. Beat the three guards who answer.
+4. **Naaz Talkies.** Talk to Nargis outside her picture house. Take the black saloon out of Kesari's yard and bring it to her.
+5. **The robbery.** Find the cash van in the traffic and stand in front of it. Beat its guards, open the strongbox, and take the papers to Nargis.
+6. **The tower.** Get past the guards on the lion square and take the lift. It climbs the outside of the building with you in it.
+7. **Your father.** First his guards, then him, with bare hands, in two halves. A gold diamond means guard; a red triangle means dodge.
+8. **The choice.** On the left of the desk are his papers, on the right his chair. The bank and the tower carry the result on their signs.
+9. **City life.** Every minute or two somebody's bag is snatched or two cars meet. Run the thief down and take the bag back, or mend the engine. You can also walk on.
+10. **Save in the middle.** Press B on the roof or in a stolen taxi, reload, and go on.
 
 ## Play test of phase 6, about twenty minutes
 
@@ -124,31 +139,32 @@ To skip ahead, press T to grow up and M for money: the first press of M also fre
 npm test
 ```
 
-109 checks on the city above and below, movement, driving, fighting, training, story, the childhood, Rane, the garage, the haveli and saving.
+122 checks on the town, the city and what lies below, movement, driving, fighting, training, story, the childhood, Rane, Kharghar's crowds, traffic and story, the garage, the haveli and saving.
 
 ```bash
 npm run build && npm run test:browser
 ```
 
-Plays the built game in Chromium, 21 checks: the story from the small child to the stepwell floor, the descent to Neeche and back in one visit, the scene with Iqbal, the childhood, Rane, the clothes, the gym, every kind of vehicle, the garage, the haveli, saving and coming back after a reload, a street fight, a defeat, real key presses, no font except Inter Bold, and no levels or loading screens. It needs Playwright; if you do not have it, run `npm install --no-save playwright && npx playwright install chromium` first.
+Plays the built game in Chromium, 23 checks: the story from the small child to the stepwell floor, the descent to Neeche and back in one visit, the scene with Iqbal, the childhood, Rane, the drive to Kharghar, the father's story with both of its endings, the clothes, the gym, every kind of vehicle, the garage, the haveli, saving and coming back after a reload, a street fight, a defeat, real key presses, no font except Inter Bold, and no levels or loading screens. It needs Playwright; if you do not have it, run `npm install --no-save playwright && npx playwright install chromium` first.
 
 ## How the world works
 
 - One scene and one coordinate space. Neeche lies straight under Dheradhun, about 55 metres down. Ground, streets and houses come from two plans (`src/world/layout.js` and `src/world/below-plan.js`), so a place is identical each time it is built.
 - 40 m chunks are built in small time slices around the player and dropped behind (`src/world/streamer.js`). The stair is long enough for the city below to be built before you see it.
 - Growing up changes the year. Chunks are replaced in place, nearest first. No scene is swapped.
-- The district above ends at the city wall and its shut gates. Below, it ends at rock, water and a barred river gate. Nothing invisible stops the player.
+- Dheradhun and Kharghar share one map. The road between them runs in a cutting through the rock, and houses close the city's edge on every side. Below, it ends at rock, water and a barred river gate. Nothing invisible stops the player.
 - Fights happen in the street you are standing in. Losing one never reloads or fades.
+- The crowd of Kharghar is drawn as copies: each of six people is walked once through their own steps, the bones are kept in a small table, and the graphics card moves the rest. Traffic is drawn the same way.
 - What is saved is a few kilobytes of numbers: where everybody is and what has happened (`src/core/chronicle.js`). The city itself is made again from its plan. Saves stay in the browser that made them; the code in the menu carries one elsewhere.
 - Building work changes a piece of the city where it stands. The old piece stays until the new one is ready.
 
 | Folder | Contents |
 | --- | --- |
-| `src/world` | the two plans, chunk builder, streaming, collision, sky, lamps, lens, the gym room, the workshop and the haveli, townsfolk |
+| `src/world` | the plans of the town, the city and Neeche, chunk builder, crowd, signals, lift, streaming, collision, sky, lamps, lens, the gym room, the workshop and the haveli, townsfolk |
 | `src/player` | movement, procedural animation, fight poses, cloth, the companion, camera |
 | `src/combat` | blows and guards, weapons, Rane, his men and how they think |
-| `src/story` | the opening, the childhood, Iqbal, Tara, the ledgers, training, admirers, the way down, the garage, the house |
-| `src/vehicles` | driving, the vehicle models, getting in and out |
+| `src/story` | the opening, the childhood, Kharghar and street life, Iqbal, Tara, the ledgers, training, admirers, the way down, the garage, the house |
+| `src/vehicles` | driving, traffic, the vehicle models, getting in and out |
 | `src/core`, `src/ui` | input, sound, saving, interface |
 | `scripts` | the character builder ([how to use it](assets-src/README.md)) |
 | `tests` | unit and browser tests |

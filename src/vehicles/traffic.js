@@ -17,7 +17,7 @@ export class Traffic {
   }
   /** w: { pos, cam, t, others: people and cars that are not ours, crowd: the walkers } */
   update(dt, w) {
-    this.t = w.t; const p = w.pos, L = this.list, near = inMetro(p.x, p.z, 90) && p.y > -5; for (let i = L.length - 1; i >= 0; i--) { const q = L[i]; if (!near || (Math.hypot(q.pos.x - p.x, q.pos.z - p.z) > 138 && !q.kept)) L.splice(i, 1); } if (!near) return;
+    this.t = w.t; const p = w.pos, L = this.list, near = inMetro(p.x, p.z, 90) && p.y > -5; for (let i = L.length - 1; i >= 0; i--) { const q = L[i]; if (!near || (Math.hypot(q.pos.x - p.x, q.pos.z - p.z) > 138 && !q.kept) ) L.splice(i, 1); } if (!near) return;
     const first = L.length < this.count * 0.3; for (let k = 0; k < (first ? this.count : 1) && L.length < this.count; k++) { const q = this.#place(p, w.cam, first); if (q) L.push(q); } for (const q of L) this.#one(q, dt, w);
   }
   /** How far it can go before it touches something: other cars, whoever is walking there, and you. */
@@ -47,6 +47,8 @@ export class Traffic {
     const { a, b } = best, s = Math.sin(b.yaw), k = Math.cos(b.yaw), back = b.spec.discs.at(-1), nose = a.spec.discs[0]; if (Math.cos(a.yaw - b.yaw) > 0.7) { const g = back[1] + nose[1] - 0.25 + nose[0] - back[0]; a.pos.x = b.pos.x - s * g; a.pos.z = b.pos.z - k * g; a.yaw = b.yaw + 0.22; } else { const y = Math.atan2(b.pos.x - a.pos.x, b.pos.z - a.pos.z), g = nose[0] + nose[1] + 0.7; a.yaw = y; a.pos.x = b.pos.x - Math.sin(y) * g; a.pos.z = b.pos.z - Math.cos(y) * g; } a.state = b.state = 'wreck'; a.v = b.v = 0; a.kept = b.kept = true; return { a, b, x: (a.pos.x + b.pos.x) / 2, z: (a.pos.z + b.pos.z) / 2 };
   }
   mend(q) { if (q.state === 'wreck') { q.state = 'go'; q.kept = false; q.held = 0; } }
+  /** One of a certain kind, out of sight but not far. */
+  send(kind, p) { for (let k = 0; k < 60; k++) { const c = this.rng.pick(CROSS), d = Math.floor(this.rng() * 4); if (!nextTo(c, d)) continue; const s = this.rng.range(16, 60), q = lanePt(c, d, 0, s), e = Math.hypot(q.x - p.x, q.z - p.z); if (e < 60 || e > 120 || this.list.some((o) => Math.hypot(o.pos.x - q.x, o.pos.z - q.z) < 12)) continue; const v = this.#make(c, d, 0, s); v.kind = kind; v.spec = SPEC[kind]; this.list.push(v); return v; } return null; }
   /** Somebody else is driving it from now on. */
   take(q) { const i = this.list.indexOf(q); if (i >= 0) this.list.splice(i, 1); return q; }
   /** The nearest one that stands still and could be got into. */
