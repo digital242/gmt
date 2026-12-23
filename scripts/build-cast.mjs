@@ -377,7 +377,7 @@ export function buildCharacter(name, c) {
     mesh3.addPrimitive(prim);
   }
   doc.createScene(name).addChild(nodes.hips).addChild(doc.createNode(name).setMesh(mesh3).setSkin(sk));
-  doc.getRoot().getAsset().copyright = 'CC0-1.0. Body data from MakeHuman (CC0).';
+  doc.getRoot().getAsset().copyright = 'CC0-1.0. Body data from MakeHuman (CC0).' + (c.face?.file ? ' Face painted from a character sheet supplied by the project owner; see CREDITS.md.' : '');
   return { doc, tris };
 }
 
