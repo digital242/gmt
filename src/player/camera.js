@@ -1,0 +1,30 @@
+// Third-person camera: orbits the player, slides in front of walls instead of through them, and drops to a child's height for the baby.
+import * as THREE from 'three';
+import { clamp, damp, wrapAngle } from '../core/math.js';
+
+const VIEW = { baby: { dist: 1.75, min: 1.0, max: 3.2, head: 0.42, side: 0, fov: 58, near: 0.05 }, adult: { dist: 3.7, min: 1.8, max: 7, head: 1.5, side: 0.38, fov: 60, near: 0.08 } };
+export class FollowCamera {
+  constructor(collision) { this.cam = new THREE.PerspectiveCamera(58, 1, 0.05, 1200); this.col = collision; this.yaw = 0; this.pitch = 0.12; this.v = { ...VIEW.baby }; this.want = VIEW.baby; this.zoom = 1; this.clear = 1.75; this.y = 0; this.idle = 0; this.focus = new THREE.Vector3(); this.shot = 0; this.sens = 1; this.invert = false; }
+  stage(s) { this.want = VIEW[s]; this.zoom = 1; }
+  snap(p, yaw) { this.y = p.y; this.yaw = yaw; this.clear = this.want.dist; }
+  get dir() { return { fx: -Math.sin(this.yaw), fz: -Math.cos(this.yaw) }; }
+
+  update(dt, p, input, speed, sprint, facing) {
+    const L = input.look, k = 0.0023 * this.sens; this.yaw = wrapAngle(this.yaw - L.x * k); this.pitch = clamp(this.pitch + L.y * k * (this.invert ? -1 : 1), -0.75, 1.25);
+    this.idle = L.x || L.y ? 0 : this.idle + dt;
+    if (this.idle > 1.6 && speed > 0.4) { const back = wrapAngle(facing + Math.PI - this.yaw); if (Math.abs(back) < 2.3) this.yaw = wrapAngle(this.yaw + back * damp(0.9, dt)); this.pitch += (0.16 - this.pitch) * damp(0.5, dt); } // drift behind when left alone
+    for (const n of ['dist', 'head', 'side', 'fov', 'near']) this.v[n] += (this.want[n] - this.v[n]) * damp(2.6, dt);
+    this.zoom = clamp(this.zoom * Math.pow(1.12, input.zoom), this.want.min / this.want.dist, this.want.max / this.want.dist);
+    this.y += (p.y - this.y) * damp(Math.abs(p.y - this.y) > 1.5 ? 24 : 11, dt);
+    const cp = Math.cos(this.pitch), sx = Math.sin(this.yaw), sz = Math.cos(this.yaw), dx = sx * cp, dy = Math.sin(this.pitch), dz = sz * cp;
+    const hx = p.x, hy = this.y + this.v.head, hz = p.z; let side = this.v.side; if (side > 0.02) side = Math.min(side, this.col.ray(hx, hy, hz, sz, 0, -sx, side + 0.25, 0.12) - 0.2);
+    const ox = hx + sz * side, oz = hz - sx * side, want = this.v.dist * this.zoom, free = Math.max(0.35, this.col.ray(ox, hy, oz, dx, dy, dz, want + 0.2, 0.16) - 0.12), d = Math.min(want, free);
+    this.clear = d < this.clear ? d : this.clear + (d - this.clear) * damp(4, dt);                                     // in fast, out gently
+    this.focus.set(ox, hy, oz); const c = this.cam; c.position.set(ox + dx * this.clear, hy + dy * this.clear, oz + dz * this.clear);
+    let look = this.focus;
+    if (this.shot > 0) { // opening view over the rooftops, easing down to the player in one unbroken move
+      this.shot = Math.max(0, this.shot - (this.go ? dt / 3.2 : 0)); const s = this.shot * this.shot * (3 - 2 * this.shot), t = performance.now() / 1000, a = new THREE.Vector3(p.x - 5 + Math.sin(t * 0.07) * 5, 22 + Math.sin(t * 0.09), p.z + 20), b = new THREE.Vector3(0, 6 + this.shot * 3, -30); c.position.lerp(a, s); look = this.focus.clone().lerp(b, s); }
+    c.lookAt(look); const fov = this.v.fov + (sprint ? 7 : 0); if (Math.abs(c.fov - fov) > 0.02 || c.near !== this.v.near) { c.fov += (fov - c.fov) * damp(5, dt); c.near = this.v.near; c.updateProjectionMatrix(); }
+    c.updateMatrixWorld(); return this.clear;
+  }
+}

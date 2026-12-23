@@ -1,0 +1,19 @@
+// Loads people in the background and hands out copies. The game never waits for one: whoever has arrived can appear.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import { Rig } from './rig.js';
+
+const cache = new Map(), loader = new GLTFLoader();
+export function load(name) {
+  if (!cache.has(name)) cache.set(name, loader.loadAsync(`${import.meta.env.BASE_URL}models/${name}.glb`).then((g) => {
+    g.scene.traverse((o) => {
+      if (!o.isMesh) return; const old = o.material;
+      if (old.name === 'hair') { o.material = new THREE.MeshPhysicalMaterial(); THREE.MeshStandardMaterial.prototype.copy.call(o.material, old); Object.assign(o.material, { roughness: 0.6, specularIntensity: 0.12 }); }
+      if (old.map) old.map.anisotropy = 4; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+    });
+    return g.scene;
+  }));
+  return cache.get(name);
+}
+export async function person(name) { const s = clone(await load(name)), root = new THREE.Group(); root.name = name; root.add(s); return { name, root, rig: new Rig(s) }; }

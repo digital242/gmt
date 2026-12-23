@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <meta name="claude:search" content="NEECHE: The City Below, a third-person open-world game set in the desert city of Suryapur. Phase 1.">
+  <title>NEECHE: The City Below</title>
+</head>
+<body>
+  <canvas id="view" tabindex="0" aria-label="Game view"></canvas>
+  <div id="ui">
+    <header id="title"><h1>NEECHE</h1><p>The City Below</p><small id="begin">Move to begin</small></header>
+    <div id="caption" role="status"></div>
+    <div id="goal" role="status"><b></b><span></span></div>
+    <div id="hint"></div>
+    <div id="stick"><i></i></div>
+    <nav id="touch"><button id="tRun">Run</button><button id="tJump">Jump</button><button id="tPause" aria-label="Pause">II</button></nav>
+    <pre id="debug" hidden></pre>
+  </div>
+  <section id="menu" hidden aria-label="Paused">
+    <div class="sheet">
+      <h2>Paused</h2>
+      <button id="resume">Resume</button>
+      <div class="cols">
+        <div><h3>Controls</h3><dl id="keys"></dl></div>
+        <form id="options"><h3>Settings</h3>
+          <label>Volume <input type="range" name="volume" min="0" max="1" step="0.05"></label>
+          <label>Look speed <input type="range" name="sens" min="0.3" max="2.5" step="0.1"></label>
+          <label>Invert vertical look <input type="checkbox" name="invert"></label>
+          <label>Picture <select name="quality"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
+        </form>
+      </div>
+    </div>
+  </section>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

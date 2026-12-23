@@ -1,0 +1,72 @@
+// Sun, sky, haze and drifting dust. The time of day is a single number, so it can be swept smoothly in front of the player.
+import * as THREE from 'three';
+import { clamp, lerp } from '../core/math.js';
+
+// t: 0 sunrise, 0.5 noon, 1 sunset, 1..2 night
+const KEYS = [
+  { t: 0.0, sun: 0xff9a5c, si: 1.6, top: 0x4a6a9c, hor: 0xf0b080, sky: 0xb8b4cc, gnd: 0x8a6a50, hi: 1.0 },
+  { t: 0.16, sun: 0xffc48c, si: 3.3, top: 0x5b8fc4, hor: 0xf2d0a2, sky: 0xc8d0e0, gnd: 0xb89068, hi: 1.6 },
+  { t: 0.5, sun: 0xfff0d8, si: 4.0, top: 0x3f7fc0, hor: 0xe6d6b8, sky: 0xcfe0f0, gnd: 0xb08c64, hi: 1.4 },
+  { t: 0.82, sun: 0xffb866, si: 3.9, top: 0x4c83b4, hor: 0xf4c88a, sky: 0xc4cbdc, gnd: 0xc08c5c, hi: 1.75 },
+  { t: 1.0, sun: 0xff7a3c, si: 1.4, top: 0x35406e, hor: 0xe8824c, sky: 0x9a88a8, gnd: 0x704c40, hi: 0.8 },
+  { t: 1.2, sun: 0x8fa8e0, si: 0.7, top: 0x0c1430, hor: 0x2a3560, sky: 0x4a5c90, gnd: 0x2a2836, hi: 0.8 },
+  { t: 1.8, sun: 0x8fa8e0, si: 0.7, top: 0x0c1430, hor: 0x2a3560, sky: 0x4a5c90, gnd: 0x2a2836, hi: 0.8 },
+  { t: 2.0, sun: 0xff9a5c, si: 1.6, top: 0x4a6a9c, hor: 0xf0b080, sky: 0xb8b4cc, gnd: 0x8a6a50, hi: 1.0 },
+];
+export const TIME = { baby: 0.17, adult: 0.83 };
+const A = new THREE.Color(), B = new THREE.Color();
+
+export class Sky {
+  constructor(scene, renderer) {
+    this.scene = scene; this.renderer = renderer; this.t = TIME.baby;
+    this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.035; scene.add(this.sun, this.sun.target); this.setShadowSpan(34);
+    this.hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1); scene.add(this.hemi);
+    scene.fog = new THREE.FogExp2(0xffffff, 0.0072);
+    this.u = { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, sunD: { value: new THREE.Vector3() }, land: { value: new THREE.Color() }, night: { value: 0 } };
+    this.dome = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: this.u,
+      vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `varying vec3 vD; uniform vec3 top, hor, sunC, sunD, land; uniform float night;
+        float h1(float n){ return fract(sin(n) * 43758.5453); }
+        float nz(float x){ float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(h1(i), h1(i + 1.0), f); }
+        float h2(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+        float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+        void main(){ vec3 d = normalize(vD); float up = max(d.y, 0.0), s = max(dot(d, sunD), 0.0);
+          vec3 c = mix(hor, top, pow(smoothstep(0.0, 0.62, up), 0.62));
+          c += sunC * (pow(s, 7.0) * 0.16 + pow(s, 60.0) * 0.28) * (1.0 - night);
+          vec2 q = d.xz / (d.y + 0.16) * 1.5; float cl = n2(q * vec2(0.8, 2.2)) * 0.6 + n2(q * vec2(2.0, 5.0)) * 0.3 + n2(q * 9.0) * 0.1;
+          c = mix(c, mix(hor, sunC, 0.35) * 1.05, smoothstep(0.56, 0.86, cl) * 0.5 * smoothstep(0.02, 0.25, d.y));
+          c += sunC * smoothstep(0.9994, 0.9998, s) * 5.0;
+          vec2 g = floor(d.xz / (d.y + 0.3) * 90.0); c += step(0.9965, h2(g)) * night * smoothstep(0.1, 0.4, d.y) * 0.7;
+          float a = atan(d.x, d.z) * 9.0, r1 = 0.012 + 0.045 * nz(a * 0.8 + 3.0) + 0.012 * nz(a * 3.1), r2 = 0.004 + 0.03 * nz(a * 1.3 + 40.0);
+          float fort = smoothstep(1.35, 1.2, abs(a + 21.0)) * (0.018 + 0.014 * step(0.5, fract(a * 1.6)) * step(0.35, h1(floor(a * 1.6)))); // a citadel on the western ridge
+          c = mix(c, mix(hor, land, 0.34), smoothstep(0.0015, -0.0015, d.y - r1 - fort)); c = mix(c, mix(hor, land, 0.2), smoothstep(0.0015, -0.0015, d.y - r2));
+          gl_FragColor = vec4(c, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }` })); this.dome.frustumCulled = false; this.dome.renderOrder = -10; scene.add(this.dome);
+    // Dust hanging in the sun.
+    const n = 420, p = new Float32Array(n * 3); for (let i = 0; i < p.length; i++) p[i] = Math.random() * 18; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    this.dustU = { off: { value: new THREE.Vector3() }, time: { value: 0 }, col: { value: new THREE.Color() }, amt: { value: 1 } };
+    this.dust = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.dustU, vertexShader: 'uniform vec3 off; uniform float time; varying float vA; void main(){ vec3 q = position + vec3(time * 0.35 + sin(time * 0.3 + position.y) * 0.4, sin(time * 0.4 + position.x * 2.0) * 0.3, time * 0.12); q = mod(q - off, 18.0) - 9.0 + off; vec4 m = viewMatrix * vec4(q, 1.0); vA = smoothstep(9.0, 4.0, length(q - off)) * smoothstep(0.5, 2.0, -m.z); gl_Position = projectionMatrix * m; gl_PointSize = clamp(16.0 / -m.z, 1.0, 5.0); }', fragmentShader: 'uniform vec3 col; uniform float amt; varying float vA; void main(){ float r = length(gl_PointCoord - 0.5); gl_FragColor = vec4(col, vA * amt * 0.34 * smoothstep(0.5, 0.1, r)); }' })); this.dust.frustumCulled = false; scene.add(this.dust);
+    this.pmrem = new THREE.PMREMGenerator(renderer); this.set(this.t); this.bakeReflections();
+  }
+  setShadowSpan(s) { const c = this.sun.shadow.camera; this.span = s; Object.assign(c, { left: -s, right: s, top: s, bottom: -s, near: 1, far: 190 }); c.updateProjectionMatrix(); }
+
+  set(t) {
+    this.t = t; const m = ((t % 2) + 2) % 2; let i = 0; while (i < KEYS.length - 2 && KEYS[i + 1].t <= m) i++;
+    const a = KEYS[i], b = KEYS[i + 1], k = clamp((m - a.t) / (b.t - a.t), 0, 1), mix = (o, p) => o.copy(A.setHex(a[p])).lerp(B.setHex(b[p]), k);
+    const day = m <= 1, ang = day ? lerp(0.12, Math.PI - 0.12, m) : lerp(0.5, Math.PI - 0.5, m - 1);
+    this.dir = this.u.sunD.value.set(Math.cos(ang), Math.sin(ang) * 0.86 + 0.02, 0.42).normalize().clone();
+    const edge = day ? 1 : clamp(Math.min(m - 1, 2 - m) / 0.08, 0, 1); this.night = this.u.night.value = day ? 0 : edge;
+    mix(this.sun.color, 'sun'); this.sun.intensity = lerp(a.si, b.si, k) * (day ? 1 : edge); mix(this.hemi.color, 'sky'); mix(this.hemi.groundColor, 'gnd'); this.hemi.intensity = lerp(a.hi, b.hi, k);
+    mix(this.u.top.value, 'top'); mix(this.u.hor.value, 'hor'); mix(this.u.sunC.value, 'sun'); mix(this.u.land.value, 'gnd'); this.scene.fog.color.copy(this.u.hor.value); mix(this.dustU.col.value, 'sun');
+  }
+  /** Soft reflections for brass, eyes and glass, taken from the sky itself. */
+  bakeReflections() { const s = new THREE.Scene(), d = this.dome.clone(); s.add(d); const old = this.scene.environment; this.scene.environment = this.pmrem.fromScene(s, 0.02, 0.1, 2000).texture; this.scene.environmentIntensity = 0.32; old?.dispose(); }
+
+  update(dt, focus, camera) {
+    // The shadow frame moves in whole texels so edges never shimmer.
+    const texel = (this.span * 2) / this.sun.shadow.mapSize.x, f = new THREE.Vector3(Math.round(focus.x / texel) * texel, focus.y, Math.round(focus.z / texel) * texel);
+    this.sun.target.position.copy(f); this.sun.position.copy(f).addScaledVector(this.dir, 95); this.dome.position.copy(camera.position); this.dustU.off.value.copy(camera.position); this.dustU.time.value += dt;
+  }
+}
