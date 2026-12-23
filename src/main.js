@@ -69,7 +69,7 @@ function advanceYears(dt) {
   if (c.t >= 1) { sky.set(target % 2); sky.bakeReflections(); sky.dustU.amt.value = 1; change = null; }
 }
 /** Rane's men, Tara and every quarrel belong to the grown city. A baby meets none of it. */
-function grownUps(on) { veer.reset(); veer.hp = veer.max; veer.armed = 0; fight = 0; lock = null; act = null; trail.clear(); crew.era(on); if (on) arena.add(veer); else { arena.remove(veer); mate.leave(); ui.vitals(null); audio.heat = 0; crew.drops.length = 0; gang.update(0, hero.pos); gang.done(); } if (on && story.hired) story.meet({ hero: veer, car: garage.list[0], trail }); arena.take(); }
+function grownUps(on) { veer.reset(); veer.hp = veer.max; veer.armed = 0; fight = 0; lock = null; act = null; trail.clear(); crew.era(on); if (on) arena.add(veer); else { arena.remove(veer); mate.leave(); ui.vitals(null); audio.heat = 0; audio.engine(null); crew.drops.length = 0; gang.begin(); gang.update(0, hero.pos); gang.done(); } if (on && story.hired) story.meet({ hero: veer, car: garage.list[0], trail }); arena.take(); }
 function announce() {
   if (era) { ui.caption('Twenty-four years later'); ui.goal('Suryapur is open to you'); ui.hint([[['Shift'], 'Sprint'], [['Space'], 'Jump, climb'], [['C'], 'Crouch'], [['Esc'], 'Controls']]); sealed = false; }
   else { ui.goal('Follow the lullaby'); ui.hint([[['W', 'A', 'S', 'D'], 'Crawl'], [['Shift'], 'Toddle'], [['Space'], 'Over a kerb'], [['Esc'], 'Controls']]); }
@@ -89,7 +89,7 @@ function simulate(dt, inp) {
   folk.update(dt, hero.pos, { ...cam.cam.position, ...f }, garage?.ride, crew.fighting.length ? hero.pos : null); garage?.pose(dt);
   const p = hero.pos, sp = hero.speed; still = sp > 0.08 || !hero.grounded || garage?.ride || !veer.free ? 0 : still + dt;
   if (hero.stage === 'adult' && !change) cam.stage(garage?.ride ? garage.ride.kind : hero.mode === 'swim' ? 'swim' : hero.crouching ? 'crouch' : fight > 0 || !veer.free ? 'fight' : 'adult');
-  if (b && garage?.ride) b.rig.update({ dt, look: look * 0.35, lean: 0, ...garage.seat(b.root) });
+  gang.begin(); if (b && garage?.ride) b.rig.update({ dt, look: look * 0.35, lean: 0, ...garage.seat(b.root) });
   else if (b) { const mode = animate(dt, b, hero, era ? veer : null, col, { still: hold ? 9 : still, ready: fight > 0 && (aim !== null || sp < 0.3), look: look * (still > 0.4 || hero.mode === 'hang' ? 0.8 : 0.3), onStep: (v) => { audio.step(hero.crouching ? v * 0.4 : v, hero.stage); if (hero.depth > 0.1) audio.splash(0.12); } }); if (era && veer.armed > 0) gang.arm(b, mode); }
   if (era && garage) { company(dt); gang.done(); }
   if (hero.mode === 'swim') { const beat = Math.floor(clock * (sp > 0.5 ? 1.05 : 0.5)); if (beat !== stroke) { stroke = beat; audio.splash(hero.under ? 0.04 : 0.1 + sp * 0.05); } }
@@ -134,8 +134,8 @@ function blow(e) {
 /** The bodies of your friend and of Rane's men. */
 function company(dt) {
   if (story.stage === 'wait' || story.stage === 'dash' || story.stage === 'stall' || story.stage === 'mend') { const t = cast.tara; if (t) { t.root.visible = true; t.rig.update({ dt, look: 0.2, lean: 0, ...garage.seat(t.root, garage.list[0], null, 1) }); } }
-  const q = friend(); if (q && mate.here) { const c = mate.ctrl, away = Math.hypot(cam.cam.position.x - c.pos.x, cam.cam.position.z - c.pos.z); q.root.visible = mate.mode === 'ride' || away > 0.62; if (mate.mode === 'ride' && garage.ride) { mate.rode += dt; q.view = undefined; q.rig.update({ dt, look: 0, lean: 0, ...garage.beside(q.root, garage.ride, mate.from, mate.rode) }); } else { const mode = animate(dt, q, c, mate.f, col, { ready: mate.mode === 'fight', look: mate.mode === 'follow' && c.speed < 0.3 && mate.d < 6 ? clamp(wrapAngle(mate.f.angle(veer) - c.yaw), -1, 1) * 0.7 : 0, onStep: (v) => { if (mate.d < 9) audio.step(v * 0.3, 'adult'); } }); if (mate.f.armed > 0) gang.arm(q, mode); } }
-  gang.update(dt, hero.pos);
+  const q = friend(); if (q && mate.here) { const c = mate.ctrl, away = Math.hypot(cam.cam.position.x - c.pos.x, cam.cam.position.z - c.pos.z); q.root.visible = mate.mode === 'ride' || away > 0.62; if (mate.mode === 'ride' && garage.ride) { mate.rode += dt; q.view = undefined; q.rig.update({ dt, look: 0, lean: 0, ...garage.beside(q.root, garage.ride, mate.from, mate.rode) }); } else { const mode = animate(dt, q, c, mate.f, col, { ready: mate.mode === 'fight', look: mate.mode === 'follow' && c.speed < 0.3 && mate.d < 6 ? clamp(wrapAngle(mate.f.angle(veer) - c.yaw), -1, 1) * 0.7 : 0, onStep: (v) => { if (mate.d < 9) audio.step(v * 0.3, 'adult'); } }); if (mate.f.armed > 0) gang.arm(q, mode); } } else if (q) q.root.visible = false;
+  gang.update(dt, hero.pos, cam.cam.position);
 }
 /** What E would do here. The nearest human business comes before the nearest machine. */
 function offer() {

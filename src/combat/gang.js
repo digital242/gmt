@@ -26,14 +26,16 @@ export class Gang {
     const s = this.#stick(), r = who.rig; who.root.updateMatrixWorld(true); if (mode === 'fight') { r.world('handL', a); r.world('handR', b); d.subVectors(b, a); if (d.lengthSq() < 0.004) d.set(0, 1, 0); d.normalize(); s.position.copy(a).addScaledVector(d, LONG * 0.36); s.quaternion.setFromUnitVectors(UP, d); }
     else { const y = who.root.rotation.y; r.world('chest', a); d.set(Math.cos(y) * 0.62, 0.78, -Math.sin(y) * 0.62).normalize(); s.position.set(a.x - Math.sin(y) * 0.2, a.y + 0.04, a.z - Math.cos(y) * 0.2); s.quaternion.setFromUnitVectors(UP, d); }
   }
-  update(dt, from) {
-    this.used = 0; const { crew } = this, on = crew.on; crew.posts.forEach((p, i) => { const g = this.books[i]; g.visible = on && Math.hypot(p.x - from.x, p.z - from.z) < 140; g.userData.book.visible = !p.torn; });
+  update(dt, from, lens) {
+    const { crew } = this, on = crew.on; crew.posts.forEach((p, i) => { const g = this.books[i]; g.visible = on && Math.hypot(p.x - from.x, p.z - from.z) < 140; g.userData.book.visible = !p.torn; });
     for (const [m, p] of this.worn) if (m.away || !crew.men.includes(m)) { p.root.visible = false; p.view = undefined; this.worn.delete(m); this.pool.push(p); }
     for (const m of crew.men) {
       if (m.away) continue; let p = this.worn.get(m); if (!p) { const i = this.pool.findIndex((q) => q.model === m.spec.model); if (i < 0) continue; p = this.pool.splice(i, 1)[0]; this.worn.set(m, p); p.root.visible = true; }
-      const mode = animate(dt, p, m.ctrl, m.f, this.col, { ready: m.mind === 'fight' }); if (m.f.armed > 0) this.arm(p, mode);
+      const mode = animate(dt, p, m.ctrl, m.f, this.col, { ready: m.mind === 'fight' }); p.root.visible = !lens || Math.hypot(m.pos.x - lens.x, m.pos.z - lens.z) > 0.75 || Math.abs(lens.y - m.pos.y - 1) > 1.2; if (m.f.armed > 0 && p.root.visible) this.arm(p, mode); // nobody blocks the lens
     }
     for (const q of crew.drops) { const s = this.#stick(); s.position.set(q.x, q.y + 0.03, q.z); s.quaternion.setFromUnitVectors(UP, d.set(Math.sin(q.yaw), 0, Math.cos(q.yaw))); }
   }
+  /** Sticks are dealt out afresh each step, to whoever holds one: begin, then arm and update in any order, then done. */
+  begin() { this.used = 0; }
   done() { for (let i = this.used; i < this.sticks.length; i++) this.sticks[i].visible = false; }
 }
