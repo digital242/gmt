@@ -13,9 +13,10 @@ import { Companion } from './player/companion.js';
 import { Controller } from './player/controller.js';
 import { load, person } from './player/people.js';
 import { Trail } from './player/trail.js';
+import { Admirers } from './story/admirers.js';
 import { Debt } from './story/debt.js';
 import { Descent } from './story/descent.js';
-import { REPS, Training } from './story/gym.js';
+import { REPS, SHAPES, Training } from './story/gym.js';
 import { CollisionWorld } from './world/collision.js';
 import { SPIRAL } from './world/below-plan.js';
 import { GymView } from './world/gym-view.js';
@@ -43,7 +44,7 @@ const QUALITY = { high: { px: 1.75, shadow: 2048, reach: 1, folk: 12 }, medium: 
 
 const scene = new THREE.Scene(), col = new CollisionWorld(), sky = new Sky(scene, renderer), materials = makeMaterials(), city = new Streamer(scene, col, materials);
 const hero = new Controller(col), cam = new FollowCamera(col), ui = new UI(), input = new Input(canvas), audio = new Audio();
-const arena = new Arena(col), veer = new Fighter(hero, { side: 'us', name: 'Veer', heal: 10 }), crew = new Crew(col, arena), mate = new Companion(col, arena), trail = new Trail(), story = new Debt(crew, mate, arena), gang = new Gang(scene, crew, col), puffs = new Puffs(scene), training = new Training(), gym = new GymView(scene);
+const arena = new Arena(col), veer = new Fighter(hero, { side: 'us', name: 'Veer', heal: 10 }), crew = new Crew(col, arena), mate = new Companion(col, arena), trail = new Trail(), story = new Debt(crew, mate, arena), gang = new Gang(scene, crew, col), puffs = new Puffs(scene), training = new Training(), fans = new Admirers(col), gym = new GymView(scene);
 materials.lake.uniforms.air = sky.u.dark; const passage = new Passage(col), descent = new Descent(passage), doors = new PassageView(scene, materials, passage);
 const folk = new Townsfolk(scene, col, QUALITY[options.quality]?.folk ?? 9), cast = {};
 let who = 'baby', era = 0, paused = false, started = false, walking = false, debug = false, still = 0, change = null, pixel = 1, frame = 16, near = null, sunk = false, wet = 0, stroke = 0, found = false, act = null, fight = 0, lock = null, aim = null, freeze = 0, taught = false, hurt = 0, alone = 0, dead = 0, last = performance.now(), clock = 0;
@@ -86,7 +87,7 @@ function advanceYears(dt) {
   if (c.t >= 1) { sky.set(target % 2); sky.bakeReflections(); sky.dustU.amt.value = 1; change = null; }
 }
 /** Rane's men, Tara and every quarrel belong to the grown city. A baby meets none of it. */
-function grownUps(on) { veer.reset(); veer.hp = veer.max; veer.armed = 0; veer.weapon = null; veer.wind = 100; veer.spent = false; quit(); fight = 0; lock = null; act = null; trail.clear(); crew.era(on); if (on) arena.add(veer); else { arena.remove(veer); mate.leave(); ui.vitals(null); audio.heat = 0; audio.engine(null); crew.drops.length = 0; gang.begin(); gang.update(0, hero.pos); gang.done(); } if (on && story.hired) story.meet({ hero: veer, car: garage.list[0], trail }); arena.take(); }
+function grownUps(on) { veer.reset(); veer.hp = veer.max; veer.armed = 0; veer.weapon = null; veer.wind = 100; veer.spent = false; quit(); fight = 0; lock = null; act = null; trail.clear(); fans.clear(); crew.era(on); if (on) arena.add(veer); else { arena.remove(veer); mate.leave(); ui.vitals(null); audio.heat = 0; audio.engine(null); crew.drops.length = 0; gang.begin(); gang.update(0, hero.pos); gang.done(); } if (on && story.hired) story.meet({ hero: veer, car: garage.list[0], trail }); arena.take(); }
 function announce() {
   if (era) { ui.caption('Twenty-four years later'); if (descent.grown()) later = 5; ui.goal('Suryapur is open to you'); ui.hint([[['Shift'], 'Sprint'], [['Space'], 'Jump, climb'], [['C'], 'Crouch'], [['Esc'], 'Controls']]); }
   else { ui.goal('Follow the lullaby'); ui.hint([[['W', 'A', 'S', 'D'], 'Crawl'], [['Shift'], 'Toddle'], [['Space'], 'Over a kerb'], [['Esc'], 'Controls']]); }
@@ -117,7 +118,7 @@ function simulate(dt, inp) {
   const f = cam.dir, b = body(), hold = change && !change.swapped && change.to === 1, wish = hold ? { x: 0, z: 0 } : { x: f.fx * inp.y - f.fz * inp.x, z: f.fz * inp.y + f.fx * inp.x };
   const turnTo = (angle) => clamp(wrapAngle(angle - hero.yaw), -1, 1), look = turnTo(cam.yaw + Math.PI), P = inp.pressed, view = { x: cam.cam.position.x, z: cam.cam.position.z, ...f }, ride = garage?.ride;
   if (ride) { // at the wheel
-    const people = [...crew.men.filter((m) => !m.away), ...(mate.here && mate.mode !== 'ride' ? [mate] : [])], v = garage.drive(dt, inp, folk.limit(ride, people)); folk.push(v.pos, 0.6); Object.assign(hero.pos, v.pos); hero.vel.x = v.vel.x; hero.vel.y = 0; hero.vel.z = v.vel.z; hero.yaw = v.yaw; hero.grounded = true; hero.sprinting = false; P.delete('jump'); P.delete('duck');
+    const people = [...crew.men.filter((m) => !m.away), ...(mate.here && mate.mode !== 'ride' ? [mate] : []), ...fans.here], v = garage.drive(dt, inp, folk.limit(ride, people)); folk.push(v.pos, 0.6); Object.assign(hero.pos, v.pos); hero.vel.x = v.vel.x; hero.vel.y = 0; hero.vel.z = v.vel.z; hero.yaw = v.yaw; hero.grounded = true; hero.sprinting = false; P.delete('jump'); P.delete('duck');
     if (v.hit > 1.2) audio.scuff(clamp(v.hit / 9, 0.1, 1)); audio.engine(v.kind, garage.rev, v.gas, garage.slip); if (garage.leaving && Math.abs(v.v) < 1.4) alight();
   } else if (drill) sweat(dt, P); else if (era) quarrel(dt, wish, inp, P); else { hero.update(dt, wish, { sprint: inp.sprint, walk: walking, jump: inp.jump, jumpPressed: P.has('jump'), duck: inp.duck, duckPressed: P.has('duck') }); }
   if (!ride) { if (hero.mode === 'ground') folk.push(hero.pos, hero.body.radius); for (const n of ['jump', 'duck', 'light', 'heavy', 'lock']) P.delete(n); const ev = hero.event; if (ev?.type === 'splash') { audio.splash(ev.force); wet = 1; } else if (ev) audio.scuff(ev.type === 'grab' ? 0.35 : 0.15); }
@@ -150,10 +151,11 @@ function quarrel(dt, wish, inp, P) {
 }
 /** Everybody else who counts: Tara, Rane's men, what was said and what was hit. */
 function others(dt, view) {
-  const ride = garage?.ride ?? null; trail.record(hero, dt); if (mate.here) mate.update(dt, { hero: veer, trail, crew, riding: ride, cam: view }); crew.update(dt, { hero: veer, mate: mate.here && mate.mode !== 'ride' ? mate.f : null, riding: ride, trail, cam: view }); arena.spread(dt); if (!ride && hero.mode === 'ground' && veer.free) folk.push(hero.pos, 0.3, crew.men.filter((m) => !m.away && !m.f.down));
+  const ride = garage?.ride ?? null; trail.record(hero, dt); if (mate.here) mate.update(dt, { hero: veer, trail, crew, riding: ride, cam: view }); crew.update(dt, { hero: veer, mate: mate.here && mate.mode !== 'ride' ? mate.f : null, riding: ride, trail, cam: view }); arena.spread(dt); if (!ride && hero.mode === 'ground' && veer.free) folk.push(hero.pos, 0.3, [...crew.men.filter((m) => !m.away && !m.f.down), ...fans.here]);
+  const shape = who === 'veer' ? SHAPES.indexOf(training.shape) : 0; if (!change) fans.update(dt, (fans.now = { hero: veer, tara: mate.here && mate.mode !== 'ride' ? mate : null, shape, riding: ride, fighting: crew.fighting.length > 0 || fight > 0, busy: !!drill, cam: view }));
   const world = { hero: veer, car: garage.list[0], riding: ride, folk, trail, camera: view, still, high: hero.grounded && hero.pos.y - groundHeight(hero.pos.x, hero.pos.z, hero.pos.y) > 2.8 && !shaft(hero.pos), below: descent.stage === 'below', mate: mate.here ? mate : null, talker: folk.list.some((q) => q.root.visible && Math.hypot(q.pos.x - hero.pos.x, q.pos.z - hero.pos.z) < 4.5 && Math.abs(q.pos.y - hero.pos.y) < 1.5) }; if (started && !change) { story.update(dt, world); descent.update(dt, world); goalT -= dt; if (goalT <= 0) { goalT = 0.4; ui.goal(...(descent.goal(world) ?? story.goal(world))); } }
   if (story.stage === 'dash') audio.engine('car', 0.35 + Math.abs(world.car.v) * 0.05, 1, 0.1); story.now = world;
-  for (const c of [...story.cues.splice(0), ...descent.cues.splice(0)]) cue(c); for (const [t, s] of descent.lines.splice(0)) ui.caption(t, s); for (const [n, t] of descent.words.splice(0)) ui.say(n, t); if (story.page) { ui.caption(story.page, 6); story.page = null; } for (const [n, t] of story.words.splice(0)) ui.say(n, t); for (const t of mate.words.splice(0)) ui.say(mate.f.name, t); for (const t of crew.words.splice(0)) ui.say('Rane’s man', t, 2.6);
+  for (const c of [...story.cues.splice(0), ...descent.cues.splice(0)]) cue(c); for (const [t, s] of descent.lines.splice(0)) ui.caption(t, s); for (const [n, t] of descent.words.splice(0)) ui.say(n, t); if (story.page) { ui.caption(story.page, 6); story.page = null; } for (const [n, t] of story.words.splice(0)) ui.say(n, t); for (const [n, t] of fans.words.splice(0)) ui.say(n, t); for (const [t, s] of fans.lines.splice(0)) { ui.caption(t, s); audio.chime(); } for (const t of mate.words.splice(0)) ui.say(mate.f.name, t); for (const t of crew.words.splice(0)) ui.say('Rane’s man', t, 2.6);
   const ev = arena.take(); if (ev.length) { crew.react(ev); for (const e of ev) blow(e); } audio.heat = crew.fighting.length ? Math.min(1, 0.6 + crew.fighting.length * 0.12) : crew.men.some((m) => !m.out && m.alarm > 0.3) ? 0.22 : 0; hurt = veer.hp < veer.max - 1 || veer.wind < 99 || (mate.here && mate.f.hp < mate.f.max - 1) ? 2.5 : Math.max(0, hurt - dt);
 }
 let goalT = 0, later = 0, greeted = false; const shaft = (p) => isBelow(p.x, p.z, p.y) && p.y > -50 && Math.max(Math.abs(p.x), Math.abs(p.z + 44)) < 10;
@@ -172,19 +174,23 @@ function blow(e) {
 function company(dt) {
   if (story.stage === 'wait' || story.stage === 'dash' || story.stage === 'stall' || story.stage === 'mend') { const t = cast.tara; if (t) { t.root.visible = true; t.rig.update({ dt, look: 0.2, lean: 0, ...garage.seat(t.root, garage.list[0], null, 1) }); } }
   const q = friend(); if (q && mate.here) { const c = mate.ctrl, away = Math.hypot(cam.cam.position.x - c.pos.x, cam.cam.position.z - c.pos.z); q.root.visible = mate.mode === 'ride' || away > 0.62; if (mate.mode === 'ride' && garage.ride) { mate.rode += dt; q.view = undefined; q.rig.update({ dt, look: 0, lean: 0, ...garage.beside(q.root, garage.ride, mate.from, mate.rode) }); } else { const mode = animate(dt, q, c, mate.f, col, { ready: mate.mode === 'fight', look: mate.mode === 'follow' && c.speed < 0.3 && mate.d < 6 ? clamp(wrapAngle(mate.f.angle(veer) - c.yaw), -1, 1) * 0.7 : 0, onStep: (v) => { if (mate.d < 9) audio.step(v * 0.3, 'adult'); } }); if (mate.f.armed > 0) gang.arm(q, mode, mate.f.weapon ?? 'lathi'); } } else if (q) q.root.visible = false;
+  for (const o of fans.list) { const b = cast[o.model]; if (!b) { if (o.here || training.form > 20) call(o.model); continue; } if (o.fresh) { o.fresh = false; b.view = undefined; } b.root.visible = o.here && Math.hypot(cam.cam.position.x - o.pos.x, cam.cam.position.z - o.pos.z) > 0.6; if (o.here) animate(dt, b, o.ctrl, null, col, { look: o.look * 0.7 }); }
   gang.update(dt, hero.pos, cam.cam.position);
 }
+/** Fetch somebody the first time they are wanted. */
+const called = new Set(); function call(name) { if (called.has(name)) return; called.add(name); meet(name).catch((e) => console.error(`${name} could not be fetched.`, e)); }
 /** What E would do here. The nearest human business comes before the nearest machine. */
 function offer() {
   if (garage.ride) return hero.speed < 1.5 && garage.t > 1.5 ? { text: 'Get out', short: 'Get out', go: null } : null; if (!veer.free || hero.mode !== 'ground' || !hero.grounded) return null; const m = crew.unaware(veer); if (m) return { text: 'Take him down', short: 'Grab', go: () => { hero.crouching = false; veer.takedown(m.f); } };
   if (who === 'veer' && fight <= 0 && indoors(hero.pos)) { let best = null, d = 1; for (const s of STATIONS) { const q = Math.hypot(s.x - hero.pos.x, s.z - hero.pos.z) / s.near; if (q < d) { d = q; best = s; } } if (best) return { text: best.verb, short: 'Train', go: () => train(best) }; }
-  const t = story.now && (descent.offer(story.now) ?? story.offer(story.now)); if (t) return t; const i = crew.drops.findIndex((d) => d.kind !== (veer.armed && veer.weapon) && Math.hypot(d.x - hero.pos.x, d.z - hero.pos.z) < 1.4 && Math.abs(d.y - hero.pos.y) < 1); if (i >= 0) return { text: `${veer.armed ? 'Swap for' : 'Pick up'} the ${WEAPONS[crew.drops[i].kind].name.toLowerCase()}`, short: 'Take', go: () => { const d = crew.drops.splice(i, 1)[0]; if (veer.armed > 0) crew.drops.push({ kind: veer.weapon, x: hero.pos.x, y: hero.pos.y, z: hero.pos.z, yaw: hero.yaw + 1.2, uses: veer.armed }); veer.take(d.kind, d.uses); audio.scuff(0.3); } };
+  const t = story.now && (descent.offer(story.now) ?? story.offer(story.now)); if (t) return t; const o = fans.now && who === 'veer' && fans.offer(fans.now); if (o) return o; const i = crew.drops.findIndex((d) => d.kind !== (veer.armed && veer.weapon) && Math.hypot(d.x - hero.pos.x, d.z - hero.pos.z) < 1.4 && Math.abs(d.y - hero.pos.y) < 1); if (i >= 0) return { text: `${veer.armed ? 'Swap for' : 'Pick up'} the ${WEAPONS[crew.drops[i].kind].name.toLowerCase()}`, short: 'Take', go: () => { const d = crew.drops.splice(i, 1)[0]; if (veer.armed > 0) crew.drops.push({ kind: veer.weapon, x: hero.pos.x, y: hero.pos.y, z: hero.pos.z, yaw: hero.yaw + 1.2, uses: veer.armed }); veer.take(d.kind, d.uses); audio.scuff(0.3); } };
   return near ? { text: near.kind === 'car' ? 'Drive the Maharani' : near.kind === 'bike' ? 'Ride the Bijlee' : `Drive the ${near.spec.name.toLowerCase()}`, short: 'Get in', go: () => board(near) } : null;
 }
 /** Where things are on the screen, for the signs over people's heads. */
 const seen = new THREE.Vector3(); function heads() {
   const list = [], put = (f, up, more) => { seen.set(f.pos.x, f.pos.y + up, f.pos.z).project(cam.cam); if (seen.z < 1 && Math.abs(seen.x) < 1 && Math.abs(seen.y) < 1) list.push({ x: (seen.x * 0.5 + 0.5) * innerWidth, y: (0.5 - seen.y * 0.5) * innerHeight, ...more }); };
   for (const m of crew.men) { if (m.out || m.away || m.f.far(veer) > 32) continue; const f = m.f, wind = f.state === 'attack' && !f.landed && (f.target === veer || f.target === null), up = f.big ? 2.2 : 2.0, target = f === lock || f === aim; m.shown = m.mind === 'fight' ? (m.shown ?? 0) + 1 / 60 : 0; const kind = wind ? (f.move.crush ? 'dodge' : 'guard') : m.mind === 'notice' || m.mind === 'search' ? 'see' : m.mind === 'fight' && m.shown < 1.1 ? 'found' : ''; const busy = m.mind === 'fight', d = f.far(veer); if (kind || target || busy) put(f, up, { kind, ...((target || (busy && d < 14)) && { hp: f.hp / f.max, wind: f.wind / 100, spent: f.spent, gear: d < 9 || target ? f.gear?.name : '' }) }); }
+  for (const o of fans.here) if (o.heart > 0 || fans.with === o || (o.loves && o.d < 9)) put(o.ctrl, 1.95, { kind: 'heart', gear: o.name });
   return list;
 }
 
@@ -236,4 +242,4 @@ meet('baby').then(() => { if (who === 'baby') wear('baby'); garage = new Garage(
 renderer.setAnimationLoop(tick);
 
 /** For the tests and the curious. */
-window.__neeche = { passage, descent, turns: () => SPIRAL.filter((q) => q.kind === 'corner').map((q) => [(q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2]), scene, renderer, hero, cam, city, sky, folk, cast, col, options, ui, input, audio, grow, wear, load, simulate, pressed, board, alight, water, get garage() { return garage; }, arena, veer, crew, mate, trail, training, gym, train, reshape, worth, bodies, get drill() { return drill; }, story, gang, puffs, swap, get near() { return near; }, get act() { return act; }, get fight() { return fight; }, get lock() { return lock; }, get era() { return era; }, get who() { return who; }, get changing() { return !!change; }, get started() { return started; }, get clock() { return clock; }, setWho: wear, stop: () => renderer.setAnimationLoop(null), tick };
+window.__neeche = { passage, descent, turns: () => SPIRAL.filter((q) => q.kind === 'corner').map((q) => [(q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2]), scene, renderer, hero, cam, city, sky, folk, cast, col, options, ui, input, audio, grow, wear, load, simulate, pressed, board, alight, water, get garage() { return garage; }, arena, veer, crew, mate, trail, training, fans, gym, train, reshape, worth, bodies, get drill() { return drill; }, story, gang, puffs, swap, get near() { return near; }, get act() { return act; }, get fight() { return fight; }, get lock() { return lock; }, get era() { return era; }, get who() { return who; }, get changing() { return !!change; }, get started() { return started; }, get clock() { return clock; }, setWho: wear, stop: () => renderer.setAnimationLoop(null), tick };
