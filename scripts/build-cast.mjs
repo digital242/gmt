@@ -66,6 +66,15 @@ function normals(P, faces) {
   return N;
 }
 
+/** Deepen the grooves between muscles and raise their bellies. Returns -1 (groove) to 1 (crest) for every point. */
+function carve(P, k, H) {
+  const N = normals(P, groups.body), near = new Map(); for (const f of groups.body) f.forEach((i, q) => { for (const j of [f[(q + 1) % f.length], f[(q + f.length - 1) % f.length]]) { if (!near.has(i)) near.set(i, new Set()); near.get(i).add(j); } });
+  const blur = (V, get, mk, n) => { for (let r = 0; r < n; r++) { const W = new Map(); for (const [i, s] of near) W.set(i, mk([get(V, i), ...[...s].map((j) => get(V, j))])); V = W; } return V; }, mean3 = (l) => l.reduce((s, q) => add(s, q, 1 / l.length), [0, 0, 0]), mean = (l) => l.reduce((s, q) => s + q, 0) / l.length;
+  const soft = blur(P, (V, i) => (V instanceof Map ? V.get(i) : V[i]), mean3, 7); let D = new Map([...near.keys()].map((i) => { const q = sub(P[i], soft.get(i)), n = N.get(i); return [i, q[0] * n[0] + q[1] * n[1] + q[2] * n[2]]; }));
+  const wide = blur(D, (V, i) => V.get(i), mean, 5), out = []; for (const i of near.keys()) { const on = /head|neck|hand|finger|foot|toe|thumb/i.test(dominant[i]) ? 0 : 1, d = (D.get(i) - wide.get(i)) / H; out[i] = on * Math.max(-1, Math.min(1, d * 420)) * k; if (on) P[i] = add(P[i], N.get(i), Math.max(-0.0035, Math.min(0.0035, d * 1.3 * k)) * H); }
+  return out;
+}
+
 export function buildCharacter(name, c) {
   // ---------------------------------------------------------------- shape
   const P = base.map((v) => [...v]);
@@ -73,7 +82,7 @@ export function buildCharacter(name, c) {
   for (const [g, gw] of Object.entries(c.gender)) for (const [a, aw] of Object.entries(c.age)) {
     for (const [e, ew] of Object.entries(c.ethnic)) apply(`macrodetails/${e}-${g}-${a}`, gw * aw * ew);
     const [m, mw] = c.muscle ?? ['averagemuscle', 1], [w, ww] = c.weight ?? ['averageweight', 1];
-    for (const [mm, a1] of [[m, mw], ['averagemuscle', 1 - mw]]) for (const [wt, a2] of [[w, ww], ['averageweight', 1 - ww]]) apply(`macrodetails/universal-${g}-${a}-${mm}-${wt}`, gw * aw * a1 * a2);
+    for (const [mm, a1] of [[m, mw], ['averagemuscle', 1 - mw]]) for (const [wt, a2] of [[w, ww], ['averageweight', 1 - ww]]) { apply(`macrodetails/universal-${g}-${a}-${mm}-${wt}`, gw * aw * a1 * a2); if (c.ideal) apply(`macrodetails/proportions/${g}-${a}-${mm}-${wt}-idealproportions`, gw * aw * a1 * a2 * c.ideal); }
   }
   for (const [f, w] of Object.entries(c.detail ?? {})) apply(f, w);
   if (c.face) reshape(P, c.face.shape);
@@ -82,6 +91,7 @@ export function buildCharacter(name, c) {
   for (let i = 0; i < 13380; i++) { lo = Math.min(lo, P[i][1]); hi = Math.max(hi, P[i][1]); }
   const root = joint(skel.bones.root.head), k = c.height / (hi - lo), H = c.height;
   for (const v of P) { v[0] = (v[0] - root[0]) * k; v[1] = (v[1] - lo) * k; v[2] = (v[2] - root[2]) * k; }
+  const cut = c.defined ? carve(P, c.defined, H) : null; // trained muscle: how far each point stands out of, or lies under, the soft shape around it
   const J = Object.fromEntries(BONES.map(([n, , mh]) => [n, joint(skel.bones[mh].head)]));
   J.fingerTipL = joint(skel.bones['finger3-3.L'].tail); J.fingerTipR = joint(skel.bones['finger3-3.R'].tail);
   const eyeL = joint(skel.bones['eye.L'].head), eyeR = joint(skel.bones['eye.R'].head);
@@ -185,6 +195,7 @@ export function buildCharacter(name, c) {
       const p = P[i], n = BN.get(i), r = region(i);
       let col = skin.map((v) => v * (1 + 0.05 * wob(p[0] / U * 46, p[1] / U * 46, p[2] / U * 46)));
       if (/fingers|hand|foot/.test(r)) { if (n[1] < -0.25) col = mix(col, srgb(c.palm ?? 0xc99a78), 0.45); const nail = /fingers/.test(r) ? 0.12 : 0; col = mix(col, blush, nail); }
+      if (cut) { const d = cut[i]; col = d < 0 ? mix(col, cool.map((v, q) => v * [0.85, 0.62, 0.55][q]), clamp(-d) * 0.85) : col.map((v) => v * (1 + 0.22 * clamp(d))); }
       if (/foreArm|shin/.test(r)) { const j = J[r]; col = mix(col, cool, 0.18 * G(len(sub(p, j)), 0, 0.05 * U)); }
       if (r === 'head' || r === 'neck') {
         const u = Math.abs(p[0]) / ex, v = (p[1] - eyeL[1]) / fh, fz = p[2] > headC[2] + 0.02 * U ? 1 : 0; // face units: eyes at (1,0), mouth at (0,-1)
