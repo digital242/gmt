@@ -41,6 +41,20 @@ export function makeMaterials() {
       float k = smoothstep(0.42, 0.8, vPave * 0.72 + (1.0 - texture2D(map, vMapUv * 0.23).r) * 0.75 + (flagC.r - 0.5) * 0.45);
       diffuseColor.rgb *= mix(dustC * vec3(1.0, 0.86, 0.66), flagC * vec3(1.12, 0.82, 0.56), k);`);
   };
+  // Still water: two drifting sets of small waves, rings around whoever is in it, and the floor showing through when you look down.
+  M.water = new THREE.MeshStandardMaterial({ color: 0x2c5a52, roughness: 0.07, metalness: 0.1, transparent: true, opacity: 0.9, side: THREE.DoubleSide, envMapIntensity: 0.75, depthWrite: false });
+  const u = (M.water.userData.u = { time: { value: 0 }, who: { value: new THREE.Vector4(0, 0, 0, 0) } });
+  M.water.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { wTime: u.time, wWho: u.who });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform float wTime; uniform vec4 wWho;').replace('#include <normal_fragment_maps>', `
+      vec2 q = vW.xz; float t = wTime; vec2 g = vec2(0.0);
+      g += vec2(0.8, 0.6) * cos(dot(q, vec2(0.8, 0.6)) * 3.1 + t * 1.1) * 0.022; g += vec2(-0.5, 0.86) * cos(dot(q, vec2(-0.5, 0.86)) * 4.7 - t * 1.5) * 0.017;
+      g += vec2(0.2, -0.98) * cos(dot(q, vec2(0.2, -0.98)) * 9.3 + t * 2.3 + sin(q.x * 1.7)) * 0.012; g += vec2(0.97, -0.24) * cos(dot(q, vec2(0.97, -0.24)) * 13.0 - t * 2.9 + sin(q.y * 2.1)) * 0.009;
+      vec2 d = q - wWho.xy; float r = length(d) + 1e-3; g += d / r * cos(r * 9.0 - t * 7.0) * exp(-r * 0.75) * 0.2 * wWho.z;
+      vec3 wn = normalize(vec3(-g.x, 1.0, -g.y)); if (cameraPosition.y < vW.y) wn = -wn; normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);`)
+      .replace('#include <opaque_fragment>', `float look = abs(dot(normalize(vViewPosition), normal)); diffuseColor.a = cameraPosition.y < vW.y ? 0.55 : mix(0.97, 0.62, pow(look, 1.4)); #include <opaque_fragment>`.replace('; #include', ';\n#include'));
+  };
   for (const [k, m] of Object.entries(M)) m.name = k;
   return M;
 }

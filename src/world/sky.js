@@ -18,7 +18,7 @@ const A = new THREE.Color(), B = new THREE.Color();
 
 export class Sky {
   constructor(scene, renderer) {
-    this.scene = scene; this.renderer = renderer; this.t = TIME.baby;
+    this.scene = scene; this.renderer = renderer; this.t = TIME.baby; this.mirrors = [];
     this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.035; scene.add(this.sun, this.sun.target); this.setShadowSpan(34);
     this.hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1); scene.add(this.hemi);
     scene.fog = new THREE.FogExp2(0xffffff, 0.0072);
@@ -62,7 +62,9 @@ export class Sky {
     mix(this.u.top.value, 'top'); mix(this.u.hor.value, 'hor'); mix(this.u.sunC.value, 'sun'); mix(this.u.land.value, 'gnd'); this.scene.fog.color.copy(this.u.hor.value); mix(this.dustU.col.value, 'sun');
   }
   /** Soft reflections for brass, eyes and glass, taken from the sky itself. */
-  bakeReflections() { const s = new THREE.Scene(), d = this.dome.clone(); s.add(d); const old = this.scene.environment; this.scene.environment = this.pmrem.fromScene(s, 0.02, 0.1, 2000).texture; this.scene.environmentIntensity = 0.32; old?.dispose(); }
+  bakeReflections() { const s = new THREE.Scene(), d = this.dome.clone(); s.add(d); const old = this.scene.environment; this.scene.environment = this.pmrem.fromScene(s, 0.02, 0.1, 2000).texture; this.scene.environmentIntensity = 0.32; for (const m of this.mirrors) { m.envMap = this.scene.environment; m.needsUpdate = true; } old?.dispose(); }
+  /** Paint, chrome and water reflect more of the sky than plaster does. */
+  reflect(...m) { this.mirrors.push(...m); for (const q of m) q.envMap = this.scene.environment; }
 
   update(dt, focus, camera) {
     // The shadow frame moves in whole texels so edges never shimmer.

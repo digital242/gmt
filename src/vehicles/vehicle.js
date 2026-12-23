@@ -1,0 +1,70 @@
+// One car and one motorbike. Forgiving arcade handling on the real collision world. Pure logic: no rendering, no DOM.
+import { clamp, damp, wrapAngle } from '../core/math.js';
+
+export const SPEC = {
+  // discs: [distance ahead of the middle, radius] of the circles that stand in for the body.
+  car: { name: 'Maharani', wheels: 4, discs: [[1.62, 0.93], [0.55, 0.95], [-0.55, 0.95], [-1.6, 0.93]], low: 0.3, high: 1.4, base: 2.96, track: 1.5, accel: 7.2, brake: 15, top: 19, reverse: 6, steer: 0.74, grip: 7.5, slide: 1.7, exit: [1.45, 3.0], reach: [3.1, 2.4], boxes: [[1.9, 0.8, 0.96], [0.95, 0.85, 0.96], [0.1, 0.85, 1.46], [-0.75, 0.85, 1.46], [-1.75, 0.85, 0.98]] },
+  bike: { name: 'Bijlee', wheels: 2, discs: [[0.72, 0.36], [0, 0.38], [-0.7, 0.36]], low: 0.3, climb: 0.66, high: 1.2, base: 1.42, track: 0.1, accel: 8.6, brake: 14, top: 22, reverse: 2.2, steer: 0.6, grip: 10, slide: 3, exit: [0.75, 1.5], reach: [1.9, 1.7], boxes: [[0.7, 0.33, 0.78], [0.05, 0.36, 0.9], [-0.65, 0.33, 0.8]] },
+};
+export const CENTRE = 9.8;
+
+export class Vehicle {
+  constructor(kind, col, x, z, yaw) {
+    this.kind = kind; this.spec = SPEC[kind]; this.col = col; this.pos = { x, y: 0, z }; this.vel = { x: 0, z: 0 }; this.yaw = yaw; this.vy = 0; this.steer = 0; this.lean = 0; this.pitch = 0; this.roll = 0; this.dive = 0; this.spin = 0; this.v = 0; this.turn = 0; this.gas = 0; this.hit = 0; this.air = 0; this.driven = false;
+    this.settle();
+  }
+  get dir() { return { x: Math.sin(this.yaw), z: Math.cos(this.yaw) }; }
+  /** A point given as metres ahead and metres to the left of the middle. */
+  at(ahead, left = 0) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw); return { x: this.pos.x + s * ahead + c * left, z: this.pos.z + c * ahead - s * left }; }
+
+  #ground(max) { // height and tilt of the surface under the wheels
+    const { base, track } = this.spec, r = 0.08, f = [], h = base / 2, t = track / 2; for (const [a, l] of [[h, t], [h, -t], [-h, t], [-h, -t]]) { const q = this.at(a, l); f.push(this.col.floor(q.x, q.z, r, max + Math.abs(a) * (this.spec.climb ?? 0))); }
+    return { y: (f[0] + f[1] + f[2] + f[3]) / 4, pitch: Math.atan2((f[2] + f[3] - f[0] - f[1]) / 2, base), roll: track > 0.5 ? Math.atan2((f[0] + f[2] - f[1] - f[3]) / 2, track) : 0 };
+  }
+  settle() { const g = this.#ground(this.pos.y + 1); this.pos.y = g.y; this.pitch = g.pitch; this.roll = g.roll; this.vy = 0; this.block(true); }
+  /** A parked vehicle is as solid as a wall. The one being driven is not in its own way. */
+  block(on) { if (!on) return this.col.remove(this.kind); this.col.add(this.kind, this.spec.boxes.map(([a, r, h]) => { const q = this.at(a); return { x0: q.x - r, x1: q.x + r, z0: q.z - r, z1: q.z + r, y0: this.pos.y - 0.5, y1: this.pos.y + h, soft: true, sheer: true }; })); }
+
+  /** How far a person is from the body, for the "get in" prompt. */
+  near(p) { const dx = p.x - this.pos.x, dz = p.z - this.pos.z, s = Math.sin(this.yaw), c = Math.cos(this.yaw), a = Math.abs(dx * s + dz * c), l = Math.abs(dx * c - dz * s), [ra, rl] = this.spec.reach; return a < ra && l < rl && Math.abs(p.y - this.pos.y) < 1.2 ? Math.max(a / ra, l / rl) : Infinity; }
+  /** A clear place to stand beside it: driver's side first, then the other side, the back and the front. */
+  exit() {
+    const [side, end] = this.spec.exit; for (const [a, l] of [[0.1, -side], [0.1, side], [-0.9, -side], [-0.9, side], [1.2, -side], [1.2, side], [-end, 0], [end, 0]]) for (const k of [1, 1.25]) {
+      const q = this.at(a * (l ? 1 : k), l * k), m = this.at(a * (l ? 1 : 0.86), l * 0.72), y = this.col.floor(q.x, q.z, 0.2, this.pos.y + 0.5); if (Math.abs(y - this.pos.y) < 0.6 && !this.col.blocked(q.x, q.z, 0.32, y + 0.43, y + 1.76) && !this.col.blocked(m.x, m.z, 0.15, y + 0.5, y + 1.5)) return { ...q, y }; }
+    return null;
+  }
+
+  /** drive: {gas -1..1 (negative brakes, then reverses), steer -1..1 (positive is right), hand, limit (top speed allowed right now)} */
+  update(dt, drive) {
+    const S = this.spec, f = this.dir, l = { x: f.z, z: -f.x }; let v = this.vel.x * f.x + this.vel.z * f.z, side = this.vel.x * l.x + this.vel.z * l.z; const v0 = v, g = drive.hand && this.air <= 0 ? Math.min(drive.gas, 0.35) : drive.gas; this.gas = Math.max(0, g); this.hit = 0;
+    if (this.air <= 0) {
+      if (g > 0.02) v = v < -0.3 ? Math.min(0, v + S.brake * dt) : v + S.accel * g * Math.max(0, 1 - (v / S.top) ** 2) * dt;
+      else if (g < -0.02) v = v > 0.4 ? Math.max(0, v + S.brake * g * dt) : Math.max(-S.reverse, v + S.accel * 0.6 * g * dt);
+      else v -= Math.sign(v) * Math.min(Math.abs(v), (1.3 + Math.abs(v) * 0.16) * dt);
+      if (drive.hand) v -= Math.sign(v) * Math.min(Math.abs(v), 8 * dt); if (Math.abs(g) > 0.02 || Math.abs(v) > 0.6) v += Math.sin(this.pitch) * 7 * dt;
+      if (drive.limit !== undefined && v > drive.limit) v = Math.max(drive.limit, v - S.brake * 1.5 * dt);                        // the driver brakes for people without being asked
+      side *= 1 - damp(drive.hand && Math.abs(v) > 4 ? S.slide : S.grip, dt);
+    }
+    const want = drive.steer * S.steer / (1 + (Math.abs(v) / 10) ** 1.4); this.steer += (want - this.steer) * damp(Math.abs(want) < Math.abs(this.steer) ? 9 : 5.5, dt);
+    this.turn = this.air > 0 ? this.turn : clamp((-v * Math.tan(this.steer)) / S.base * (drive.hand && Math.abs(v) > 4 ? 1.5 : 1), -2.4, 2.4);
+    this.vel.x = f.x * v + l.x * side; this.vel.z = f.z * v + l.z * side; this.yaw = wrapAngle(this.yaw + this.turn * dt);
+
+    // Slices short enough that nothing can be passed through.
+    const n = Math.max(1, Math.ceil((Math.hypot(this.vel.x, this.vel.z) * dt) / 0.16)); for (let i = 0; i < n; i++) { this.pos.x += (this.vel.x * dt) / n; this.pos.z += (this.vel.z * dt) / n; this.#push(); }
+
+    const e = this.#ground(this.pos.y + S.low + 0.03); if (this.pos.y > e.y + 0.06 + Math.abs(v) * 0.012) { this.air += dt; this.vy -= 17 * dt; this.pos.y = Math.max(e.y, this.pos.y + this.vy * dt); if (this.pos.y === e.y) { this.hit = Math.max(this.hit, -this.vy * 0.4); this.dive -= this.vy * 0.012; this.air = this.vy = 0; } }
+    else { this.air = this.vy = 0; this.pos.y += (e.y - this.pos.y) * damp(e.y > this.pos.y ? 26 : 20, dt); }
+    const t = damp(this.air > 0 ? 1.5 : 13, dt); this.pitch += (e.pitch - this.pitch) * t; this.roll += (e.roll - this.roll) * t;
+    this.v = this.vel.x * Math.sin(this.yaw) + this.vel.z * Math.cos(this.yaw); this.spin += (this.v * dt) / 0.35; const a = clamp((this.v - v0) / dt, -14, 10);
+    this.dive += (-a * 0.0036 - this.dive) * damp(7, dt); const tip = clamp(Math.atan((this.v * this.turn) / CENTRE), -0.78, 0.78); this.lean += ((S.wheels === 2 ? tip : -tip * 0.09) - this.lean) * damp(S.wheels === 2 ? 7 : 6, dt);
+  }
+
+  #push() {
+    const S = this.spec, hi = this.pos.y + S.high;
+    for (const [a, r] of S.discs) { // two wheels can take a flight of steps
+      const c = this.at(a), q = { ...c }, lo = (S.climb ? Math.max(this.pos.y, this.col.floor(c.x, c.z, 0.2, this.pos.y + S.low + Math.abs(a) * S.climb)) : this.pos.y) + S.low; if (!this.col.resolve(q, r, lo, hi)) continue; const dx = q.x - c.x, dz = q.z - c.z, d = Math.hypot(dx, dz); if (d < 1e-5) continue;
+      const s = Math.sin(this.yaw), k = Math.cos(this.yaw); this.pos.x += dx; this.pos.z += dz; this.yaw = wrapAngle(this.yaw + clamp(((dx * k - dz * s) * a) / (a * a + 1.4), -0.06, 0.06)); // a glancing blow turns you along the wall
+      const nx = dx / d, nz = dz / d, into = this.vel.x * nx + this.vel.z * nz; if (into < 0) { this.vel.x -= nx * into * 1.12; this.vel.z -= nz * into * 1.12; this.hit = Math.max(this.hit, -into); }
+    }
+  }
+}

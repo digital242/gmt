@@ -2,17 +2,18 @@
 import * as THREE from 'three';
 import { clamp, damp, wrapAngle } from '../core/math.js';
 
-const VIEW = { baby: { dist: 1.75, min: 1.0, max: 3.2, head: 0.42, side: 0, fov: 58, near: 0.05 }, adult: { dist: 3.7, min: 1.8, max: 7, head: 1.5, side: 0.38, fov: 60, near: 0.08 } };
+const VIEW = { baby: { dist: 1.75, min: 1.0, max: 3.2, head: 0.42, side: 0, fov: 58, near: 0.05 }, adult: { dist: 3.7, min: 1.8, max: 7, head: 1.5, side: 0.38, fov: 60, near: 0.08 },
+  crouch: { dist: 3.1, min: 1.6, max: 7, head: 0.98, side: 0.34, fov: 58, near: 0.06 }, swim: { dist: 4.2, min: 2, max: 7, head: 1.42, side: 0, fov: 60, near: 0.06 }, car: { dist: 6.4, min: 4.4, max: 11, head: 1.5, side: 0, fov: 60, near: 0.1, chase: 2.6, low: 0.13 }, bike: { dist: 4.6, min: 3, max: 9, head: 1.42, side: 0, fov: 62, near: 0.08, chase: 2.8, low: 0.12 } };
 export class FollowCamera {
   constructor(collision) { this.cam = new THREE.PerspectiveCamera(58, 1, 0.05, 1200); this.col = collision; this.yaw = 0; this.pitch = 0.12; this.v = { ...VIEW.baby }; this.want = VIEW.baby; this.zoom = 1; this.clear = 1.75; this.y = 0; this.idle = 0; this.focus = new THREE.Vector3(); this.shot = 0; this.sens = 1; this.invert = false; }
-  stage(s) { this.want = VIEW[s]; this.zoom = 1; }
+  stage(s) { if (this.want === VIEW[s]) return; this.want = VIEW[s]; this.zoom = 1; }
   snap(p, yaw) { this.y = p.y; this.yaw = yaw; this.clear = this.want.dist; }
   get dir() { return { fx: -Math.sin(this.yaw), fz: -Math.cos(this.yaw) }; }
 
   update(dt, p, input, speed, sprint, facing) {
     const L = input.look, k = 0.0023 * this.sens; this.yaw = wrapAngle(this.yaw - L.x * k); this.pitch = clamp(this.pitch + L.y * k * (this.invert ? -1 : 1), -0.75, 1.25);
     this.idle = L.x || L.y ? 0 : this.idle + dt;
-    if (this.idle > 1.6 && speed > 0.4) { const back = wrapAngle(facing + Math.PI - this.yaw); if (Math.abs(back) < 2.3) this.yaw = wrapAngle(this.yaw + back * damp(0.9, dt)); this.pitch += (0.16 - this.pitch) * damp(0.5, dt); } // drift behind when left alone
+    const chase = this.want.chase; if (chase ? this.idle > 0.7 && speed > 1 : this.idle > 1.6 && speed > 0.4) { const back = wrapAngle(facing + Math.PI - this.yaw); if (chase || Math.abs(back) < 2.3) this.yaw = wrapAngle(this.yaw + back * damp(chase ?? 0.9, dt)); this.pitch += ((this.want.low ?? 0.16) - this.pitch) * damp(chase ? 1.6 : 0.5, dt); } // drift behind when left alone
     for (const n of ['dist', 'head', 'side', 'fov', 'near']) this.v[n] += (this.want[n] - this.v[n]) * damp(2.6, dt);
     this.zoom = clamp(this.zoom * Math.pow(1.12, input.zoom), this.want.min / this.want.dist, this.want.max / this.want.dist);
     this.y += (p.y - this.y) * damp(Math.abs(p.y - this.y) > 1.5 ? 24 : 11, dt);

@@ -45,8 +45,8 @@ export class Rig {
     const k = this.k, v = c.speed / Math.sqrt(k), run = smooth(2.0, 3.6, v), fast = smooth(3.9, 6.6, v), tod = c.toddle ? 1 : 0, s0 = tod ? 0.56 : lerp(0.62, 0.36, run) - fast * 0.07, T = tod ? 0.31 : lerp(lerp(1.35, 0.98, smooth(0.5, 1.7, v)), 0.66, run) * Math.sqrt(k) - fast * 0.08;
     this.phase += c.dt / T; const A = Math.min(c.speed * s0 * T * 0.5, (this.L1 + this.L2) * 0.62), f = this.phase, sw = Math.sin(f * TAU), amp = smooth(0, 1.4, v), lift = (lerp(0.07, 0.2, run) + fast * 0.12) * k * amp;
     const bob = Math.cos(f * 2 * TAU + (run > 0.5 ? 1.2 : 0.4)); this.hip.copy(this.rest.hips); this.hip.y += (-lerp(0.028, 0.06, run) + bob * lerp(0.014, 0.034, run)) * k * amp - 0.01 * k + Math.min(0, this.footY.L, this.footY.R); this.hip.x += sw * -0.018 * k * (1 + tod);
-    const lean = 0.03 + run * 0.13 + fast * 0.13; this.set('hips', lean * 0.55, sw * 0.1 * amp, sw * (0.035 + tod * 0.09) + this.lean * 0.5);
-    this.set('spine', lean * 0.5, -sw * 0.08 * amp, -sw * 0.025 + this.lean * 0.25); this.set('chest', lean * 0.2, -sw * 0.13 * amp, 0); this.set('neck', -lean * 0.4, sw * 0.05, 0); this.set('head', -lean * 0.5, sw * 0.05 + this.look * 0.5, -sw * tod * 0.06);
+    const lean = 0.03 + run * 0.13 + fast * 0.13; const low = c.low ?? 0; this.hip.y -= low * 0.34 * k; this.hip.z -= low * 0.1 * k; this.set('hips', lean * 0.55 + low * 0.5, sw * 0.1 * amp, sw * (0.035 + tod * 0.09) + this.lean * 0.5);
+    this.set('spine', lean * 0.5 + low * 0.32, -sw * 0.08 * amp, -sw * 0.025 + this.lean * 0.25); this.set('chest', lean * 0.2, -sw * 0.13 * amp, 0); this.set('neck', -lean * 0.4 - low * 0.3, sw * 0.05, 0); this.set('head', -lean * 0.5 - low * 0.42, sw * 0.05 + this.look * 0.5, -sw * tod * 0.06);
     for (const s of ['L', 'R']) {
       const S = s === 'L' ? 1 : -1, p = frac(f + (S > 0 ? 0 : 0.5)), x = this.rest['thigh' + s].x * lerp(0.8, 0.45, run) + S * tod * 0.03; let z, y = 0, pitch;
       if (p < s0) { const u = p / s0; z = lerp(A, -A, u); pitch = u < 0.2 ? lerp(-0.28, 0, u / 0.2) * (1 - run) : smooth(0.6, 1, u) * lerp(0.55, 0.75, run); }
@@ -60,6 +60,36 @@ export class Rig {
     const k = this.k, up = clamp(c.vy / 5, -1, 1), g = smooth(0.4, -0.8, up); this.hip.copy(this.rest.hips); this.set('hips', 0.12 + (1 - g) * 0.1, 0, 0); this.set('spine', 0.12, 0, 0); this.set('chest', 0.05, 0, 0); this.set('neck', 0, 0, 0); this.set('head', g * 0.22 - 0.1, 0, 0);
     const R = this.L1 + this.L2, top = this.hip.y + this.rest.thighL.y; this.leg('L', new V(0.09 * k, top - R * lerp(0.66, 0.86, g), lerp(0.24, 0.16, g) * k), 0.45, 0.08); this.leg('R', new V(-0.09 * k, top - R * lerp(0.88, 0.8, g), lerp(-0.26, -0.12, g) * k), 0.7, 0.08);
     const flap = Math.sin(this.time * 11) * 0.07 * g; this.hang('L', lerp(-0.9, -0.3, g), lerp(0.35, 1.05, g) + flap, 0.7); this.hang('R', lerp(0.5, -0.2, g), lerp(0.35, 1.05, g) - flap, 0.75);
+  }
+  // Hands on an edge. c.hold: { y, z } of the edge from the feet; c.shimmy -1..1 while shuffling sideways.
+  #palm(s, yaw = 1.35, curl = 0.7) { const S = s === 'L' ? 1 : -1; this.q['hand' + s].setFromEuler(e.set(0, -S * yaw, 0)).premultiply(this.modelQ('foreArm' + s).invert()); this.set('fingers' + s, 0, 0, -S * curl); }
+  cling(c) {
+    const k = this.k, sh = c.shimmy ?? 0; this.phase += Math.abs(sh) * c.dt * 1.7; const w = Math.sin(this.phase * TAU) * Math.abs(sh), br = Math.sin(this.time * 1.6) * 0.01; this.hip.copy(this.rest.hips); this.hip.y += br - 0.02; this.hip.z = c.hold.z - 0.3; this.hip.x = w * 0.05;
+    this.set('hips', 0.04, 0, w * 0.08); this.set('spine', -0.04, 0, -w * 0.05); this.set('chest', -0.06, 0, 0); this.set('neck', -0.16, this.look * 0.2, 0); this.set('head', -0.28, this.look * 0.4, 0);
+    for (const s of ['L', 'R']) { const S = s === 'L' ? 1 : -1; this.leg(s, new V(S * 0.11 * k, this.ankle + (S > 0 ? 0.3 : 0.13) * k + S * w * 0.05, c.hold.z - 0.12), 0.35, 0.3); this.arm(s, new V(S * (0.21 + S * w * 0.05) * k, c.hold.y - 0.02, c.hold.z - 0.05), new V(S * 0.7, -0.5, -0.5)); this.#palm(s); }
+  }
+  haul(c) { // c.t 0..1
+    const k = this.k, t = c.t, up = smooth(0, 0.6, t), knee = Math.sin(clamp((t - 0.25) / 0.75, 0, 1) * Math.PI), bend = Math.sin(clamp((t - 0.1) / 0.9, 0, 1) * Math.PI); this.hip.copy(this.rest.hips); this.hip.y -= bend * 0.24 * k; this.hip.z = -0.06 * bend; this.set('hips', bend * 0.62, 0, 0); this.set('spine', bend * 0.3, 0, 0); this.set('chest', 0.05, 0, 0); this.set('neck', -bend * 0.2, 0, 0); this.set('head', -0.2 * (1 - t) - bend * 0.25, 0, 0);
+    this.leg('L', new V(0.12 * k, this.ankle + knee * 0.42 * k, 0.1 + knee * 0.2), 0.2, 0.25); this.leg('R', new V(-0.11 * k, this.ankle + knee * 0.08 * k, 0.08 - knee * 0.22), 0.3 + knee * 0.5, 0.15);
+    for (const s of ['L', 'R']) { const S = s === 'L' ? 1 : -1; if (t < 0.8) { this.arm(s, new V(S * (0.21 + up * 0.08) * k, Math.max(c.hold.y, 0.12) - 0.01, clamp(c.hold.z, 0.05, 0.6)), new V(S * 0.8, 0.1 + up * 0.5, -0.7)); this.#palm(s, 1.35, 0.3); } else this.hang(s, -0.25, 0.3, 0.6); }
+  }
+  swim(c) { // the root is at the feet of an upright swimmer whose shoulders are at the surface; speed lays the body flat
+    const k = this.k, m = smooth(0.2, 1.1, c.speed), p = lerp(0.14, 1.36, m) + clamp(-(c.vy ?? 0) * 0.22, -0.35, 0.4) * m, u = frac((this.phase += c.dt * lerp(0.62, 0.78 + c.speed * 0.09, m))), roll = Math.sin(u * TAU) * 0.05; this.hip.set(0, lerp(0.86, 1.22, m) * k + Math.sin(u * TAU) * 0.025, lerp(0, -0.34, m) * k);
+    this.set('hips', p, 0, roll); this.set('spine', -0.04, 0, 0); this.set('chest', -0.08 * m, 0, 0); this.set('neck', -0.42 * m, this.look * 0.2, 0); this.set('head', -0.62 * m - 0.05, this.look * 0.4, 0);
+    const back = new V(0, -Math.cos(p), -Math.sin(p)), front = new V(0, -Math.sin(p), Math.cos(p)), dir = (a, S, out) => back.clone().multiplyScalar(Math.cos(a)).addScaledVector(front, Math.sin(a)).addScaledVector(new V(S, 0, 0), out).normalize();
+    for (const s of ['L', 'R']) { const S = s === 'L' ? 1 : -1, kick = Math.sin(this.phase * TAU * lerp(1.4, 2.6, m) + (S > 0 ? 0 : Math.PI)), a = lerp(0.5, 0.2, m) + kick * lerp(0.3, 0.2, m), knee = lerp(1.0, 0.24, m) - kick * 0.2; this.aim('thigh' + s, dir(a, S, lerp(0.28, 0.06, m)), front, new V(0, -1, 0), new V(0, 0, 1)); this.aim('shin' + s, dir(a - knee, S, 0.04), front, new V(0, -1, 0), new V(0, 0, 1)); this.set('foot' + s, 0.75, 0, 0);
+      const o = this.modelP('upperArm' + s), at = (x, y, z) => new V(o.x + S * x * k, o.y + y * k, o.z + z * k), far = at(-0.02, 0.02, 0.5), wide = at(0.44, -0.1, 0.1), chest = at(-0.02, -0.18, 0.2), q = u < 0.32 ? far : u < 0.64 ? far.lerp(wide, smooth(0.32, 0.64, u)) : u < 0.82 ? wide.lerp(chest, smooth(0.64, 0.82, u)) : chest.lerp(far, smooth(0.82, 1, u)), scull = at(0.36, -0.2 + Math.sin(this.time * 3.1) * 0.03, 0.2 + Math.sin(this.time * 3.1 + 1) * 0.12); this.arm(s, scull.lerp(q, m), new V(S * 0.7, 0.1, -0.6)); this.set('hand' + s, 0, 0, -S * 0.05); this.set('fingers' + s, 0, 0, -S * 0.12); }
+  }
+  /** Sitting in or on something. The root is the vehicle, so every number is in the vehicle's own space. */
+  #seated(c, pitch, bend) { const n = Math.sin(this.time * 1.4) * 0.008; this.hip.set(...c.seat.hip); this.set('hips', pitch, 0, 0); this.set('spine', bend + n, 0, this.lean * 0.4); this.set('chest', bend * 0.6, this.look * 0.2, this.lean * 0.3); this.set('neck', -pitch * 0.4 - bend * 0.5, this.look * 0.4, 0); this.set('head', -pitch * 0.5 - bend * 0.7, this.look * 0.5, -this.lean * 0.6); }
+  drive(c) {
+    const { hip, feet, helm, tilt } = c.seat, a = clamp(c.wheel ?? 0, -1.1, 1.1); this.#seated(c, -0.4, 0.13);
+    for (const s of ['L', 'R']) { const S = s === 'L' ? 1 : -1; this.reach('thigh' + s, 'shin' + s, new V(hip[0] + S * 0.11, feet[0] + this.ankle, feet[1] + (S < 0 ? (c.gas ?? 0) * 0.03 : 0)), new V(S * 0.25, 1, 0.1), this.L1, this.L2, new V(0, -1, 0), new V(0, 0, 1)); this.q['foot' + s].setFromEuler(e.set(-0.45, S * 0.12, 0)).premultiply(this.modelQ('shin' + s).invert());
+      const g = (S > 0 ? 0.3 : Math.PI - 0.3) + a, y = Math.sin(g) * 0.18; this.arm(s, new V(helm[0] + Math.cos(g) * 0.185, helm[1] + y * Math.cos(tilt) - 0.01, helm[2] + y * Math.sin(tilt) - 0.085), new V(S * 0.8, -0.8, -0.3)); this.#palm(s, 1.1, 1.15); }
+  }
+  ride(c) {
+    const { pegs } = c.seat, still = 1 - smooth(0.4, 1.6, Math.abs(c.speed)); this.#seated(c, 0.16 + (c.tuck ?? 0) * 0.2, 0.14);
+    for (const s of ['L', 'R']) { const S = s === 'L' ? 1 : -1, foot = S > 0 ? still : 0; this.reach('thigh' + s, 'shin' + s, new V(S * lerp(pegs[0], 0.36, foot), lerp(pegs[1] + this.ankle * 0.8, this.ankle + 0.03, foot), lerp(pegs[2] - 0.05, -0.1, foot)), new V(S * 0.55, 0.5, 1), this.L1, this.L2, new V(0, -1, 0), new V(0, 0, 1)); this.q['foot' + s].setFromEuler(e.set(0.1, S * 0.15, 0)).premultiply(this.modelQ('shin' + s).invert()); this.arm(s, c.grips[s], new V(S * 0.9, -0.5, -0.4)); this.#palm(s, 1.2, 1.2); }
   }
   crawl(c) {
     const T = 0.62 - Math.min(0.24, c.speed * 0.22), mv = smooth(0.02, 0.35, c.speed), H = this.size; this.phase += mv > 0.01 ? c.dt / T : 0; const f = this.phase, A = Math.min(c.speed * 0.6 * T * 0.5, H * 0.36), sw = Math.sin(f * TAU);
@@ -80,7 +110,7 @@ export class Rig {
   /** c: { dt, mode, speed, vy, crouch, toddle, lean, look, onStep, ground(x, z) -> height relative to the feet } */
   update(c) {
     this.time += c.dt; if (c.mode !== this.mode) { this.mode = c.mode; this.blend = this.started ? 0 : 1; this.started = true; for (const n of NAMES) this.from[n].copy(this.out[n]); this.fromHip.copy(this.outHip); }
-    this.blend = Math.min(1, this.blend + c.dt / (c.mode === 'air' ? 0.14 : 0.24)); this.lean += ((c.lean ?? 0) - this.lean) * damp(8, c.dt); this.look += ((c.look ?? 0) - this.look) * damp(4, c.dt);
+    this.blend = Math.min(1, this.blend + c.dt / ({ air: 0.14, cling: 0.12, haul: 0.1, swim: 0.35 }[c.mode] ?? 0.24)); this.lean += ((c.lean ?? 0) - this.lean) * damp(8, c.dt); this.look += ((c.look ?? 0) - this.look) * damp(4, c.dt);
     for (const s of ['L', 'R']) { const y = c.ground && (c.mode === 'stand' || c.mode === 'walk') ? clamp(c.ground(this.rest['thigh' + s].x, c.mode === 'stand' ? 0 : 0.02), -0.3, 0.3) : 0; this.footY[s] += (y - this.footY[s]) * damp(14, c.dt); }
     this[c.mode](c); const w = smooth(0, 1, this.blend);
     for (const n of NAMES) { this.out[n].copy(this.from[n]).slerp(this.q[n], w); this.bone[n].quaternion.copy(this.out[n]); } this.outHip.lerpVectors(this.fromHip, this.hip, w); this.bone.hips.position.copy(this.outHip);

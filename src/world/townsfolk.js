@@ -17,7 +17,12 @@ export class Townsfolk {
     }
     return false;
   }
-  update(dt, player, cam) {
+  /** The fastest a vehicle may go right now so that it can always stop short of anybody in front of it. */
+  limit(v) { let max = Infinity; const s = Math.sin(v.yaw), c = Math.cos(v.yaw), [end, r] = v.spec.discs[0]; for (const p of this.list) { const dx = p.pos.x - v.pos.x, dz = p.pos.z - v.pos.z, a = dx * s + dz * c, l = Math.abs(dx * c - dz * s); if (a > 0 && a < 40 && l < r + 0.55 && Math.abs(p.pos.y - v.pos.y) < 2) max = Math.min(max, Math.sqrt(Math.max(0, 2 * 11 * (a - end - r - 0.8)))); } return max; }
+  /** Step out of the way of whatever is being driven. */
+  #aside(p, v, dt) { const s = Math.sin(v.yaw), c = Math.cos(v.yaw), dx = p.pos.x - v.pos.x, dz = p.pos.z - v.pos.z, a = (dx * s + dz * c) * (v.v < 0 ? -1 : 1), l = dx * c - dz * s, r = v.spec.discs[0][1] + 0.85; if (a < -1 || a > 5 + Math.abs(v.v) * 1.5 || Math.abs(l) > r || Math.abs(v.v) < 0.4) { p.side = 0; return; } p.side ||= l < 0 ? -1 : 1; const k = 2.7 * dt * p.side; p.pos.x += c * k; p.pos.z -= s * k; const m = Math.abs(l); p.blocked = m < (p.was ?? 0) + 0.2 * dt ? (p.blocked ?? 0) + dt : 0; p.was = m; if (p.blocked > 0.5) { p.side = -p.side; p.blocked = 0; } }
+
+  update(dt, player, cam, traffic) {
     this.time += dt;
     for (const p of this.list) {
       const dx = player.x - p.pos.x, dz = player.z - p.pos.z, d = Math.hypot(dx, dz);
@@ -29,7 +34,7 @@ export class Townsfolk {
       const ahead = (dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)) / (d || 1); if (d < 1.5 && ahead > 0.3) want = 0;                 // never walk into the player
       for (const q of this.list) if (q !== p) { const qx = q.pos.x - p.pos.x, qz = q.pos.z - p.pos.z, qd = Math.hypot(qx, qz); if (qd < 0.8 && qd > 0.01) { p.pos.x -= (qx / qd) * dt * 0.6; p.pos.z -= (qz / qd) * dt * 0.6; } }
       p.speed += (want - p.speed) * damp(5, dt); const turn = wrapAngle(Math.atan2(ex, ez) + (p.dodge ?? 0) - p.yaw); if (want) p.yaw = wrapAngle(p.yaw + clamp(turn, -2.6 * dt, 2.6 * dt)); p.dodge = (p.dodge ?? 0) * (1 - dt * 0.7);
-      const ox = p.pos.x, oz = p.pos.z; p.pos.x += Math.sin(p.yaw) * p.speed * dt; p.pos.z += Math.cos(p.yaw) * p.speed * dt; this.col.resolve(p.pos, 0.34, p.pos.y + 0.45, p.pos.y + 1.6);
+      if (traffic) this.#aside(p, traffic, dt); const ox = p.pos.x, oz = p.pos.z; p.pos.x += Math.sin(p.yaw) * p.speed * dt; p.pos.z += Math.cos(p.yaw) * p.speed * dt; this.col.resolve(p.pos, 0.34, p.pos.y + 0.45, p.pos.y + 1.6);
       const moved = Math.hypot(p.pos.x - ox, p.pos.z - oz); if (want && moved < p.speed * dt * 0.5) { p.stuck += dt; if (!p.dodge || Math.abs(p.dodge) < 0.3) p.dodge = (p.lane > 0 ? -1 : 1) * 1.1; if (p.stuck > 2.5) { [p.from, p.to] = [p.to, p.from]; p.lane = -p.lane; p.stuck = 0; } } else p.stuck = Math.max(0, p.stuck - dt);
       p.pos.y += (this.col.floor(p.pos.x, p.pos.z, 0.2, p.pos.y + 0.45) - p.pos.y) * damp(16, dt);
       if (!p.root.visible) continue;

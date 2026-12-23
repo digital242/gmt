@@ -9,6 +9,9 @@ export const ERA = { BABY: 0, ADULT: 1 };
 
 /** The dry stepwell. Its rectangle sits on the terrain lattice so the ground can be cut open there. */
 export const WELL = { x0: -10, x1: 10, z0: -20, z1: 16, depth: 12, stairHalf: 4 };
+/** The rain-fed tank west of the stepwell: also cut on the lattice, with a kerb no baby can cross. */
+export const TANK = { x0: -26, x1: -14, z0: -22, z1: -2, depth: 3.4, level: -0.5, kerb: 0.36 };
+export const SHAFT = { x: -20, z: TANK.z0 + 0.6 };              // the drowned arch, opened in a later phase
 export const SPAWN = { x: 1.2, z: 58, yaw: Math.PI };       // facing north, towards the well
 export const GRILLE = { x: 0, z: WELL.z1 + 0.25 };              // the shut gate where the prologue ends
 export const WELL_DOOR = { x: 0, z: WELL.z0 + 1.2 };
@@ -36,9 +39,14 @@ const latticeH = (i, j) => {
 };
 export const inWell = (x, z) => x > WELL.x0 && x < WELL.x1 && z > WELL.z0 && z < WELL.z1;
 
+export const inTank = (x, z) => x > TANK.x0 && x < TANK.x1 && z > TANK.z0 && z < TANK.z1;
+export const inPit = (x, z) => inWell(x, z) || inTank(x, z);
+/** Surface of any water at this spot, or -Infinity where it is dry. */
+export const waterAt = (x, z) => (inTank(x, z) ? TANK.level : -Infinity);
+
 /** Height of the exact triangles that are drawn, so feet never float or sink. */
 export function groundHeight(x, z) {
-  if (inWell(x, z)) return -WELL.depth;
+  if (inWell(x, z)) return -WELL.depth; if (inTank(x, z)) return -TANK.depth;
   const gx = x / CELL, gz = z / CELL, i = Math.floor(gx), j = Math.floor(gz), u = gx - i, v = gz - j;
   const a = latticeH(i, j), b = latticeH(i + 1, j), c = latticeH(i, j + 1), d = latticeH(i + 1, j + 1);
   return u + v < 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
@@ -55,13 +63,15 @@ export function paving(x, z) {
 }
 
 // ---------------------------------------------------------------- lots
+/** Narrow lanes through the long blocks. A low gate stands half way along each one. */
+export const ALLEYS = [];
 function splitBlock(b, rng, out, depth = 0) {
   const w = b.x1 - b.x0, d = b.z1 - b.z0;
   // Long blocks get a narrow alley so there is always a way through on foot.
   if (depth < 2 && Math.max(w, d) > 46) {
     const alley = 2.8, t = rng.range(0.42, 0.58);
-    if (w > d) { const m = b.x0 + w * t; splitBlock({ ...b, x1: m - alley / 2 }, rng, out, depth + 1); splitBlock({ ...b, x0: m + alley / 2 }, rng, out, depth + 1); }
-    else { const m = b.z0 + d * t; splitBlock({ ...b, z1: m - alley / 2 }, rng, out, depth + 1); splitBlock({ ...b, z0: m + alley / 2 }, rng, out, depth + 1); }
+    if (w > d) { const m = b.x0 + w * t; ALLEYS.push({ x: m, z: (b.z0 + b.z1) / 2, half: alley / 2, axis: 'z' }); splitBlock({ ...b, x1: m - alley / 2 }, rng, out, depth + 1); splitBlock({ ...b, x0: m + alley / 2 }, rng, out, depth + 1); }
+    else { const m = b.z0 + d * t; ALLEYS.push({ x: (b.x0 + b.x1) / 2, z: m, half: alley / 2, axis: 'x' }); splitBlock({ ...b, z1: m - alley / 2 }, rng, out, depth + 1); splitBlock({ ...b, z0: m + alley / 2 }, rng, out, depth + 1); }
     return;
   }
   // Two rows of houses back to back, facing the longer pair of streets.
@@ -147,7 +157,7 @@ export function propsIn(ci, cj, era) {
   // The chowk.
   for (const [x, z, t, yaw] of [
     [-22, 26, 'tree', 0], [23, 24, 'tree', 0], [-23, -26, 'tree', 0], [22, -25, 'tree', 0],
-    [-14, 24, 'stall', 0], [-15.5, 4, 'stall', Math.PI / 2], [15.5, -8, 'stall', -Math.PI / 2], [16, 10, 'sacks', 1], [-15, -14, 'sacks', 2],
+    [-14, 24, 'stall', 0], [-15.5, 4, 'stall', Math.PI / 2], [15.5, -8, 'stall', -Math.PI / 2], [16, 10, 'sacks', 1], [-27.6, -25, 'sacks', 2],
     [9, 27, 'charpai', 0.3], [-9, 30, era ? 'rickshaw' : 'cart', 1.57], [26, 6, 'charpai', 1.5], [-27, 4, 'pots', 0], [13, 19, 'pots', 0],
     [-13, 19, 'pots', 1], [7.5, 20.5, 'pots', 2],
   ]) add(t, x, z, yaw, Math.round(x * 13 + z));
