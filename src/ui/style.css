@@ -8,7 +8,7 @@ html, body { height: 100%; overflow: hidden; background: #d9b68a; color: var(--s
 #title { position: absolute; left: clamp(20px, 6vw, 96px); bottom: clamp(72px, 14vh, 150px); transition: opacity 1.4s, transform 1.4s; }
 #title h1 { font-size: clamp(44px, 12.2vw, 160px); line-height: .92; letter-spacing: -.045em; }
 #title p { font-size: clamp(19px, 2.6vw, 34px); margin-top: .5em; letter-spacing: -.015em; }
-#title small { display: block; font-size: 16px; margin-top: 2.2em; color: var(--gold); }
+#title small { display: block; font-size: 16px; margin-top: 2.2em; color: #ffd98a; text-shadow: 0 1px 2px rgb(28 18 16 / .95), 0 0 8px rgb(28 18 16 / .8), 0 0 20px rgb(28 18 16 / .6); }
 #title.gone { opacity: 0; transform: translateY(10px); }
 #words { position: absolute; left: 50%; bottom: 13%; translate: -50% 0; width: min(720px, max(56vw, 100vw - 420px)); display: grid; gap: 10px; justify-items: center; }
 #say { max-width: 34em; text-align: center; font-size: clamp(17px, 1.8vw, 22px); line-height: 1.35; opacity: 0; transition: opacity .25s; text-wrap: balance; } #say b { color: var(--gold); margin-right: .35em; }

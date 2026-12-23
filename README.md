@@ -2,7 +2,7 @@
 
 A third-person, story-driven open world, built in phases on one persistent city. The city under the city is called Neeche.
 
-**This is phase 4.**
+**This is phase 5.**
 
 | Phase | What it added |
 | --- | --- |
@@ -10,10 +10,11 @@ A third-person, story-driven open world, built in phases on one persistent city.
 | 2 | Climbing, crouching, swimming, the Maharani car and the Bijlee motorbike |
 | 3 | Fighting, Rane's men at five street posts, and Tara, who hires you and fights beside you |
 | 4 | The door at the bottom of the stepwell, the stair behind it, and Diya Ghat, the first district of Neeche, joined to the streets above without a break |
+| 5 | Iqbal & Son, a garage to win back and run; a ruined haveli to buy, rebuild and live in; and saving anywhere |
 
-Phase 4 also brings: the opening scene and the 24 years with Iqbal; Hedzi as the hero, at two, as a boy and as a grown man; three sets of clothes with cloaks that move; the gym, where his body changes; Meera, Zoya and Anaya; a new fighting style; five weapons with health and stamina bars; every vehicle in town to drive; and new lighting.
+Phase 5 also brings lamps that light streets and rooms at night, sleeping to change the time of day, and a small marker over whatever you are asked to go to. Phase 4 also brought: the opening scene and the 24 years with Iqbal; Hedzi as the hero, at two, as a boy and as a grown man; three sets of clothes with cloaks that move; the gym, where his body changes; Meera, Zoya and Anaya; a new fighting style; five weapons with health and stamina bars; every vehicle in town to drive; and new lighting.
 
-Still to come, each only after approval: one business, the mansion and saving anywhere; the childhood story and the first fight with Rane; the remaining districts, stories and endings; and a proposed chapter in a crowded big city among its gangsters. None of these has been started.
+Still to come, each only after approval: the childhood story and the first fight with Rane; the remaining districts, stories and endings; and a proposed chapter in a crowded big city among its gangsters. None of these has been started.
 
 ## Engine
 
@@ -47,7 +48,8 @@ Open the address it prints. `npm run build` writes the finished game to `dist`, 
 | While hanging: shuffle, let go, leap away | A and D, C or S, S with Space | Left stick, B, back with A | Push sideways, Crouch, back with Jump |
 | Crouch, on or off | C | B | Crouch |
 | Dive while swimming | Hold C | Hold B | Hold Crouch |
-| Use: vehicle, engine, ledger, dropped weapon, door, wheel, gym machine; talk | E | X | the gold button |
+| Use: vehicle, engine, ledger, dropped weapon, door, wheel, gym machine, desk, bed; talk | E | X | the gold button |
+| At an engine: listen along it, choose a part, tighten, leave | A and D, E, hold Space and let go in the green, C | Left stick, X, A, B | Push sideways, the gold button, hold Jump, Crouch |
 | Strike, three in a row; at a sprint, a running strike | Left click or J | X | Hit |
 | Heavy blow, goes through a guard | F or K | Y | Heavy |
 | Guard; raised just in time it parries | Hold right click or L | LB | Guard |
@@ -58,15 +60,31 @@ Open the address it prints. `npm run build` writes the finished game to `dist`, 
 | Drive: steer | A, D | Left stick | Push sideways |
 | Drive: handbrake | Space | A | Brake |
 | Walk or run | Q | R3 | |
-| Change clothes | O, or in settings | in settings | in settings |
+| Change clothes | O, the wardrobe, or in settings | in settings | in settings |
+| Save on the spot | B | in the menu | in the menu |
 | Switch between Hedzi and Tara, once she has hired you | V | D-pad up | |
 | Change age, child or grown (preview) | T | | |
+| Rs 1,000 and the key to the garage (preview) | M | | |
 | Show world streaming | F3 or ` | | |
 | Pause, controls and settings | Esc, P, H or F1 | Start | II |
 
-T is there for testing. The story change happens by itself at the stepwell gate.
+T and M are there for testing. The story change happens by itself at the stepwell gate.
 
-## Play test, about thirty minutes
+## Play test of phase 5, about twenty minutes
+
+To skip ahead, press T to grow up and M for money: the first press of M also frees the garage.
+
+1. **The page.** Meet Tara, win the street fight in the south bazaar and tear up the ledger there. That page is Iqbal's garage.
+2. **Iqbal & Son.** Go to the garage south-east of the stepwell and press E to take the boards down.
+3. **An engine.** Somebody drives in. Press E at the front of it. Move with A and D: the knock is loudest over the fault. Press E there, then hold Space and let go in the green, three times.
+4. **A debt.** The second customer cannot pay. Take the note to the book on the desk or to the fire in the corner. The book pays you a little for ever. The fire makes the haveli cheaper, and people talk.
+5. **A delivery.** The third wants it brought home. Press E beside it, drive to the marker, stop, and press E to hand over the keys.
+6. **The garage grows.** Iqbal earns while you are away: empty the tin box on the desk. Tools, a second bay and lights for the sign are bought where they will stand.
+7. **The haveli.** It is on the west side of the square. Buy it at the notice by the gate, then pay for the walls, the rooms and the garden at the plan inside. Walk the courtyard, the hall, the gallery, the bedroom and the roof.
+8. **Night.** Sleep in the bed, or on the cot before there is one. The lamps are lit when you wake.
+9. **Save anywhere.** Press B on a roof, in the water, at the wheel or in Neeche. Close the page and open it again: the title stands over the place you stopped. The menu keeps three more places and writes a code you can carry to another device.
+
+## Play test of the rest, about thirty minutes
 
 1. **Start.** The title sits over the live city. Press W. A woman whose face you never see leaves a small child in a dustbin and walks away, and then he is yours. Space hurries the scene.
 2. **At two.** Walk with W and hold Shift to run: after a few steps he sits down with a bump. Follow the lullaby to the stepwell gate.
@@ -91,13 +109,13 @@ T is there for testing. The story change happens by itself at the stepwell gate.
 npm test
 ```
 
-75 checks on the city above and below, movement, driving, fighting, training and story.
+93 checks on the city above and below, movement, driving, fighting, training, story, the garage, the haveli and saving.
 
 ```bash
 npm run build && npm run test:browser
 ```
 
-Plays the built game in Chromium, 15 checks: the story from the small child to the stepwell floor, the descent to Neeche and back in one visit, the scene with Iqbal, the clothes, the gym, every kind of vehicle, a street fight, a defeat, real key presses, no font except Inter Bold, and no levels or loading screens. It needs Playwright; if you do not have it, run `npm install --no-save playwright && npx playwright install chromium` first.
+Plays the built game in Chromium, 18 checks: the story from the small child to the stepwell floor, the descent to Neeche and back in one visit, the scene with Iqbal, the clothes, the gym, every kind of vehicle, the garage, the haveli, saving and coming back after a reload, a street fight, a defeat, real key presses, no font except Inter Bold, and no levels or loading screens. It needs Playwright; if you do not have it, run `npm install --no-save playwright && npx playwright install chromium` first.
 
 ## How the world works
 
@@ -106,16 +124,17 @@ Plays the built game in Chromium, 15 checks: the story from the small child to t
 - Growing up changes the year. Chunks are replaced in place, nearest first. No scene is swapped.
 - The district above ends at the city wall and its shut gates. Below, it ends at rock, water and a barred river gate. Nothing invisible stops the player.
 - Fights happen in the street you are standing in. Losing one never reloads or fades.
-- Progress is not saved yet. Saving anywhere is part of phase 5.
+- What is saved is a few kilobytes of numbers: where everybody is and what has happened (`src/core/chronicle.js`). The city itself is made again from its plan. Saves stay in the browser that made them; the code in the menu carries one elsewhere.
+- Building work changes a piece of the city where it stands. The old piece stays until the new one is ready.
 
 | Folder | Contents |
 | --- | --- |
-| `src/world` | the two plans, chunk builder, streaming, collision, sky, lamps, lens, the gym room, townsfolk |
+| `src/world` | the two plans, chunk builder, streaming, collision, sky, lamps, lens, the gym room, the workshop and the haveli, townsfolk |
 | `src/player` | movement, procedural animation, fight poses, cloth, the companion, camera |
 | `src/combat` | blows and guards, weapons, Rane's men and how they think |
-| `src/story` | the opening, Iqbal, Tara, the ledgers, training, admirers, the way down |
+| `src/story` | the opening, Iqbal, Tara, the ledgers, training, admirers, the way down, the garage, the house |
 | `src/vehicles` | driving, the vehicle models, getting in and out |
-| `src/core`, `src/ui` | input, sound, interface |
+| `src/core`, `src/ui` | input, sound, saving, interface |
 | `scripts` | the character builder ([how to use it](assets-src/README.md)) |
 | `tests` | unit and browser tests |
 
