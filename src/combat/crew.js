@@ -10,8 +10,8 @@ export const KIND = {
   collector: { model: 'rane_a', max: 46, power: 0.8, moves: ['swing', 'swing', 'hook'], cover: 0.16, weapon: 'spanner', lungs: 0.5 },
   batsman:   { model: 'rane_a', max: 50, power: 0.8, moves: ['lathi', 'sweep2'], cover: 0.2, weapon: 'bat', lungs: 0.5 },
   rodman:    { model: 'rane_a', max: 50, power: 0.8, moves: ['lathi', 'sweep2'], cover: 0.2, weapon: 'rod', lungs: 0.45 },
-  lathi:     { model: 'rane_a', max: 56, power: 1, moves: ['lathi', 'lathi', 'sweep2'], cover: 0.26, weapon: 'lathi', lungs: 0.55 },
-  strongman: { model: 'rane_b', max: 118, power: 1, moves: ['pound'], cover: 0, tough: true, big: true, weapon: 'hammer', lungs: 0.6 },
+  lathi:     { model: 'rane_a', max: 52, power: 0.9, moves: ['lathi', 'lathi', 'sweep2'], cover: 0.26, weapon: 'lathi', lungs: 0.5 },
+  strongman: { model: 'rane_b', max: 110, power: 1, moves: ['pound'], cover: 0, tough: true, big: true, weapon: 'hammer', lungs: 0.6 },
 };
 /** Where they collect. book: the ledger on its trunk. men: kind, and where they stand and stroll to, from the middle. */
 export const POSTS = [

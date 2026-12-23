@@ -64,7 +64,7 @@ export class Companion {
   #land() { const c = this.ctrl; c.mode = 'ground'; c.hold = null; c.grounded = true; c.shimmy = 0; c.under = false; c.depth = 0; c.vel.y = 0; c.airTime = 0; c.landed = 0.12; c.impact = 3; }
 
   // ------------------------------------------------------------------ the car and the motorbike
-  #board(dt, w) { const v = w.riding, d = Math.hypot(v.pos.x - this.pos.x, v.pos.z - this.pos.z), slow = Math.abs(v.v) < 3.4; if (d < (v.kind === 'car' ? 3.1 : 2) && slow) { this.mode = 'ride'; this.f.reset(); this.from = { ...this.pos, yaw: this.ctrl.yaw }; this.rode = 0; this.ctrl.crouching = false; return; } if (d < 40) this.#move(dt, v.pos, d > 5 ? 'sprint' : 'run'); else this.#stay(dt); this.i = w.trail.end; if (d > 45) this.left = true; }
+  #board(dt, w) { const v = w.riding, d = Math.hypot(v.pos.x - this.pos.x, v.pos.z - this.pos.z), slow = Math.abs(v.v) < 3.4; if (d < (v.spec.wheels > 3 ? 3.1 : 2) && slow) { this.mode = 'ride'; this.f.reset(); this.from = { ...this.pos, yaw: this.ctrl.yaw }; this.rode = 0; this.ctrl.crouching = false; return; } if (d < 40) this.#move(dt, v.pos, d > 5 ? 'sprint' : 'run'); else this.#stay(dt); this.i = w.trail.end; if (d > 45) this.left = true; }
   #getOut(w) { this.mode = 'follow'; const q = this.last?.exit?.(w.hero.pos); if (q) { this.ctrl.teleport(q.x, q.z, this.last.yaw); this.ctrl.pos.y = q.y; } else this.ctrl.teleport(w.hero.pos.x, w.hero.pos.z, w.hero.ctrl.yaw); this.i = w.trail.end; }
 
   // ------------------------------------------------------------------ trouble

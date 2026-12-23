@@ -12,11 +12,13 @@ const SHOPS = ['SHARMA SWEETS', 'GUPTA CLOTH', 'NEW LIGHT BANGLES', 'RAJ SPICES'
 export const mul = (hex, k) => ((Math.min(255, ((hex >> 16) & 255) * k) << 16) | (Math.min(255, ((hex >> 8) & 255) * k) << 8) | Math.min(255, (hex & 255) * k)) >>> 0;
 export const FLOOR = 3.3;
 
+/** These can be driven, so they are never part of the street: see vehicles/fleet.js. */
+const WHEELS = new Set(['rickshaw', 'wagon', 'van']);
 export function* buildChunk(ci, cj, era) {
   const out = { shell: new Batch(), detail: new Batch(), boxes: [], signs: [], terrain: terrain(ci, cj) };
   yield;
   for (const lot of lotsIn(ci, cj)) { lot.kind === 'yard' ? yard(out, lot, era) : house(out, lot, era); yield; }
-  for (const p of propsIn(ci, cj, era)) prop(out, p, era);
+  for (const p of propsIn(ci, cj, era)) if (!WHEELS.has(p.type)) prop(out, p, era);
   for (const a of ALLEYS) if (Math.floor(a.x / CHUNK) === ci && Math.floor(a.z / CHUNK) === cj) lowGate(out, a);
   yield;
   cityWall(out, ci, cj);
@@ -228,22 +230,6 @@ export function prop(out, { type, x, z, yaw, seed, y = groundHeight(x, z) }, era
       rb('wood', -0.75, 0.72, -1.3, 0.75, 0.82, 1.3, 0x8a5e36); for (const s of [-1, 1]) { rb('wood', s * 0.75 - 0.03, 0.82, -1.3, s * 0.75 + 0.03, 1.05, 1.3, 0x74502e); wheel(s * 0.85, 0.52, 0.1, 0.52, 0.035, true); D.rod('wood', P(s * 0.6, 0.76, 1.2), P(s * 0.5, 0.95, 2.1), 0.035, WOOD); } D.rod('wood', P(-0.5, 0.95, 2.1), P(0.5, 0.95, 2.1), 0.03, WOOD);
       for (let i = 0; i < 3; i++) { const o = P(-0.3 + (i % 2) * 0.5, 0.82, -0.8 + i * 0.7); D.lathe('cloth', o[0], o[1], o[2], [[0.24, 0], [0.32, 0.18], [0.26, 0.42], [0.08, 0.52], [0.12, 0.6]], 0xc4a878, 9); }
       block(0.9, 1.4, 1.1); break;
-    }
-    case 'rickshaw': { // three-wheeled auto: yellow hood over a green body
-      const g = 0x1f6b3a, ye = 0xe2ac1e; rb('paint', -0.62, 0.32, -1.25, 0.62, 0.95, 0.35, g); rb('paint', -0.6, 0.3, 0.35, 0.6, 0.42, 1.0, g); rb('dark', -0.55, 0.62, -0.35, 0.55, 0.98, -0.15, 0x2a1c18); rb('dark', -0.55, 0.62, -0.95, 0.55, 0.78, -0.3, 0x3a2620);
-      const prof = [[0.42, 0.95, 1.22], [0.5, 1.45, 1.02], [0.56, 1.78, 0.7], [0.6, 1.9, 0.1], [0.6, 1.88, -0.8], [0.6, 1.6, -1.22], [0.62, 0.95, -1.28]];
-      for (let i = 0; i < prof.length - 1; i++) { const [w0, h0, c0] = prof[i], [w1, h1, c1] = prof[i + 1], up = i > 1 ? [0, 1, 0] : [Sn * 0.8, 0.5, C * 0.8]; D.poly(i === 0 ? 'paint' : i === 1 ? 'metal' : 'cloth', [P(-w0, h0, c0), P(w0, h0, c0), P(w1, h1, c1), P(-w1, h1, c1)], up, i === 0 ? g : i === 1 ? 0x9fb4b8 : ye); }
-      rb('paint', -0.42, 0.42, 1.0, 0.42, 0.95, 1.22, g); for (const s of [-1, 1]) { D.rod('metal', P(s * 0.56, 0.95, 0.35), P(s * 0.58, 1.8, 0.45), 0.02, IRON); D.poly('cloth', (s > 0 ? [P(0.61, 0.95, -0.45), P(0.61, 0.95, -1.26), P(0.6, 1.6, -1.2), P(0.6, 1.86, -0.8), P(0.6, 1.88, -0.45)] : [P(-0.61, 0.95, -0.45), P(-0.6, 1.88, -0.45), P(-0.6, 1.86, -0.8), P(-0.6, 1.6, -1.2), P(-0.61, 0.95, -1.26)]), [C * s, 0, -Sn * s], ye, 0.92); wheel(s * 0.6, 0.24, -0.85, 0.24, 0.06); }
-      wheel(0, 0.24, 1.15, 0.24, 0.05); { const o = P(0, 0.72, 1.25); D.rod('glow', P(0, 0.72, 1.2), [o[0], o[1], o[2]], 0.09, 0xffe2a8, 12); }
-      block(0.7, 1.4, 1.9, false); break;
-    }
-    case 'wagon': case 'van': { // boxy little pickup / delivery tempo
-      const c = type === 'van' ? 0x2f5d8a : 0xb8452a; rb('paint', -0.8, 0.45, 0.75, 0.8, 1.05, 2.1, c); const cab = [[1.05, 2.05], [1.78, 1.62], [1.82, 0.75]]; for (let i = 0; i < 2; i++) D.poly(i ? 'paint' : 'metal', [P(-0.78, cab[i][0], cab[i][1]), P(0.78, cab[i][0], cab[i][1]), P(0.74, cab[i + 1][0], cab[i + 1][1]), P(-0.74, cab[i + 1][0], cab[i + 1][1])], i ? [0, 1, 0] : [Sn * 0.85, 0.5, C * 0.85], i ? c : 0x8fa6ab);
-      for (const s of [-1, 1]) { const pts = [P(s * 0.79, 1.05, 0.75), P(s * 0.79, 1.05, 2.05), P(s * 0.75, 1.78, 1.62), P(s * 0.75, 1.82, 0.75)]; D.poly('dark', s > 0 ? pts.reverse() : pts, [C * s, 0, -Sn * s], 0x5a6a6e); }
-      D.poly('paint', [P(0.75, 1.05, 0.75), P(-0.75, 1.05, 0.75), P(-0.74, 1.82, 0.75), P(0.74, 1.82, 0.75)], [-Sn, 0, -C], c);
-      if (type === 'van') rb('paint', -0.85, 0.6, -2.0, 0.85, 2.05, 0.68, 0xe4dcc8); else { rb('wood', -0.85, 0.6, -2.0, 0.85, 0.72, 0.68, 0x6b4a2c); for (const [a, q, e, f] of [[-0.85, -2, -0.79, 0.68], [0.79, -2, 0.85, 0.68], [-0.85, -2, 0.85, -1.94]]) rb('paint', a, 0.72, q, e, 1.15, f, c); }
-      rb('dark', -0.6, 0.3, -1.9, 0.6, 0.6, 1.95, 0x1d1917); for (const s of [-1, 1]) for (const q of [-1.3, 1.45]) wheel(s * 0.72, 0.33, q, 0.33, 0.1); rb('metal', -0.82, 0.38, 2.08, 0.82, 0.52, 2.16, 0xb9b4a8); for (const s of [-1, 1]) D.rod('glow', P(s * 0.58, 0.78, 2.08), P(s * 0.58, 0.78, 2.13), 0.1, 0xffe9bf, 12);
-      block(0.9, 2.15, type === 'van' ? 2.05 : 1.6, false); break;
     }
     case 'sacks': for (let i = 0; i < 4; i++) { const o = P(-0.5 + (i % 2) * 0.55, i > 2 ? 0.42 : 0, (i >> 1) * 0.5 - 0.3); D.lathe('cloth', o[0], o[1], o[2], [[0.2, 0], [0.31, 0.16], [0.27, 0.44], [0.08, 0.56], [0.13, 0.64]], rng.pick([0xc4a878, 0xb89a68, 0xd0b890]), 9, 0.7); } rb('wood', 0.45, 0, -0.35, 1.0, 0.5, 0.25, 0x86603a); block(0.8, 0.55, 0.75); break;
     case 'pots': for (let i = 0; i < 4; i++) { const k = rng.range(0.7, 1.15), o = P(-0.35 + (i % 2) * 0.55, 0, (i >> 1) * 0.5 - 0.25); D.lathe('clay', o[0], o[1], o[2], [[0.12 * k, 0], [0.25 * k, 0.16 * k], [0.24 * k, 0.32 * k], [0.12 * k, 0.44 * k], [0.16 * k, 0.5 * k]], rng.pick([0xb5623a, 0x9c4f2e, 0xc97a4a]), 12, 0.7); } block(0.6, 0.5, 0.45); break;

@@ -24,13 +24,13 @@ export const MOVES = {
   // Rane's men, who let you see it coming
   swing:    { span: 1.05, hit: 0.54, reach: 1.3, dmg: 10, stun: 0.42, push: 1.8, step: 1.1, next: 0.8 },
   hook:     { span: 0.85, hit: 0.36, reach: 1.3, dmg: 9, stun: 0.42, push: 1.8, step: 0.9, next: 0.8 },
-  lathi:    { span: 1.3, hit: 0.66, reach: 1.9, dmg: 15, stun: 0.55, push: 2.6, step: 1.2, next: 1.2, wood: true },
+  lathi:    { span: 1.3, hit: 0.66, reach: 1.9, dmg: 14, stun: 0.55, push: 2.6, step: 1.2, next: 1.2, wood: true },
   sweep2:   { span: 1.1, hit: 0.5, reach: 1.85, dmg: 12, stun: 0.5, push: 2.4, step: 1.1, next: 1.0, wood: true },
   slam:     { span: 1.7, hit: 0.92, reach: 1.55, dmg: 26, knock: 5.6, crush: true, step: 1.7, next: 1.6 },
-  pound:    { span: 1.75, hit: 0.96, reach: 1.9, dmg: 15, knock: 5.6, crush: true, step: 1.5, next: 1.6, wood: true },
+  pound:    { span: 1.75, hit: 0.96, reach: 1.9, dmg: 17, knock: 5.6, crush: true, step: 1.5, next: 1.6, wood: true },
 };
 /** Breath. Every blow costs some, and so does stopping one. Run out and you are winded until enough of it is back. */
-export const BREATH = { max: 100, blow: 0.85, dodge: 15, block: 1.15, hurt: 0.35, wait: 0.75, back: 30, again: 34 };
+export const BREATH = { max: 100, blow: 0.62, dodge: 13, block: 1, hurt: 0.3, wait: 0.65, back: 32, again: 34 };
 const COMBO = [['jab', 'cross', 'left', 'kick'], ['sweep', 'back', 'over'], ['cross', 'left', 'kick'], ['jab', 'cross', 'upper', 'side']], HEAVY = [['haymaker', 'spin'], ['smash']];
 const PARRY = 0.2, DODGE = 0.48, SAFE = 0.36, GAP = 0.92, still = { x: 0, z: 0 };
 
@@ -100,6 +100,7 @@ export class Fighter {
         if (!this.landed && t >= m.hit) { this.landed = true; this.arena?.land(this); if (this.state !== 'attack') break; }
         if (ask.light && t > m.next * 0.35) this.queue = 'light'; if (ask.heavy && t > m.next * 0.35) this.queue = 'heavy';
         if (ask.dodge && !this.spent && (t < m.hit * 0.6 || t > m.hit + 0.05)) { this.dodge(wish.x || wish.z ? Math.atan2(wish.x, wish.z) : c.yaw + Math.PI); break; }
+        if (ask.guard && !this.spent && !this.queue && t > m.hit + 0.08) { this.#to('free', 0); break; } // once a blow has landed you can cover up straight away
         if (this.queue && t >= m.next) { const q = this.queue; this[q](ask.target ?? null, ask.aim); } break; }
       case 'dodge': { const v = t < SAFE ? 6.9 : 6.9 * Math.max(0, 1 - (t - SAFE) / 0.12); b.force = { x: Math.sin(this.dir) * v, z: Math.cos(this.dir) * v }; b.face = ask.watch ?? this.dir; if (ask.light) this.queue = 'light'; if (ask.heavy) this.queue = 'heavy'; break; }
       case 'block': b.face = ask.watch; slide(Math.max(0, 1 - t / 0.2)); this.guardT = 9; break;

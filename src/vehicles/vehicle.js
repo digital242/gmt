@@ -6,11 +6,16 @@ export const SPEC = {
   car: { name: 'Maharani', wheels: 4, discs: [[1.62, 0.93], [0.55, 0.95], [-0.55, 0.95], [-1.6, 0.93]], low: 0.3, high: 1.4, base: 2.96, track: 1.5, accel: 7.2, brake: 15, top: 19, reverse: 6, steer: 0.74, grip: 7.5, slide: 1.7, exit: [1.45, 3.0], reach: [3.1, 2.4], boxes: [[1.9, 0.8, 0.96], [0.95, 0.85, 0.96], [0.1, 0.85, 1.46], [-0.75, 0.85, 1.46], [-1.75, 0.85, 0.98]] },
   bike: { name: 'Bijlee', wheels: 2, discs: [[0.72, 0.36], [0, 0.38], [-0.7, 0.36]], low: 0.3, climb: 0.66, high: 1.2, base: 1.42, track: 0.1, accel: 8.6, brake: 14, top: 22, reverse: 2.2, steer: 0.6, grip: 10, slide: 3, exit: [0.75, 1.5], reach: [1.9, 1.7], boxes: [[0.7, 0.33, 0.78], [0.05, 0.36, 0.9], [-0.65, 0.33, 0.8]] },
 };
+Object.assign(SPEC, {
+  rickshaw: { name: 'Auto-rickshaw', wheels: 3, discs: [[0.82, 0.5], [0, 0.64], [-0.66, 0.66]], low: 0.26, high: 1.7, base: 1.9, track: 1.2, accel: 5.6, brake: 12, top: 13.5, reverse: 3, steer: 0.72, grip: 9, slide: 2.2, exit: [1.2, 2.2], reach: [2.1, 1.7], boxes: [[0.8, 0.5, 1.2], [0.1, 0.62, 1.95], [-0.66, 0.66, 1.95]] },
+  wagon: { name: 'Tempo', wheels: 4, discs: [[1.32, 0.84], [0.44, 0.88], [-0.44, 0.88], [-1.2, 0.88]], low: 0.34, high: 1.9, base: 2.75, track: 1.4, accel: 6, brake: 13, top: 16, reverse: 5, steer: 0.68, grip: 8, slide: 1.9, exit: [1.42, 2.8], reach: [3, 2.3], boxes: [[1.4, 0.8, 2.05], [0.4, 0.86, 1.1], [-0.5, 0.86, 1.1], [-1.2, 0.86, 1.1]] },
+});
+SPEC.van = { ...SPEC.wagon, name: 'Delivery van', accel: 5.4, top: 15, high: 2.05, boxes: SPEC.wagon.boxes.map(([a, r]) => [a, r, 2.1]) };
 export const CENTRE = 9.8;
 
 export class Vehicle {
-  constructor(kind, col, x, z, yaw) {
-    this.kind = kind; this.spec = SPEC[kind]; this.col = col; this.pos = { x, y: 0, z }; this.vel = { x: 0, z: 0 }; this.yaw = yaw; this.vy = 0; this.steer = 0; this.lean = 0; this.pitch = 0; this.roll = 0; this.dive = 0; this.spin = 0; this.v = 0; this.turn = 0; this.gas = 0; this.hit = 0; this.air = 0; this.driven = false;
+  constructor(kind, col, x, z, yaw, key = kind) {
+    this.kind = kind; this.key = key; this.spec = SPEC[kind]; this.col = col; this.pos = { x, y: 0, z }; this.vel = { x: 0, z: 0 }; this.yaw = yaw; this.vy = 0; this.steer = 0; this.lean = 0; this.pitch = 0; this.roll = 0; this.dive = 0; this.spin = 0; this.v = 0; this.turn = 0; this.gas = 0; this.hit = 0; this.air = 0; this.driven = false;
     this.settle();
   }
   get dir() { return { x: Math.sin(this.yaw), z: Math.cos(this.yaw) }; }
@@ -23,7 +28,7 @@ export class Vehicle {
   }
   settle() { const g = this.#ground(this.pos.y + 1); this.pos.y = g.y; this.pitch = g.pitch; this.roll = g.roll; this.vy = 0; this.block(true); }
   /** A parked vehicle is as solid as a wall. The one being driven is not in its own way. */
-  block(on) { if (!on) return this.col.remove(this.kind); this.col.add(this.kind, this.spec.boxes.map(([a, r, h]) => { const q = this.at(a); return { x0: q.x - r, x1: q.x + r, z0: q.z - r, z1: q.z + r, y0: this.pos.y - 0.5, y1: this.pos.y + h, soft: true, sheer: true }; })); }
+  block(on) { if (!on) return this.col.remove(this.key); this.col.add(this.key, this.spec.boxes.map(([a, r, h]) => { const q = this.at(a); return { x0: q.x - r, x1: q.x + r, z0: q.z - r, z1: q.z + r, y0: this.pos.y - 0.5, y1: this.pos.y + h, soft: true, sheer: true }; })); }
 
   /** How far a person is from the body, for the "get in" prompt. */
   near(p) { const dx = p.x - this.pos.x, dz = p.z - this.pos.z, s = Math.sin(this.yaw), c = Math.cos(this.yaw), a = Math.abs(dx * s + dz * c), l = Math.abs(dx * c - dz * s), [ra, rl] = this.spec.reach; return a < ra && l < rl && Math.abs(p.y - this.pos.y) < 1.2 ? Math.max(a / ra, l / rl) : Infinity; }

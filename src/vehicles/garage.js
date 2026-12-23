@@ -3,18 +3,31 @@ import * as THREE from 'three';
 import { clamp, damp, smooth } from '../core/math.js';
 import { SEATS, makeBike, makeCar } from './models.js';
 import { SPEC, Vehicle } from './vehicle.js';
+import { MAKE, parked } from './fleet.js';
 
-const PARK = { car: [31.5, 43.6, Math.PI], bike: [31.1, 48.6, Math.PI - 0.5] }, GEARS = { car: [0, 5.5, 10, 14.5, 19], bike: [0, 5, 9, 13.5, 18, 22] }, GRIP = { L: new THREE.Vector3(0.33, 0.185, -0.215), R: new THREE.Vector3(-0.33, 0.185, -0.215) };
+const PARK = { car: [31.5, 43.6, Math.PI], bike: [31.1, 48.6, Math.PI - 0.5] }, GEARS = { car: [0, 5.5, 10, 14.5, 19], bike: [0, 5, 9, 13.5, 18, 22], rickshaw: [0, 3.5, 6.5, 10, 13.5], wagon: [0, 4.5, 8, 12, 16], van: [0, 4.5, 8, 12, 15] }, GRIP = { L: new THREE.Vector3(0.33, 0.185, -0.215), R: new THREE.Vector3(-0.33, 0.185, -0.215) };
 
 export class Garage {
   constructor(scene, col) {
     this.scene = scene; this.col = col; this.ride = null; this.leaving = false; this.t = 0; this.rev = 0; this.out = false; this.list = [];
     for (const [kind, make] of [['car', makeCar], ['bike', makeBike]]) { const m = make(), v = new Vehicle(kind, col, ...PARK[kind]); v.block(false); v.model = m; m.root.visible = false; m.root.rotation.order = m.body.rotation.order = 'YXZ'; scene.add(m.root); this.list.push(v); }
+    this.street = parked().map((p, i) => ({ ...p, i })); // everything else in town: made when you come near, kept where you leave it
   }
+  /** Bring the ones near here to life, one or two a frame, and put far ones away. A moved one is remembered. */
+  around(p, near = 95) {
+    if (!this.out) return; let made = 0; for (const s of this.street) {
+      const v = s.v, d = Math.hypot((v?.pos.x ?? s.x) - p.x, (v?.pos.z ?? s.z) - p.z);
+      if (!v && d < near && made < (d < 30 ? 9 : 1)) { made++; const q = (s.v = new Vehicle(s.kind, this.col, s.x, s.z, s.yaw, `${s.kind}:${s.i}`)); q.home = s; q.model = this.#model(s); q.model.root.visible = true; this.list.push(q); }
+      else if (v && d > near + 25 && v !== this.ride) { Object.assign(s, { x: v.pos.x, z: v.pos.z, yaw: v.yaw, v: null }); v.block(false); v.model.root.visible = false; this.spare.push([s.kind, s.k, v.model]); this.list.splice(this.list.indexOf(v), 1); }
+      else if (v && !v.driven && d < 40 && !v.set) { v.set = true; v.settle(); }
+    }
+  }
+  spare = [];
+  #model(s) { const i = this.spare.findIndex(([kind, k]) => kind === s.kind && k === s.k); if (i >= 0) return this.spare.splice(i, 1)[0][2]; const m = MAKE[s.kind](s.k); m.root.rotation.order = m.body.rotation.order = 'YXZ'; this.scene.add(m.root); return m; }
   /** They exist once Veer is grown. Wherever they were left is where they stay. */
   era(e) { this.out = !!e; for (const v of this.list) { v.model.root.visible = this.out; if (this.out) v.settle(); else v.block(false); } }
   /** The ground they stand on may have been rebuilt or streamed back in. */
-  nearest(p) { let best = null, d = Infinity; if (this.out) for (const v of this.list) { const q = v.near(p); if (q < d) { d = q; best = v; } } return best; }
+  nearest(p) { let best = null, d = Infinity; if (this.out) for (const v of this.list) { const q = v.near(p) * (v.home ? 1.05 : 1); if (q < d) { d = q; best = v; } } return best; }
 
   enter(v, hero) { this.ride = v; v.driven = true; v.block(false); this.leaving = false; this.t = 0; this.from = { ...hero.pos, yaw: hero.yaw }; }
   /** Returns the place to stand, or null when every side is blocked. */
@@ -41,11 +54,11 @@ export class Garage {
   /** Seat the driver and return the pose for their rig. */
   seat(root, v = this.ride, from = this.from, t = this.t) {
     const m = v.model; this.#aboard(root, v, from, smooth(0, 1, t / 0.4));
-    if (v.kind === 'car') return { mode: 'drive', seat: SEATS.car, wheel: v.steer * m.turnSteer * 0.55, gas: v.gas, speed: v.v };
+    if (v.spec.wheels > 2) return { mode: 'drive', seat: SEATS[v.kind], wheel: v.steer * m.turnSteer * 0.55, gas: v.gas, speed: v.v };
     const grips = {}; for (const s of ['L', 'R']) grips[s] = m.root.worldToLocal(m.fork.localToWorld(GRIP[s].clone())); return { mode: 'ride', seat: SEATS.bike, grips, speed: v.v, tuck: smooth(9, 20, v.v) };
   }
   /** The same for whoever comes along. */
-  beside(root, v, from, t) { this.#aboard(root, v, from, smooth(0, 1, t / 0.45)); return v.kind === 'car' ? { mode: 'passenger', seat: SEATS.beside, speed: v.v } : { mode: 'pillion', seat: SEATS.behind, speed: v.v, tuck: smooth(9, 20, v.v) }; }
+  beside(root, v, from, t) { this.#aboard(root, v, from, smooth(0, 1, t / 0.45)); return v.spec.wheels > 2 ? { mode: 'passenger', seat: SEATS[`${v.kind} beside`] ?? SEATS.beside, speed: v.v } : { mode: 'pillion', seat: SEATS.behind, speed: v.v, tuck: smooth(9, 20, v.v) }; }
   get name() { return this.ride?.spec.name; }
 }
 export { SPEC };

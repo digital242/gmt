@@ -166,4 +166,6 @@ export function makeBike() {
   return { root, body, fork, front, rear, stand };
 }
 /** Where a person sits and holds on, in each vehicle's own space. */
-export const SEATS = { car: { hip: [-0.36, 0.475, -0.17], helm: [-0.36, 0.86, 0.34], tilt: 0.46, feet: [0.33, 0.44] }, bike: { hip: [0, 0.905, -0.33], pegs: [0.21, 0.345, -0.02] }, beside: { hip: [0.36, 0.475, -0.17], feet: [0.33, 0.42] }, behind: { hip: [0, 0.965, -0.68], pegs: [0.22, 0.36, -0.36] } };
+export const SEATS = { car: { hip: [-0.36, 0.475, -0.17], helm: [-0.36, 0.86, 0.34], tilt: 0.46, feet: [0.33, 0.44] }, bike: { hip: [0, 0.905, -0.33], pegs: [0.21, 0.345, -0.02] }, beside: { hip: [0.36, 0.475, -0.17], feet: [0.33, 0.42] }, behind: { hip: [0, 0.965, -0.68], pegs: [0.22, 0.36, -0.36] },
+  rickshaw: { hip: [0, 0.8, -0.04], helm: [0, 1.02, 0.52], tilt: 0.75, feet: [0.41, 0.42] }, 'rickshaw beside': { hip: [0.1, 0.86, -0.86], feet: [0.41, -0.32] }, wagon: { hip: [-0.36, 0.96, 0.98], helm: [-0.36, 1.24, 1.5], tilt: 0.6, feet: [0.6, 1.52] }, 'wagon beside': { hip: [0.36, 0.96, 0.98], feet: [0.6, 1.5] } };
+SEATS.van = SEATS.wagon; SEATS['van beside'] = SEATS['wagon beside'];

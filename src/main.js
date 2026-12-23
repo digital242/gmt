@@ -92,7 +92,7 @@ function simulate(dt, inp) {
     if (v.hit > 1.2) audio.scuff(clamp(v.hit / 9, 0.1, 1)); audio.engine(v.kind, garage.rev, v.gas, garage.slip); if (garage.leaving && Math.abs(v.v) < 1.4) alight();
   } else if (era) quarrel(dt, wish, inp, P); else { hero.update(dt, wish, { sprint: inp.sprint, walk: walking, jump: inp.jump, jumpPressed: P.has('jump'), duck: inp.duck, duckPressed: P.has('duck') }); }
   if (!ride) { if (hero.mode === 'ground') folk.push(hero.pos, hero.body.radius); for (const n of ['jump', 'duck', 'light', 'heavy', 'lock']) P.delete(n); const ev = hero.event; if (ev?.type === 'splash') { audio.splash(ev.force); wet = 1; } else if (ev) audio.scuff(ev.type === 'grab' ? 0.35 : 0.15); }
-  if (era && garage) others(dt, view);
+  if (era && garage) { garage.around(hero.pos, QUALITY[options.quality].reach * 95); others(dt, view); }
   folk.update(dt, hero.pos, { ...cam.cam.position, ...f }, garage?.ride, crew.fighting.length ? hero.pos : null); garage?.pose(dt);
   const p = hero.pos, sp = hero.speed; still = sp > 0.08 || !hero.grounded || garage?.ride || !veer.free ? 0 : still + dt;
   if (hero.stage === 'adult' && !change) cam.stage(garage?.ride ? garage.ride.kind : hero.mode === 'swim' ? 'swim' : hero.crouching ? 'crouch' : fight > 0 || !veer.free ? 'fight' : 'adult');
@@ -148,7 +148,7 @@ function company(dt) {
 function offer() {
   if (garage.ride) return hero.speed < 1.5 && garage.t > 1.5 ? { text: 'Get out', short: 'Get out', go: null } : null; if (!veer.free || hero.mode !== 'ground' || !hero.grounded) return null; const m = crew.unaware(veer); if (m) return { text: 'Take him down', short: 'Grab', go: () => { hero.crouching = false; veer.takedown(m.f); } };
   const t = story.now && (descent.offer(story.now) ?? story.offer(story.now)); if (t) return t; const i = crew.drops.findIndex((d) => d.kind !== (veer.armed && veer.weapon) && Math.hypot(d.x - hero.pos.x, d.z - hero.pos.z) < 1.4 && Math.abs(d.y - hero.pos.y) < 1); if (i >= 0) return { text: `${veer.armed ? 'Swap for' : 'Pick up'} the ${WEAPONS[crew.drops[i].kind].name.toLowerCase()}`, short: 'Take', go: () => { const d = crew.drops.splice(i, 1)[0]; if (veer.armed > 0) crew.drops.push({ kind: veer.weapon, x: hero.pos.x, y: hero.pos.y, z: hero.pos.z, yaw: hero.yaw + 1.2, uses: veer.armed }); veer.take(d.kind, d.uses); audio.scuff(0.3); } };
-  return near ? { text: near.kind === 'car' ? 'Drive the Maharani' : 'Ride the Bijlee', short: 'Get in', go: () => board(near) } : null;
+  return near ? { text: near.kind === 'car' ? 'Drive the Maharani' : near.kind === 'bike' ? 'Ride the Bijlee' : `Drive the ${near.spec.name.toLowerCase()}`, short: 'Get in', go: () => board(near) } : null;
 }
 /** Where things are on the screen, for the signs over people's heads. */
 const seen = new THREE.Vector3(); function heads() {
@@ -157,7 +157,7 @@ const seen = new THREE.Vector3(); function heads() {
   return list;
 }
 
-function board(v) { garage.enter(v, hero); hero.crouching = false; near = act = null; veer.reset(); arena.remove(veer); lock = null; fight = 0; ui.riding(true); ui.jumpLabel('Brake'); ui.prompt(null); ui.caption(v.kind === 'car' ? 'The Maharani' : 'The Bijlee', 2); ui.hint([[['W'], 'Go'], [['S'], 'Brake, reverse'], [['A', 'D'], 'Steer'], [['Space'], 'Handbrake'], [['E'], 'Get out']], 10); audio.scuff(0.5); }
+function board(v) { garage.enter(v, hero); hero.crouching = false; near = act = null; veer.reset(); arena.remove(veer); lock = null; fight = 0; ui.riding(true); ui.jumpLabel('Brake'); ui.prompt(null); ui.caption(v.home ? v.spec.name : `The ${v.spec.name}`, 2); ui.hint([[['W'], 'Go'], [['S'], 'Brake, reverse'], [['A', 'D'], 'Steer'], [['Space'], 'Handbrake'], [['E'], 'Get out']], 10); audio.scuff(0.5); }
 function alight() { const q = garage.exit(); if (!q) { garage.leaving = false; ui.caption('No room to get out here', 2); return false; } hero.teleport(q.x, q.z, q.yaw); hero.pos.y = q.y; if (cast[who]) cast[who].view = undefined; arena.add(veer); ui.riding(false); ui.hint([]); audio.engine(null); audio.scuff(0.4); return true; }
 
 function pressed(inp) {

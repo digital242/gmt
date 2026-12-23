@@ -4,6 +4,7 @@ import { clamp, damp, wrapAngle } from '../core/math.js';
 
 const VIEW = { baby: { dist: 1.75, min: 1.0, max: 3.2, head: 0.42, side: 0, fov: 58, near: 0.05 }, adult: { dist: 3.7, min: 1.8, max: 7, head: 1.5, side: 0.38, fov: 60, near: 0.08 },
   crouch: { dist: 3.1, min: 1.6, max: 7, head: 0.98, side: 0.34, fov: 58, near: 0.06 }, fight: { dist: 4.5, min: 2.4, max: 7, head: 1.5, side: 0.5, fov: 62, near: 0.08 }, swim: { dist: 4.2, min: 2, max: 7, head: 1.42, side: 0, fov: 60, near: 0.06 }, car: { dist: 6.4, min: 4.4, max: 11, head: 1.5, side: 0, fov: 60, near: 0.1, chase: 2.6, low: 0.13 }, bike: { dist: 4.6, min: 3, max: 9, head: 1.42, side: 0, fov: 62, near: 0.08, chase: 2.8, low: 0.12 } };
+VIEW.rickshaw = { ...VIEW.car, dist: 5.4, min: 3.6, head: 1.75, low: 0.15 }; VIEW.wagon = VIEW.van = { ...VIEW.car, dist: 7.4, min: 5, head: 2.0, low: 0.16 };
 export class FollowCamera {
   constructor(collision) { this.cam = new THREE.PerspectiveCamera(58, 1, 0.05, 1200); this.col = collision; this.yaw = 0; this.pitch = 0.12; this.v = { ...VIEW.baby }; this.want = VIEW.baby; this.zoom = 1; this.clear = 1.75; this.y = 0; this.idle = 0; this.focus = new THREE.Vector3(); this.shot = 0; this.sens = 1; this.invert = false; this.lock = null; this.shake = 0; this.slip = new THREE.Vector3(); this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; }
   /** A knock you can feel. */
