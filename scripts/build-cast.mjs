@@ -75,6 +75,24 @@ function carve(P, k, H) {
   return out;
 }
 
+/** The pieces no clothing shell can give: a standing collar with its buckle, a pointed hood, a mask. */
+function extras(c, { P, J, U, t, use, vert, quad, eyeL, ex, fh, crownY, skullZ, headIds, onFace }) {
+  const W = (o) => new Map(Object.entries(o).map(([k, v]) => [boneIndex[k], v]));
+  const loft = (rows, col, w, flip = 1) => { const at = (i, j) => rows[Math.max(0, Math.min(rows.length - 1, i))][Math.max(0, Math.min(rows[0].length - 1, j))]; let prev = null; rows.forEach((row, i) => { const now = row.map((p, j) => { const n = norm(cross(sub(at(i, j + 1), at(i, j - 1)), sub(at(i + 1, j), at(i - 1, j)))); return vert(p, n.map((v) => v * flip), col(i, j), w(i, j)); }); if (prev) for (let j = 0; j < row.length - 1; j++) quad(prev[j], prev[j + 1], now[j + 1], now[j]); prev = now; }); };
+  const cloth = { name: 'cloth', rough: 0.9 };
+  if (c.funnel) { const o = J.neck, tint = srgb(c.funnel), prof = [[-0.03, 0.118], [-0.012, 0.104], [0.004, 0.106], [0.018, 0.094], [0.032, 0.097], [0.05, 0.088], [0.066, 0.092], [0.071, 0.088], [0.06, 0.08], [0.03, 0.078]], n = 40; use('funnel', cloth); // folds of a high collar, turned in at the lip
+    loft(prof.map(([y, r], i) => Array.from({ length: n + 1 }, (_, j) => { const a = (j / n) * Math.PI * 2 - Math.PI, s = Math.sin(a), k = Math.cos(a), sag = 0.006 * Math.sin(a * 2 + i * 1.9) + 0.004 * Math.sin(a * 5 + i); return [o[0] + s * r * U * 0.94, o[1] + (y + sag - 0.014 * k * (y > 0 ? 1 : 0.2)) * U, o[2] + 0.012 * U + k * (r + 0.004) * U]; })), (i, j) => tint.map((v) => v * [0.75, 1, 0.7, 1, 0.72, 1, 1.1, 0.8, 0.35, 0.15][i]), (i) => (i < 2 ? W({ chest: 1 }) : i < 5 ? W({ chest: 0.7, neck: 0.3 }) : W({ chest: 0.45, neck: 0.55 })), -1);
+    use('strap', { name: 'leather', rough: 0.5 }); const bar = (a0, a1, y, hh, r, col) => loft([-1, -0.7, 0.7, 1].map((v) => Array.from({ length: 9 }, (_, j) => { const a = lerp(a0, a1, j / 8); return [o[0] + Math.sin(a) * r * U, o[1] + (y + v * hh) * U, o[2] + 0.012 * U + Math.cos(a) * (r + 0.004) * U - (Math.abs(v) === 1 ? 0.004 * U : 0)]; })), () => col, () => W({ chest: 0.7, neck: 0.3 }), -1); bar(-0.32, 0.42, 0.0, 0.0115, 0.114, [0.012, 0.012, 0.014]);
+    use('brass', { name: 'brass', rough: 0.35, metal: 1 }); const p = (a, y) => [o[0] + Math.sin(a) * 0.12 * U, o[1] + y * U, o[2] + 0.012 * U + Math.cos(a) * 0.125 * U], tri = [p(0.42, 0.018), p(0.42, -0.018), p(0.62, 0)]; for (let e = 0; e < 3; e++) { const a = tri[e], b = tri[(e + 1) % 3], d = norm(sub(b, a)), u = [0, 0, 1], q = norm(cross(d, u)), ring = (m) => Array.from({ length: 7 }, (_, k) => { const g = (k / 6) * 6.2832; return vert(add(add(m, q, Math.cos(g) * 0.0028 * U), u, Math.sin(g) * 0.0028 * U), add(q.map((v) => v * Math.cos(g)), u, Math.sin(g)), [0.42, 0.4, 0.38], W({ chest: 0.7, neck: 0.3 })); }), A = ring(a), B = ring(b); for (let k = 0; k < 6; k++) quad(A[k], B[k], B[k + 1], A[k + 1]); } }
+  if (c.guise) { const tint = srgb(c.guise.hood), zb = Math.min(...headIds.map((i) => P[i][2])) - 0.03 * U, zf = skullZ + 0.02 * U, S = 12, n = 26, arch = (s, k, lift = 0) => { const env = Math.sqrt(Math.max(0, 1 - s ** 3.2)), wide = (0.09 + 0.02 * Math.sin(Math.min(1, s * 2.2) * 1.57)) * U * lerp(0.35, 1, env) * k, base = J.neck[1] + (s < 0.25 ? 0.018 : 0.0) * U, topY = lerp(base + 0.05 * U, crownY + 0.052 * U - 0.03 * U * s, env) - (1 - k) * 0.3 * U; return Array.from({ length: n + 1 }, (_, j) => { const f = (j / n) * 2 - 1, q = 1 - Math.abs(f), a = q < 0.45 ? lerp(s < 0.35 ? 0.5 + s * 1.6 : 1.12, 1, Math.min(1, q / 0.24)) - 0.05 * Math.sin(q / 0.45 * 3.14) : (1 - ((q - 0.45) / 0.55) ** 2) ** 0.72, fold = 0.004 * U * Math.sin(q * 19 + s * 14); return [Math.sign(f) * a * (wide + fold), lerp(base, topY, q ** 0.92) + lift, lerp(zf, zb, s) - (q < 0.5 ? (0.5 - q) * 0.05 * U * (1 - s) : -(q - 0.5) * 0.035 * U * (1 - s))]; }); }, w = (i, j) => { const q = 1 - Math.abs((j / n) * 2 - 1); return q > 0.3 ? W({ head: 1 }) : q > 0.12 ? W({ head: 0.5, neck: 0.5 }) : W({ neck: 0.4, chest: 0.6 }); };
+    use('hood', cloth); const outer = Array.from({ length: S + 1 }, (_, i) => arch(i / S, 1)), inner = Array.from({ length: 8 }, (_, i) => arch(i / S * 0.98 + 0.012, 0.88)); const tone = (i, j) => tint.map((v) => v * (0.86 + 0.14 * Math.sin((1 - Math.abs((j / n) * 2 - 1)) * 19 + i * 1.3))); loft(outer, tone, w, 1); loft([outer[0], inner[0]], () => tint.map((v) => v * 0.55), w, 1); loft(inner, () => tint.map((v) => v * 0.05), w, -1);
+    // The mask: flat planes meeting on a ridge, like cut stone, with two narrow slits to see through.
+    use('mask', { name: 'leather', rough: 0.45 }); const stone = srgb(c.guise.mask), EDGE = [[1.25, 0.9], [0.8, 1.5], [0.2, 1.68], [-0.5, 1.56], [-1.1, 1.18], [-1.6, 0.62], [-1.95, 0.12]], HW = W({ head: 1 }), nose = onFace(0, eyeL[1] - fh * 0.5)[0][2], NX = 46, NY = 60;
+    const edge = (v) => { let i = 0; while (i < EDGE.length - 2 && EDGE[i + 1][0] > v) i++; return lerp(EDGE[i][1], EDGE[i + 1][1], clamp((EDGE[i][0] - v) / (EDGE[i][0] - EDGE[i + 1][0]))); }, seg = (u, v, a, b) => { const d = [b[0] - a[0], b[1] - a[1]], k = clamp(((u - a[0]) * d[0] + (v - a[1]) * d[1]) / (d[0] * d[0] + d[1] * d[1])); return [Math.hypot(u - a[0] - d[0] * k, v - a[1] - d[1] * k), k]; };
+    const high = (u, v) => ex * Math.min(0.1 - 0.3 * u, 0.42 - 0.72 * u, 0.62 - 0.5 * v - 0.25 * u, 0.62 + 0.5 * (v + 0.3) - 0.35 * u, 1.05 - 1.15 * u + 0.12 * v), P2 = []; for (let i = 0; i <= NY; i++) { const v = lerp(1.25, -1.95, i / NY), row = []; for (let j = 0; j <= NX; j++) { const u = ((j / NX) * 2 - 1) * edge(v), m = Math.abs(u), x = u * ex, y = eyeL[1] + v * fh; row.push({ u: m, v, p: [x, y, Math.max(nose + 0.006 * U + high(m, v), onFace(x, Math.max(y, eyeL[1] - fh * 1.6))[0][2] + 0.006 * U)] }); } P2.push(row); }
+    for (let i = 0; i < NY; i++) for (let j = 0; j < NX; j++) { const q = [P2[i + 1][j], P2[i + 1][j + 1], P2[i][j + 1], P2[i][j]], u = (q[0].u + q[1].u + q[2].u + q[3].u) / 4, v = (q[0].v + q[2].v) / 2, n = norm(cross(sub(q[1].p, q[0].p), sub(q[3].p, q[0].p))), soft = (d, w) => clamp(0.5 - d / w), ink = (u, v) => { const [e, k] = seg(u, v, [0.3, -0.1], [1.42, 0.36]), slot = soft(e - 0.05 - 0.085 * Math.sin(k * 2.6 + 0.2), 0.05), line = Math.max(soft(seg(u, v, [0.86, -0.4], [0.5, -1.45])[0] - 0.026, 0.05), soft(seg(u, v, [0.0, 0.62], [0.72, 1.1])[0] - 0.022, 0.05), soft(edge(v) - u - 0.05, 0.05)), lit = soft(e - 0.026, 0.05) * ss(0.08, 0.2, k) * ss(0.9, 0.75, k); return mix(mix(stone, stone.map((z) => z * 0.2), line), mix([0.004, 0.004, 0.005], srgb(0xe0a040), lit), slot); }; quad(...q.map((z) => vert(z.p, n, ink(z.u, z.v), HW))); } }
+}
+
 export function buildCharacter(name, c) {
   // ---------------------------------------------------------------- shape
   const P = base.map((v) => [...v]);
@@ -110,7 +128,7 @@ export function buildCharacter(name, c) {
   const cen = (f) => f.reduce((s, i) => add(s, P[i], 1 / f.length), [0, 0, 0]);
   const region = (i) => dominant[i], U = H / 1.75;
   const t = { // landmarks the tailoring rules measure from
-    ankle: J.footL[1], knee: J.shinL[1], hip: J.thighL[1], waist: J.spine[1], chest: J.chest[1], neck: J.neck[1], shoulderX: J.upperArmL[0], H,
+    ankle: J.footL[1], J, knee: J.shinL[1], hip: J.thighL[1], waist: J.spine[1], chest: J.chest[1], neck: J.neck[1], shoulderX: J.upperArmL[0], H,
     along: (p, s) => { const o = J['upperArm' + s], e = J['hand' + s]; return dot(sub(p, o), sub(e, o)) / dot(sub(e, o), sub(e, o)); }, // 0 shoulder, 1 wrist
     armLen: len(sub(J.handL, J.upperArmL)),
     mid: (y) => { const c = [J.hips, J.spine, J.chest, J.neck]; if (y <= c[0][1]) return c[0][2]; for (let i = 0; i < 3; i++) if (y <= c[i + 1][1]) return lerp(c[i][2], c[i + 1][2], (y - c[i][1]) / (c[i + 1][1] - c[i][1])); return c[3][2]; }, // depth of the spine at a height
@@ -156,8 +174,9 @@ export function buildCharacter(name, c) {
       // Turn a hem under wherever the cloth was cut, so it has visible thickness.
       ids.forEach((x, i) => { const y = ids[(i + 1) % ids.length]; if (x.q.edge && y.q.edge) { const rim = (z) => vert(add(z.e, z.q.n, -0.006 * H), z.q.n, z.col.map((v) => v * 0.45), z.q.w, z.uv); quad(y.i, x.i, rim(x), rim(y)); } });
     };
-    for (const f of shell) {
-      let poly = clip(f.map((i) => ({ id: String(i), p: P[i], n: N.get(i), w: weights[i], r: region(i) })), field, 'e');
+    const split = (q, k) => { if (!k || q.length !== 4) return [q]; const m = q.map((a, i) => { const b = q[(i + 1) % 4], e = mixV(a, b, 0.5, 'm'); e.id = a.id < b.id ? `(${a.id}^${b.id})` : `(${b.id}^${a.id})`; e.cut = false; return e; }), o = mixV(m[0], m[2], 0.5, 'o'); o.id = `[${q.map((a) => a.id).sort().join()}]`; o.cut = false; return q.flatMap((a, i) => split([a, m[i], o, m[(i + 3) % 4]], k - 1)); }; // a finer shell, for edges the coarse one cannot hold
+    for (const f of shell) for (const piece of split(f.map((i) => ({ id: String(i), p: P[i], n: N.get(i), w: weights[i], r: region(i) })), g.fine ?? 0)) {
+      let poly = clip(piece, field, 'e');
       if (!poly) continue;
       poly = poly.map((q) => (q.cut ? { ...q, edge: true } : q));
       let polys = [poly];
@@ -194,10 +213,10 @@ export function buildCharacter(name, c) {
     if (!bmap.has(i)) {
       const p = P[i], n = BN.get(i), r = region(i);
       let col = skin.map((v) => v * (1 + 0.05 * wob(p[0] / U * 46, p[1] / U * 46, p[2] / U * 46)));
-      if (/fingers|hand|foot/.test(r)) { if (n[1] < -0.25) col = mix(col, srgb(c.palm ?? 0xc99a78), 0.45); const nail = /fingers/.test(r) ? 0.12 : 0; col = mix(col, blush, nail); }
+      if (c.gloves && /fingers|hand/.test(r)) col = srgb(c.gloves); else if (/fingers|hand|foot/.test(r)) { if (n[1] < -0.25) col = mix(col, srgb(c.palm ?? 0xc99a78), 0.45); const nail = /fingers/.test(r) ? 0.12 : 0; col = mix(col, blush, nail); }
       if (cut) { const d = cut[i]; col = d < 0 ? mix(col, cool.map((v, q) => v * [0.85, 0.62, 0.55][q]), clamp(-d) * 0.85) : col.map((v) => v * (1 + 0.22 * clamp(d))); }
       if (/foreArm|shin/.test(r)) { const j = J[r]; col = mix(col, cool, 0.18 * G(len(sub(p, j)), 0, 0.05 * U)); }
-      if (r === 'head' || r === 'neck') {
+      if (c.guise && (r === 'head' || r === 'neck')) col = [0.006, 0.005, 0.006]; else if (r === 'head' || r === 'neck') {
         const u = Math.abs(p[0]) / ex, v = (p[1] - eyeL[1]) / fh, fz = p[2] > headC[2] + 0.02 * U ? 1 : 0; // face units: eyes at (1,0), mouth at (0,-1)
         const lipA = clamp((lipW[i] - 0.5) * 2.4) * ss(1.05, 0.8, u) * ss(0.42, 0.3, Math.abs(v + 1));
         const add2 = (tone, k) => { col = mix(col, tone, k * fz * (1 - lipA)); };
@@ -254,6 +273,7 @@ export function buildCharacter(name, c) {
     for (let a = 0; a <= 8; a++) { const row = [], th = (a / 8) * Math.PI; for (let b = 0; b <= seg; b++) { const ph = (b / seg) * Math.PI * 2, l = [Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)], q = add(add(x.map((v) => v * l[0] * rx), ax, l[1] * ry), z, l[2] * rz), n = norm(add(add(x.map((v) => v * l[0] / rx), ax, l[1] / ry), z, l[2] / rz)), groove = 0.72 + 0.28 * Math.abs(Math.sin(ph * 5 + l[1] * 3)); row.push(vert(add(o, q), n, col.map((v) => v * groove), w)); } rows.push(row); }
     for (let a = 0; a < 8; a++) for (let b = 0; b < seg; b++) quad(rows[a][b], rows[a][b + 1], rows[a + 1][b + 1], rows[a + 1][b]);
   };
+  if (c.funnel || c.guise) extras(c, { P, J, U, H, t, use, vert, quad, eyeL, ex, fh, mouth, crownY, skullZ, headC, headIds, onFace });
   if (h.style !== 'none') {
     if (h.style === 'curls') use('curls', { name: 'hair', rough: 0.5, tex: { strands: true } });
     const scalpIds = new Set(), m = new Map(), tip = srgb(h.tip ?? h.color);

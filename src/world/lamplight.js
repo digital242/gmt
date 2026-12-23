@@ -59,7 +59,12 @@ const SHADE = `
     #ifdef USE_CLEARCOAT
       clearcoatSpecularIndirect = shine * 0.05;
     #endif
-  } }
+  }
+  #ifdef PERSON
+  else { vec3 wn = toWorld * normal, wv = normalize(cameraPosition - lp); float f = max(0.0, dot(wn, wv)), low = 0.5 - 0.5 * wn.y; // sunlit ground throws warm light back up at people, and the sky catches their edges
+    vec3 bounce = hemisphereLights[0].groundColor * (0.34 + 0.5 * low) * f + hemisphereLights[0].skyColor * 0.55 * pow(1.0 - f, 3.0) * (0.4 + 0.6 * max(0.0, wn.y + 0.5)); reflectedLight.indirectDiffuse += bounce * material.diffuseContribution * 1.25; }
+  #endif
+  }
 `;
 /** Teach a material to see by lamplight. Safe to call twice, and on anything. */
 export function lamplit(m) {

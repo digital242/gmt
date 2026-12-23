@@ -21,6 +21,7 @@ const MOTIF = {
     return [on && r < 0.33 && r > 0.1 ? 1 : 0, on && r <= 0.1 ? 0.6 : 0];
   },
   leheriya: (x, y) => { const z = Math.abs(cell(x, 2)) * N / 2 * 0.9, u = cell(y + z, 8); return [Math.abs(u) < 0.17 ? 1 : 0, Math.abs(u - 0.3) < 0.05 ? 1 : 0]; },
+  wraps: (x, y) => { const b = (((y - x * 0.2) / N * 5) % 1 + 1) % 1, d = (((y + x * 0.2 + 30) / N * 5) % 1 + 1) % 1; return [Math.min(1, (b < 0.055 ? 0.95 : b < 0.2 ? 0.3 * (1 - (b - 0.055) / 0.145) : 0) + (d < 0.03 ? 0.35 : 0) + (hash(x, y >> 3) > 0.8 ? 0.06 : 0)), 0]; }, // strips of linen wound round and round
   denim: (x, y) => [((x + y) % 4 < 1 ? 0.35 : 0) + hash(x, 3) * 0.25, 0],
   leather: (x, y) => { const g = (hash(x >> 2, y >> 2) + hash(x >> 1, y >> 1)) / 2; return [g > 0.72 ? 0.35 : 0, 0]; },
 };

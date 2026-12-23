@@ -30,6 +30,7 @@ import { Passage } from './world/passage.js';
 import { PassageView } from './world/passage-view.js';
 import { Puffs } from './world/puffs.js';
 import { Sky, TIME } from './world/sky.js';
+import { Lens } from './world/lens.js';
 import { Streamer } from './world/streamer.js';
 import { Townsfolk } from './world/townsfolk.js';
 import { UI } from './ui/ui.js';
@@ -41,10 +42,10 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.86;
 
 const saved = (() => { try { return JSON.parse(localStorage.getItem('neeche') ?? '{}'); } catch { return {}; } })();
-const options = { volume: 0.8, sens: 1, invert: false, quality: matchMedia('(pointer: coarse)').matches ? 'medium' : 'high', ...saved, ...(query.has('quality') && { quality: query.get('quality') }) };
-const QUALITY = { high: { px: 1.75, shadow: 2048, reach: 1, folk: 12 }, medium: { px: 1.25, shadow: 1024, reach: 0.85, folk: 8 }, low: { px: 0.8, shadow: 1024, reach: 0.65, folk: 5 } };
+const OUTFITS = [{ id: 'veer_cloak', name: 'The crimson cloak' }, { id: 'veer_guard', name: 'The stepwell guard' }, { id: 'veer', name: 'The black shirt' }], options = { outfit: 'veer_cloak', volume: 0.8, sens: 1, invert: false, quality: matchMedia('(pointer: coarse)').matches ? 'medium' : 'high', ...saved, ...(query.has('quality') && { quality: query.get('quality') }), ...(query.has('outfit') && { outfit: query.get('outfit') }) };
+const QUALITY = { high: { px: 1.75, shadow: 2048, reach: 1, folk: 12, taps: 12 }, medium: { px: 1.25, shadow: 1024, reach: 0.85, folk: 8, taps: 7 }, low: { px: 0.8, shadow: 1024, reach: 0.65, folk: 5, taps: 0 } };
 
-const scene = new THREE.Scene(), col = new CollisionWorld(), sky = new Sky(scene, renderer), materials = makeMaterials(), city = new Streamer(scene, col, materials);
+const scene = new THREE.Scene(), col = new CollisionWorld(), sky = new Sky(scene, renderer), lens = new Lens(renderer), materials = makeMaterials(), city = new Streamer(scene, col, materials);
 const hero = new Controller(col), cam = new FollowCamera(col), ui = new UI(), input = new Input(canvas), audio = new Audio();
 const arena = new Arena(col), veer = new Fighter(hero, { side: 'us', name: 'Hedzi', heal: 10 }), crew = new Crew(col, arena), mate = new Companion(col, arena), trail = new Trail(), story = new Debt(crew, mate, arena), gang = new Gang(scene, crew, col), puffs = new Puffs(scene), training = new Training(), fans = new Admirers(col), gym = new GymView(scene);
 materials.lake.uniforms.air = sky.u.dark; const passage = new Passage(col), descent = new Descent(passage), doors = new PassageView(scene, materials, passage);
@@ -52,7 +53,12 @@ const folk = new Townsfolk(scene, col, QUALITY[options.quality]?.folk ?? 9), cas
 let who = 'baby', era = 0, paused = false, started = false, walking = false, debug = false, still = 0, change = null, pixel = 1, frame = 16, near = null, sunk = false, wet = 0, stroke = 0, found = false, act = null, fight = 0, lock = null, aim = null, freeze = 0, taught = false, hurt = 0, alone = 0, dead = 0, last = performance.now(), clock = 0;
 
 // ------------------------------------------------------------------ people
-async function meet(name) { const p = await person(name); p.root.visible = false; scene.add(p.root); cast[name] = p; return p; }
+async function meet(name) { const p = await person(name); p.root.visible = false; scene.add(p.root, ...p.cloth.map((c) => c.mesh)); cast[name] = p; return p; }
+/** Let whatever hangs from his shoulders hang. Out of the way at the wheel; thrown back to run and to fight. */
+function drape(dt) {
+  for (const p of new Set(Object.values(cast))) if (p.cloth.length) { const mine = p === cast.veer, on = p.root.visible && !(garage?.ride && garage.ride.kind !== 'bike' && mine && who === 'veer'), busy = mine && who === 'veer' ? Math.max(smooth(2.5, 5.5, hero.speed) * 0.75, fight > 0 || !veer.free || drill || garage?.ride || hero.mode !== 'ground' ? 1 : 0) : mate.f.blade ? 1 : 0.3, floor = mine && who === 'veer' && !garage?.ride ? (hero.grounded ? hero.pos.y : hero.pos.y - 1.5) : p.root.position.y;
+    for (const c of p.cloth) { if (!on) { c.mesh.visible = false; c.fresh = true; continue; } c.update(dt, { floor, sweep: film ? 0.1 : busy, wind: city.deep === 'above' ? { x: 1.4, z: 0.5 } : null, wet: mine && hero.mode === 'swim' ? 1 : 0 }); c.mesh.visible = true; } }
+}
 const body = () => cast[who];
 let garage = null; // the car and the motorbike: made after the first picture, long before anyone is old enough to drive
 const friend = () => (story.hired && era ? cast[who === 'tara' ? 'veer' : 'tara'] : null); // the body of whoever you are not
@@ -63,7 +69,14 @@ function worth(name = who) {
 }
 const bodies = {}; // Hedzi before, on the way, and after
 /** Change the body he walks about in, on the spot. */
-function reshape() { const p = bodies[training.shape.model]; if (!p || p === cast.veer) return; const old = cast.veer, on = old.root.visible; old.root.visible = false; cast.veer = p; p.view = undefined; p.root.visible = on; }
+/** Which model he is just now: these clothes, on the body the gym has made. */
+const looks = (shape = training.shape) => (OUTFITS.some((o) => o.id === options.outfit) ? options.outfit : OUTFITS[0].id) + shape.model.slice(4), coming = new Set();
+function fetchBody(name, then) { if (bodies[name]) return then?.(); if (coming.has(name)) return; coming.add(name); person(name).then((p) => { p.root.visible = false; scene.add(p.root, ...p.cloth.map((c) => c.mesh)); bodies[name] = p; then?.(); }).catch((e) => console.error(`${name} could not be fetched.`, e)).finally(() => coming.delete(name)); }
+function reshape() {
+  const name = looks(), p = bodies[name]; if (!cast.veer || p === cast.veer) return; if (!p) return fetchBody(name, reshape); const old = cast.veer, on = old.root.visible; old.root.visible = false; for (const c of old.cloth) { c.mesh.visible = false; c.fresh = true; }
+  p.root.position.copy(old.root.position); p.root.rotation.copy(old.root.rotation); cast.veer = p; p.view = undefined; p.root.visible = on;
+}
+function dress(id = OUTFITS[(OUTFITS.findIndex((o) => o.id === options.outfit) + 1) % OUTFITS.length].id) { options.outfit = id; form.outfit.value = id; apply(); reshape(); ui.caption(OUTFITS.find((o) => o.id === id).name, 1.8); }
 /** Change places: you go on as the other one, from where they stand, and the camera walks over. */
 function swap() {
   if (!era || change || garage?.ride || !cast.tara || !cast.veer) return; if (!story.hired) return ui.caption('You have not met Tara yet', 2); if (!mate.here || mate.mode === 'ride' || mate.mode === 'replay' || !veer.free || !mate.f.free || hero.mode !== 'ground' || !hero.grounded || mate.d > 40) return;
@@ -118,7 +131,7 @@ function uncle(dt) { const b = cast.iqbal; if (!b) return; if (!era) { b.root.vi
 // ------------------------------------------------------------------ the gym
 let drill = null; // { st, back, rest }: at a machine, or the week that passes after a set
 function train(st) {
-  if (drill || !veer.free) return; drill = { st, back: { ...hero.pos, yaw: hero.yaw }, rest: 0 }; training.begin(st); hero.crouching = false; hero.vel.x = hero.vel.y = hero.vel.z = 0; veer.reset(); Object.assign(hero.pos, { x: st.x, y: st.y, z: st.z }); hero.yaw = st.yaw; cam.glide(drill.back, hero.pos); drill.turn = st.yaw + (st.kind === 'bench' ? 2.3 : st.kind === 'press' ? 0.55 : 0.6); cast.veer.view = undefined; ui.hint([[['Space'], 'On the beat'], [['E'], 'Stop']], 12); audio.scuff(0.3);
+  if (drill || !veer.free) return; drill = { st, back: { ...hero.pos, yaw: hero.yaw }, rest: 0 }; training.begin(st); { const next = SHAPES[SHAPES.indexOf(training.shape) + 1]; if (next) fetchBody(looks(next)); } hero.crouching = false; hero.vel.x = hero.vel.y = hero.vel.z = 0; veer.reset(); Object.assign(hero.pos, { x: st.x, y: st.y, z: st.z }); hero.yaw = st.yaw; cam.glide(drill.back, hero.pos); drill.turn = st.yaw + (st.kind === 'bench' ? 2.3 : st.kind === 'press' ? 0.55 : 0.6); cast.veer.view = undefined; ui.hint([[['Space'], 'On the beat'], [['E'], 'Stop']], 12); audio.scuff(0.3);
 }
 function quit() { if (!drill) return; const b = drill.back; training.stop(); drill = null; gym.rack(); ui.drill(null); hero.teleport(b.x, b.z, b.yaw); hero.pos.y = b.y; if (cast.veer) cast.veer.view = undefined; ui.hint([]); }
 /** One step at the machine. The week afterwards goes over the city in one breath, and the body that comes out of it is his. */
@@ -225,16 +238,16 @@ function pressed(inp) {
   const P = inp.pressed; if (P.has('pause') || P.has('help')) return pause(!paused); if (paused) return;
   if (P.has('pace')) { walking = !walking; ui.caption(walking ? 'Walking' : 'Running', 1.2); }
   if (P.has('use') && !drill) { if (P.has('light')) P.delete(act && fight <= 0 ? 'light' : 'use'); if (P.has('use')) { if (garage?.ride) garage.leaving = !garage.leaving; else act?.go?.(); act = null; } }
-  if (drill || film || due > 0) { P.delete('age'); P.delete('swap'); } if (P.has('age')) grow(era ? 0 : 1, 2.6); if (P.has('swap')) swap(); if (P.has('debug')) { debug = !debug; if (!debug) ui.debug(null); }
+  if (drill || film || due > 0) { P.delete('age'); P.delete('swap'); P.delete('outfit'); } if (P.has('age')) grow(era ? 0 : 1, 2.6); if (P.has('swap')) swap(); if (P.has('outfit') && era && who === 'veer' && !change) dress(); if (P.has('debug')) { debug = !debug; if (!debug) ui.debug(null); }
 }
 function begin() { if (started) return; started = true; audio.start(); ui.title(false); if (query.has('skip')) { cam.go = true; announce(); } else due = 9; canvas.focus({ preventScroll: true }); }
 function pause(on) { paused = on; input.enabled = !on; ui.menu(on); audio.pause(on); if (on) input.release(); else { last = performance.now(); canvas.focus({ preventScroll: true }); } }
 
 // ------------------------------------------------------------------ picture and settings
 function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, QUALITY[options.quality].px) * pixel); renderer.setSize(w, h, false); materials.halo.uniforms.tall.value = h * renderer.getPixelRatio(); cam.cam.aspect = w / h; cam.cam.updateProjectionMatrix(); }
-function apply() { const q = QUALITY[options.quality] ?? QUALITY.high; audio.setVolume(options.volume); cam.sens = options.sens; cam.invert = options.invert; city.scale = q.reach; if (sky.sun.shadow.mapSize.x !== q.shadow) { sky.sun.shadow.mapSize.set(q.shadow, q.shadow); sky.sun.shadow.map?.dispose(); sky.sun.shadow.map = null; } resize(); try { localStorage.setItem('neeche', JSON.stringify(options)); } catch { /* settings simply reset next time */ } }
+function apply() { const q = QUALITY[options.quality] ?? QUALITY.high; audio.setVolume(options.volume); cam.sens = options.sens; cam.invert = options.invert; city.scale = q.reach; lens.set(q.taps); if (sky.sun.shadow.mapSize.x !== q.shadow) { sky.sun.shadow.mapSize.set(q.shadow, q.shadow); sky.sun.shadow.map?.dispose(); sky.sun.shadow.map = null; } resize(); try { localStorage.setItem('neeche', JSON.stringify(options)); } catch { /* settings simply reset next time */ } }
 const form = document.querySelector('#options'); for (const [k, v] of Object.entries(options)) if (form[k]) form[k][typeof v === 'boolean' ? 'checked' : 'value'] = v;
-form.addEventListener('input', () => { Object.assign(options, { volume: +form.volume.value, sens: +form.sens.value, invert: form.invert.checked, quality: form.quality.value }); pixel = 1; apply(); }); document.querySelector('#resume').addEventListener('click', () => pause(false)); addEventListener('resize', resize);
+form.addEventListener('input', () => { Object.assign(options, { volume: +form.volume.value, sens: +form.sens.value, invert: form.invert.checked, quality: form.quality.value, outfit: form.outfit.value }); pixel = 1; apply(); reshape(); }); document.querySelector('#resume').addEventListener('click', () => pause(false)); addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => { if (document.hidden && started && !paused) pause(true); });
 
 /** Rings round a swimmer, and thick green light whenever the camera itself goes under. */
@@ -250,20 +263,20 @@ function overlay() { const i = renderer.info.render; ui.debug([`${fps.toFixed(0)
 function tick(now) {
   const ms = now - last; last = now; const dt = Math.min(0.1, ms / 1000), inp = input.read(dt); ui.device(input.device); pressed(inp);
   if (!paused && dt > 0) {
-    const go = freeze > 0 ? dt * 0.12 : dt; freeze = Math.max(0, freeze - dt); const n = Math.max(1, Math.ceil(go / 0.0185)); for (let i = 0; i < n; i++) simulate(go / n, inp); cam.lock = lock?.pos ?? null; puffs.update(go);
+    const go = freeze > 0 ? dt * 0.12 : dt; freeze = Math.max(0, freeze - dt); const n = Math.max(1, Math.ceil(go / 0.0185)); for (let i = 0; i < n; i++) { simulate(go / n, inp); drape(go / n); } cam.lock = lock?.pos ?? null; puffs.update(go);
     const ride = garage?.ride, room = cam.update(dt, hero.pos, inp, hero.speed, ride ? hero.speed > 13 : hero.sprinting, hero.yaw); if (body() && !film) body().root.visible = cam.shot > 0.6 || room > (hero.stage === 'baby' ? 0.5 : 0.85);
     ui.drill(drill ? { name: drill.rest ? training.shape.name : drill.st.name, ...(!drill.rest && training.set && { rep: Math.min(REPS, training.set.rep + 1), of: REPS, beat: training.beat, word: training.set.word }), strength: training.strength / 100, stamina: training.stamina / 100 } : null); ui.prompt(act?.text ?? null, act?.short); ui.fighting(fight > 0 && !ride); ui.jumpLabel(ride ? 'Brake' : !era ? 'Up' : fight > 0 ? 'Dodge' : 'Jump'); ui.marks(era && !film ? heads() : []); ui.vitals(era && (fight > 0 || hurt > 0) ? [veer, ...(mate.here ? [mate.f] : [])].map((f) => ({ name: f.name, hp: f.hp / f.max, wind: f.wind / 100, spent: f.spent, gear: f.gear ? `${f.gear.name}  ${f.armed}` : 'Bare hands' })) : null); water(dt);
     city.update(hero.pos.x, hero.pos.z, change || film ? 7 : ride ? 5 : 3.5, hero.pos.y, cam.cam.position); doors.update(city.deep); if (city.deep !== 'above' || indoors(hero.pos)) stand([hero.pos, ...(mate.here ? [mate.pos] : []), ...folk.list.filter((q) => q.root.visible).map((q) => q.pos)]); renderer.shadowMap.autoUpdate = city.sunlit !== false; sky.update(dt, hero.pos, cam.cam); audio.update(cam.cam, city.deep === 'city' ? Math.hypot(hero.pos.x, hero.pos.z + 134) * 0.6 : Math.hypot(hero.pos.x, hero.pos.z + 14), sky.cave); adapt(ms);
   }
-  renderer.render(scene, cam.cam); if (debug) overlay();
+  lens.draw(scene, cam.cam, sky); if (debug) overlay();
 }
 
 // ------------------------------------------------------------------ start: the street is standing before the first picture is drawn
 await document.fonts.load('700 40px Inter'); gang.furnish();
 hero.setStage('baby'); city.prime(SPAWN.x, SPAWN.z); hero.teleport(SPAWN.x, SPAWN.z, SPAWN.yaw); cam.snap(hero.pos, 0); cam.shot = query.has('skip') ? 0 : 1; apply(); input.first = begin; if (query.has('skip')) begin();
 sky.reflect(materials.water, ...Object.values(vehicleMaterials()));
-meet('baby').then(() => { if (who === 'baby') wear('baby'); reel = new Reel(scene, col, cast, groundHeight); reel.rest(0, query.has('skip')); garage = new Garage(scene, col); return query.has('skip') ? null : meet('mother'); }).then(() => meet('veer')).then(() => meet('tara')).then(() => Promise.all(['iqbal', 'veer_boy', 'veer_teen'].map(meet))).then(() => gang.summon()).then(() => folk.summon()).then(async () => { bodies.veer = cast.veer; for (const n of ['veer_fit', 'veer_buff']) bodies[n] = await meet(n); reshape(); }).catch((e) => console.error('A character could not be fetched.', e));
+meet('baby').then(() => { if (who === 'baby') wear('baby'); reel = new Reel(scene, col, cast, groundHeight); reel.rest(0, query.has('skip')); garage = new Garage(scene, col); return query.has('skip') ? null : meet('mother'); }).then(() => person(looks())).then((p) => { p.root.visible = false; scene.add(p.root, ...p.cloth.map((c) => c.mesh)); bodies[p.name] = cast.veer = p; reshape(); }).then(() => meet('tara')).then(() => Promise.all(['iqbal', 'veer_boy', 'veer_teen'].map(meet))).then(() => gang.summon()).then(() => folk.summon()).catch((e) => console.error('A character could not be fetched.', e));
 renderer.setAnimationLoop(tick);
 
 /** For the tests and the curious. */
-window.__neeche = { passage, descent, turns: () => SPIRAL.filter((q) => q.kind === 'corner').map((q) => [(q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2]), scene, renderer, hero, cam, city, sky, folk, cast, col, options, ui, input, audio, grow, wear, load, simulate, pressed, board, alight, water, get garage() { return garage; }, arena, veer, crew, mate, trail, get film() { return film; }, get reel() { return reel; }, roll, RAISED, LEFT, training, fans, gym, train, reshape, worth, bodies, get drill() { return drill; }, story, gang, puffs, swap, get near() { return near; }, get act() { return act; }, get fight() { return fight; }, get lock() { return lock; }, get era() { return era; }, get who() { return who; }, get changing() { return !!change; }, get started() { return started; }, get clock() { return clock; }, setWho: wear, stop: () => renderer.setAnimationLoop(null), tick };
+window.__neeche = { drape, lens, passage, descent, turns: () => SPIRAL.filter((q) => q.kind === 'corner').map((q) => [(q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2]), scene, renderer, hero, cam, city, sky, folk, cast, col, options, ui, input, audio, grow, wear, load, simulate, pressed, board, alight, water, get garage() { return garage; }, arena, veer, crew, mate, trail, get film() { return film; }, get reel() { return reel; }, roll, RAISED, LEFT, training, fans, gym, train, reshape, worth, bodies, get drill() { return drill; }, story, gang, puffs, swap, get near() { return near; }, get act() { return act; }, get fight() { return fight; }, get lock() { return lock; }, get era() { return era; }, get who() { return who; }, get changing() { return !!change; }, get started() { return started; }, get clock() { return clock; }, setWho: wear, stop: () => renderer.setAnimationLoop(null), tick };
