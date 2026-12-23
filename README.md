@@ -139,7 +139,7 @@ To skip ahead, press T to grow up and M for money: the first press of M also fre
 npm test
 ```
 
-122 checks on the town, the city and what lies below, movement, driving, fighting, training, story, the childhood, Rane, Kharghar's crowds, traffic and story, the garage, the haveli and saving.
+170 checks on the town, the city and what lies below, movement, driving, fighting, training, story, the childhood, Rane, Kharghar's crowds, traffic and story, the garage, the haveli and saving.
 
 ```bash
 npm run build && npm run test:browser
