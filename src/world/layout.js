@@ -128,6 +128,8 @@ function buildLots() {
   // Iqbal's garage: the chowk-facing plot nearest its marker.
   const g = lots.reduce((m, l) => (Math.hypot(l.cx - GARAGE.x, l.z0 - GARAGE.z) < Math.hypot(m.cx - GARAGE.x, m.z0 - GARAGE.z) ? l : m));
   Object.assign(g, { kind: 'house', shop: false, garage: true, floors: 2, stairs: false, color: 0x9fb3c4 });
+  // The gym: a walk-in ground floor on the east side of the chowk, once the years have passed.
+  Object.assign(lots.find((l) => l.face === 'W' && l.x0 > 36 && l.x0 < 37 && l.z0 < 3.7 && l.z1 > 3.7), { kind: 'house', shop: false, gym: true, floors: 3, stairs: false, color: 0xe8d8b8 });
   return lots;
 }
 export const LOTS = buildLots();

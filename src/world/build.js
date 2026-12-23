@@ -2,6 +2,7 @@
 import { makeRng, hash2 } from '../core/math.js';
 import { Batch, Wall } from './batch.js';
 import { DOOR } from './below-plan.js';
+import { GYM } from './gym-plan.js';
 import { ALLEYS, CELL, CHUNK, HALF, SHAFT, TANK, WELL, groundHeight, inPit, lotsIn, paving, propsIn, terrainRaw } from './layout.js';
 
 const TRIM = 0xeadcc0, SAND = 0xcfa878, SANDDARK = 0xa8825a, WOOD = 0x6b4426, IRON = 0x3a3532;
@@ -45,7 +46,7 @@ const lowest = (x0, x1, z0, z1) => { let lo = 1e9, hi = -1e9; for (const x of [x
 
 // ------------------------------------------------------------------ houses
 function house(out, l, era) {
-  const rng = makeRng(l.id, 1, 77), S = out.shell, D = out.detail, [lo, hi] = lowest(l.x0, l.x1, l.z0, l.z1), base = hi + 0.12, colr = era ? l.color : aged(l.color), trim = rng.chance(0.75) ? TRIM : mul(l.color, 1.18);
+  let rng = makeRng(l.id, 1, 77); const S = out.shell, D = out.detail, [lo, hi] = lowest(l.x0, l.x1, l.z0, l.z1), base = hi + 0.12, colr = era ? l.color : aged(l.color), trim = rng.chance(0.75) ? TRIM : mul(l.color, 1.18);
   let { x0, x1, z0, z1 } = l;
   const front = l.face, along = front === 'N' || front === 'S';
   // An outside staircase takes a slice off one end of the plot.
@@ -53,9 +54,13 @@ function house(out, l, era) {
   if (l.stairs) { if (along) { stairU = [x1 - SW, x1]; x1 -= SW; } else { stairU = [z1 - SW, z1]; z1 -= SW; } }
   const top = base + l.floors * FLOOR, roofWall = 0.85, fw = new Wall(D, front, x0, x1, z0, z1), sw = new Wall(S, front, x0, x1, z0, z1), W = fw.len;
 
-  S.box('stone', x0, lo - 0.5, z0, x1, base + 0.55, z1, SANDDARK, { ao: 0.6, skip: 'tb' });
-  S.box('plaster', x0, base + 0.55, z0, x1, top, z1, colr, { ao: 0.86 });
-  solid(out, x0, lo - 2, z0, x1, top, z1);
+  const walkIn = l.gym && era;
+  if (walkIn) gymShell(out, sw, fw, l, lo, base, top, colr, trim);
+  else {
+    S.box('stone', x0, lo - 0.5, z0, x1, base + 0.55, z1, SANDDARK, { ao: 0.6, skip: 'tb' });
+    S.box('plaster', x0, base + 0.55, z0, x1, top, z1, colr, { ao: 0.86 });
+    solid(out, x0, lo - 2, z0, x1, top, z1);
+  }
   // Parapet with a coping you can hop.
   for (const [a, b, c, d] of [[x0, z0, x1, z0 + 0.25], [x0, z1 - 0.25, x1, z1], [x0, z0 + 0.25, x0 + 0.25, z1 - 0.25], [x1 - 0.25, z0 + 0.25, x1, z1 - 0.25]]) {
     // The parapet opens where the staircase arrives.
@@ -72,16 +77,17 @@ function house(out, l, era) {
 
   // Raised front step.
   const doorU = W * rng.range(0.32, 0.68), fh = base;
-  if (!l.shop && !l.garage) { fw.box('stone', doorU - 1.1, doorU + 1.1, lo - 0.4, fh + 0.22, 0, 0.6, SAND); const q = fw.bounds(doorU - 1.1, doorU + 1.1, 0, 0.6); solid(out, q.x0, lo - 1, q.z0, q.x1, fh + 0.22, q.z1, true); }
+  if (!l.shop && !l.garage && !walkIn) { fw.box('stone', doorU - 1.1, doorU + 1.1, lo - 0.4, fh + 0.22, 0, 0.6, SAND); const q = fw.bounds(doorU - 1.1, doorU + 1.1, 0, 0.6); solid(out, q.x0, lo - 1, q.z0, q.x1, fh + 0.22, q.z1, true); }
 
   // Ground floor.
   if (l.garage) garage(out, fw, W, base, era);
   else if (l.shop) shop(out, fw, W, base, lo, rng, era, l);
-  else {
+  else if (!walkIn) {
     fw.arch(doorU, fh + 0.22, 1.15, 2.35, { panel: 'wood', panelHex: rng.pick(DOORS), frame: trim, depth: 0.13, border: 0.2, cusps: 2 });
     for (const u of [doorU - 2.4, doorU + 2.4]) if (u > 0.9 && u < W - 0.9) windowAt(out, fw, u, fh + 1.05, rng, trim, true);
     if (rng.chance(0.4)) for (const s of [-1, 1]) D.lathe('clay', ...fw.at(doorU + s * 0.85, fh + 0.22, 0.35), [[0.1, 0], [0.17, 0.12], [0.15, 0.26], [0.18, 0.3]], 0xb5623a, 8);
   }
+  if (l.gym) rng = makeRng(l.id, 2, 77); // the same windows upstairs, whatever becomes of the ground floor
   // Upper floors.
   const n = Math.max(2, Math.round(W / 2.7));
   for (let f = 1; f < l.floors; f++) {
@@ -148,6 +154,20 @@ function shop(out, w, W, base, lo, rng, era, l) {
     for (const s of [-1, 1]) w.b.rod('metal', w.at(u + s * aw, ay - 0.55, 1.75), w.at(u + s * aw, ay - 0.9, 0.02), 0.018, IRON);
     if (era && rng.chance(0.7)) w.b.lathe('glow', ...w.at(u, ay - 0.65, 0.9), [[0, 0], [0.05, 0.03], [0.055, 0.08], [0.02, 0.14], [0, 0.15]], 0xffc873, 8);
   }
+}
+
+/** A ground floor you can walk into: a shell round the room, two open doorways, a ceiling with the rest of the house on it. */
+function gymShell(out, sw, fw, l, lo, base, top, colr, trim) {
+  const S = out.shell, D = out.detail, { x0, x1, z0, z1 } = l, F = GYM.y, r = GYM.room, up = base + FLOOR, lid = F + GYM.high, doors = GYM.doors.map((d) => [d.z0 - z0, d.z1 - z0, F + d.h]).sort((a, b) => a[0] - b[0]);
+  S.box('stone', x0, lo - 0.5, z0, x1, F, z1, SANDDARK, { ao: 0.6 }); S.box('stone', x0, F, z0, x1, base + 0.55, z1, SANDDARK, { ao: 1, skip: 'wtb' }); S.box('plaster', x0, base + 0.55, z0, x1, up, z1, colr, { ao: 0.86, skip: 'wtb' }); S.box('plaster', x0, up, z0, x1, top, z1, colr, { ao: 1, skip: 'tb' });
+  let u = 0; for (const [a, b] of [...doors, [sw.len, sw.len]]) { sw.sheet('stone', u, a, F, base + 0.55, SANDDARK); sw.sheet('plaster', u, a, base + 0.55, up, colr); u = b; }
+  for (const [a, b, h] of doors) { sw.sheet('plaster', a, b, h, up, colr); fw.box('stone', a - 0.16, a + 0.02, F, h + 0.16, -0.42, 0.1, trim, { skip: '' }); fw.box('stone', b - 0.02, b + 0.16, F, h + 0.16, -0.42, 0.1, trim, { skip: '' }); fw.box('stone', a, b, h - 0.02, h + 0.16, -0.42, 0.1, trim, { skip: '' }); fw.box('stone', a - 0.16, b + 0.16, lo - 0.4, F - 0.01, 0, 0.34, SAND); }
+  S.poly('plaster', [[r.x0 - 0.3, lid - 0.01, r.z0 - 0.3], [r.x1 + 0.3, lid - 0.01, r.z0 - 0.3], [r.x1 + 0.3, lid - 0.01, r.z1 + 0.3], [r.x0 - 0.3, lid - 0.01, r.z1 + 0.3]], [0, -1, 0], 0xe9e4da);
+  for (const q of GYM.lamps) { D.box('metal', q.x - 0.72, lid - 0.07, q.z - 0.09, q.x + 0.72, lid - 0.01, q.z + 0.09, 0xcfcabd, { skip: '' }); D.box('glow', q.x - 0.68, lid - 0.1, q.z - 0.05, q.x + 0.68, lid - 0.07, q.z + 0.05, 0xf4f1e6, { skip: '' }); }
+  const mid = (doors[0][1] + doors[1][0]) / 2; out.signs.push({ text: 'SURYA GYM', at: fw.at(mid, F + 2.78, 0.16), n: fw.n, w: 4.6, h: 0.8, bg: '#1b2a3a', fg: '#f0c050' }, { text: 'TRAIN HARD. OWE NOBODY.', at: fw.at(mid, F + 1.75, 0.06), n: fw.n, w: 2.7, h: 0.5, bg: '#7a2417', fg: '#f2ddb0' });
+  // Solid: the slab, the walls round the room, the rest of the house above, and everything heavy.
+  solid(out, x0, lo - 2, z0, x1, F, z1); solid(out, x0, lid, z0, x1, top, z1); const wall = (a, b, c, d, y = F, h = lid) => solid(out, a, y, b, c, h, d, true); wall(x0, z0, x1, r.z0); wall(x0, r.z1, x1, z1); wall(r.x1, r.z0, x1, r.z1);
+  let z = r.z0; for (const d of [...GYM.doors].sort((a, b) => a.z0 - b.z0)) { wall(x0, z, r.x0, d.z0); wall(x0, d.z0, r.x0, d.z1, F + d.h); z = d.z1; } wall(x0, z, r.x0, r.z1); for (const q of GYM.solids) wall(q.x0, q.z0, q.x1, q.z1, F, F + q.h);
 }
 
 function garage(out, w, W, base, era) {

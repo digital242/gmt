@@ -2,6 +2,7 @@
 // poured into one small block of 3D pixels: how much light, what colour, and from which way. Every surface and every person
 // under the city looks itself up in it. Above the ground none of this applies and the sun does the work.
 import * as THREE from 'three';
+import { GYM } from './gym-plan.js';
 import { C, LAMPS, LANTERNS, TOWER, ring } from './below-plan.js';
 
 const LO = [-93, -62, C.z - 93], SIZE = [186, 58, 186], N = [84, 29, 84], TOP = 3.2;
@@ -21,13 +22,16 @@ export function pour() {
 }
 const tex = (data) => { const t = new THREE.Data3DTexture(data, N[0], N[2], N[1]); t.format = THREE.RGBAFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.ClampToEdgeWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
 const p = pour(), COUNT = 12;
-export const LIGHT = { lampC: { value: tex(p.light) }, lampD: { value: tex(p.from) }, lampFeet: { value: Array.from({ length: COUNT }, () => new THREE.Vector4(0, -999, 0, 0)) } };
+export const LIGHT = { lampC: { value: tex(p.light) }, lampD: { value: tex(p.from) }, roomOn: { value: 0 }, lampFeet: { value: Array.from({ length: COUNT }, () => new THREE.Vector4(0, -999, 0, 0)) } };
 /** Who stands where: a little darkness under each pair of feet. */
 export function stand(list) { const v = LIGHT.lampFeet.value; for (let i = 0; i < COUNT; i++) { const q = list[i]; if (q) v[i].set(q.x, q.y, q.z, 1); else v[i].set(0, -999, 0, 0); } }
 
 const f = (a) => a.map((v) => v.toFixed(2)).join(', ');
 export const LAMP_GLSL = `
-uniform highp sampler3D lampC; uniform highp sampler3D lampD; uniform vec4 lampFeet[${COUNT}];
+uniform highp sampler3D lampC; uniform highp sampler3D lampD; uniform vec4 lampFeet[${COUNT}]; uniform float roomOn;
+bool roomIn(vec3 q){ return roomOn > 0.5 && all(greaterThan(q, vec3(${f([GYM.room.x0 - 0.14, GYM.y - 0.05, GYM.room.z0 - 0.2])}))) && all(lessThan(q, vec3(${f([GYM.room.x1 + 0.2, GYM.y + GYM.high + 0.03, GYM.room.z1 + 0.2])}))); }
+/** Strip lights under the ceiling of the gym. dir and gloss: a second reading, for what shines. */
+vec3 roomAt(vec3 q, vec3 n, vec3 r, float gloss, out vec3 shine){ const vec2 P[${GYM.lamps.length}] = vec2[](${GYM.lamps.map((l) => `vec2(${f([l.x, l.z])})`).join(', ')}); float e = 0.0, g = 0.0; for (int i = 0; i < ${GYM.lamps.length}; i++) { vec3 d = vec3(P[i].x, ${(GYM.y + GYM.high - 0.1).toFixed(2)}, P[i].y) - q; d.x -= clamp(d.x, -0.68, 0.68); float l2 = dot(d, d); d *= inversesqrt(l2 + 1e-4); e += max(0.0, dot(n, d) * 0.8 + 0.2) / (0.7 + l2 * 0.42); g += pow(max(0.0, dot(r, d)), mix(6.0, 220.0, gloss * gloss)) / (0.8 + l2 * 0.12); } shine = vec3(1.0, 0.96, 0.88) * g; float day = exp(-(q.x - ${GYM.room.x0.toFixed(2)}) * 0.55); return vec3(1.0, 0.95, 0.86) * (e * 1.12 + 0.2 + max(0.0, -n.y) * 0.34) + vec3(1.0, 0.82, 0.6) * day * (0.45 + 0.55 * max(0.0, -n.x)); }
 vec3 lampCell(vec3 q){ return ((q - vec3(${f(LO)})) / vec3(${f(SIZE)})).xzy; }
 vec3 lampAt(vec3 q){ vec3 c = texture(lampC, lampCell(q)).rgb; return c * c * ${TOP.toFixed(2)}; }
 /** x: how far a place belongs to the dark (0 is the open air), y: how much daylight still finds its way in. */
@@ -47,6 +51,13 @@ const SHADE = `
     reflectedLight.indirectDiffuse += E * material.diffuseContribution; reflectedLight.indirectSpecular += S * feet * (material.specularColor * material.specularF90 + fr * 0.25 * (1.0 - material.roughness)) * mix(1.3, 0.35, material.roughness);
     #ifdef USE_CLEARCOAT
       clearcoatSpecularDirect *= 0.0; clearcoatSpecularIndirect *= day; clearcoatSpecularIndirect += lampAt(lp + R * 4.5) * (0.05 + fr * 0.6);
+    #endif
+  } else if (roomIn(lp)) {
+    vec3 wn = toWorld * normal, wv = normalize(cameraPosition - lp), shine; float gloss = 1.0 - material.roughness; vec3 E = roomAt(lp, wn, reflect(-wv, wn), gloss, shine); float feet = 1.0;
+    if (wn.y > 0.5) for (int i = 0; i < ${COUNT}; i++) { vec4 w = lampFeet[i]; vec2 e = lp.xz - w.xz; float h = lp.y - w.y; if (h < 0.35 && h > -1.2) feet *= 1.0 - 0.6 * exp(-dot(e, e) * 5.0) * smoothstep(-1.2, 0.0, h); }
+    reflectedLight.indirectDiffuse = E * feet * material.diffuseContribution; reflectedLight.indirectSpecular = shine * feet * (material.specularColor * material.specularF90 + 0.03) * (0.4 + gloss);
+    #ifdef USE_CLEARCOAT
+      clearcoatSpecularIndirect = shine * 0.05;
     #endif
   } }
 `;

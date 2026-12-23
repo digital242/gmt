@@ -30,6 +30,10 @@ export class UI {
     const m = $('#marks'); while (m.children.length < list.length) m.insertAdjacentHTML('beforeend', '<div><em></em><b></b><i class="hp"><span></span></i><i class="wind"><span></span></i></div>');
     [...m.children].forEach((e, i) => { const q = list[i]; e.hidden = !q; if (!q) return; e.className = `${q.kind ?? ''}${q.spent ? ' spent' : ''}`; const [sign, gear, hp, wind] = e.children, bars = q.hp !== undefined; sign.textContent = { see: '?', found: '!' }[q.kind] ?? ''; if (gear.textContent !== (q.gear ?? '')) gear.textContent = q.gear ?? ''; hp.hidden = wind.hidden = !bars; if (bars) { hp.firstChild.style.transform = `scaleX(${q.hp.toFixed(3)})`; wind.firstChild.style.transform = `scaleX(${q.wind.toFixed(3)})`; } e.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`; });
   }
+  /** A set at the gym: { name, rep, of, beat, word, strength, stamina }, all 0..1 but the words and the count, or null. */
+  drill(q) {
+    const e = $('#drill'); e.classList.toggle('on', !!q); $('#ui').classList.toggle('drilling', !!q); if (!q) return; const [head, beat, word, st, wi] = e.children, put = (o, t) => { if (o.textContent !== t) o.textContent = t; }; put(head.children[0], q.name); put(head.children[1], q.rep === undefined ? '' : `${q.rep} of ${q.of}`); beat.style.visibility = q.beat === undefined ? 'hidden' : ''; if (q.beat !== undefined) beat.lastChild.style.left = `${(q.beat * 100).toFixed(1)}%`; put(word, q.word ?? ''); st.querySelector('s').style.transform = `scaleX(${q.strength.toFixed(3)})`; wi.querySelector('s').style.transform = `scaleX(${q.stamina.toFixed(3)})`;
+  }
   fighting(on) { document.body.classList.toggle('fight', on); }
   riding(on) { document.body.classList.toggle('riding', on); }
   jumpLabel(t) { $('#tJump').textContent = t; }

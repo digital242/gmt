@@ -111,6 +111,32 @@ export class Rig {
       this.arm(s, new V(a[o] * k, a[o + 1] * k, a[o + 2] * k), new V(S * lerp(0.6, 1, a[S > 0 ? 32 : 33]), lerp(-0.9, 0.12, a[S > 0 ? 32 : 33]), -0.35)); this.set('hand' + s, 0, 0, -S * 0.05); this.set('fingers' + s, 0, 0, -S * a[31]);
     }
   }
+  /** At a machine. c.kind: which one, c.d: 0 at the easy end of the movement, 1 at the hard end, c.h: height of the bench. */
+  train(c) {
+    const k = this.k, d = c.d, br = Math.sin(this.time * 2.2) * 0.012, S1 = this.A1 + this.A2, sh = (s) => this.modelP('upperArm' + s); this.bar = null;
+    if (c.kind === 'curl') {
+      this.stand({ crouch: 0.04 }); this.set('spine', 0.02 - d * 0.05, 0, 0); this.set('chest', br - d * 0.04, 0, 0); this.set('head', 0.05 - d * 0.1, 0, 0);
+      for (const s of ['L', 'R']) { const S = s === 'L' ? 1 : -1, o = sh(s), a = lerp(0.12, 2.25, d), e0 = o.clone().add(new V(S * 0.07 * k, -this.A1 * 0.97, lerp(0.0, 0.07, d) * k)); this.arm(s, e0.add(new V(S * 0.01, -Math.cos(a) * this.A2, Math.sin(a) * this.A2)), new V(S * 0.35, -0.7, -1)); this.set('hand' + s, 0, 0, 0); this.set('fingers' + s, 0, 0, -S * 1.5); }
+      return;
+    }
+    if (c.kind === 'squat') {
+      this.hip.set(0, this.rest.hips.y - (0.02 + d * 0.43) * k, -d * 0.2 * k); this.set('hips', 0.1 + d * 0.56, 0, 0); this.set('spine', 0.04 + d * 0.14, 0, 0); this.set('chest', br - 0.04, 0, 0); this.set('neck', -0.08 - d * 0.22, 0, 0); this.set('head', -d * 0.36, 0, 0);
+      for (const s of ['L', 'R']) this.leg(s, new V((s === 'L' ? 1 : -1) * 0.21 * k, this.ankle, 0.01), 0, 0.42);
+      const q = this.modelQ('chest'), n = this.modelP('neck').add(new V(0, -0.035, -0.115).multiplyScalar(k).applyQuaternion(q)); this.bar = n.clone();
+      for (const s of ['L', 'R']) { const S = s === 'L' ? 1 : -1; this.arm(s, n.clone().add(new V(S * 0.31 * k, -0.035, 0.015)), new V(S * 0.35, -1, -0.6)); this.set('hand' + s, 0, 0, 0); this.set('fingers' + s, 0, 0, -S * 1.7); }
+      return;
+    }
+    if (c.kind === 'bench') {
+      this.hip.set(0, c.h + 0.115 * k, 0.1 * k); this.set('hips', -Math.PI / 2, 0, 0); this.set('spine', -0.1, 0, 0); this.set('chest', br + 0.04, 0, 0); this.set('neck', 0.1, 0, 0); this.set('head', 0.05, 0, 0);
+      for (const s of ['L', 'R']) { const S = s === 'L' ? 1 : -1; this.reach('thigh' + s, 'shin' + s, new V(S * 0.31 * k, this.ankle, 0.52 * k), new V(S * 0.5, 1, 0.5), this.L1, this.L2, new V(0, -1, 0), new V(0, 0, 1)); this.q['foot' + s].setFromEuler(e.set(0, S * 0.3, 0)).premultiply(this.modelQ('shin' + s).invert());
+        const o = sh(s), up = 1 - d; this.arm(s, new V(o.x + S * lerp(0.21, -0.03, up) * k, o.y + lerp(0.16 * k, S1 * 0.97, up), o.z + lerp(0.1, 0.03, up) * k), new V(S, -0.75, 0.45)); this.set('hand' + s, 0, 0, 0); this.set('fingers' + s, 0, 0, -S * 1.5); }
+      return;
+    }
+    // press-ups: one straight line from the toes to the shoulders, and the floor stays under the hands
+    const legs = this.L1 + this.L2, body = legs + 0.44 * k, high = lerp(S1 * 0.93, 0.17 * k, d) + 0.03, tilt = Math.asin(clamp((high - 0.12 * k) / body, -0.2, 0.9)), cs = Math.cos(tilt), sn = Math.sin(tilt);
+    this.hip.set(0, 0.12 * k + legs * sn, 0); this.set('hips', Math.PI / 2 - tilt, 0, 0); this.set('spine', 0.02, 0, 0); this.set('chest', br, 0, 0); this.set('neck', -0.3, 0, 0); this.set('head', -0.4, 0, 0);
+    for (const s of ['L', 'R']) { const S = s === 'L' ? 1 : -1, w = new V(S * 0.02, -sn, -cs).normalize(), pole = new V(0, -1, 0.1); this.aim('thigh' + s, w, pole, new V(0, -1, 0), new V(0, 0, 1)); this.aim('shin' + s, w, pole, new V(0, -1, 0), new V(0, 0, 1)); this.set('foot' + s, -0.15 - tilt, 0, 0); const o = sh(s); this.arm(s, new V(S * 0.27 * k, 0.075 * k, o.z + 0.02 * k), new V(S * 0.75, 0.5, -0.8)); this.q['hand' + s].setFromEuler(e.set(0, -S * 1.35, 0)).premultiply(this.modelQ('foreArm' + s).invert()); this.set('fingers' + s, 0, 0, -S * 0.1); }
+  }
   crawl(c) {
     const T = 0.62 - Math.min(0.24, c.speed * 0.22), mv = smooth(0.02, 0.35, c.speed), H = this.size; this.phase += mv > 0.01 ? c.dt / T : 0; const f = this.phase, A = Math.min(c.speed * 0.6 * T * 0.5, H * 0.36), sw = Math.sin(f * TAU);
     this.hip.set(sw * 0.02 * H * mv, this.L1 + H * 0.1 + Math.abs(sw) * 0.012 * H, -H * 0.42); this.set('hips', 1.22, 0, 0); this.q.hips.multiply(new Q().setFromEuler(e.set(0, sw * -0.09 * mv, sw * 0.08 * mv)));
