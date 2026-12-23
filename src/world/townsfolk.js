@@ -34,6 +34,7 @@ export class Townsfolk {
       const behind = d > 12 && (p.pos.x - cam.x) * cam.fx + (p.pos.z - cam.z) * cam.fz < -3; p.root.visible = !behind;
       let want = p.wait > 0 ? 0 : p.pace; p.wait = Math.max(0, p.wait - dt); p.fear = Math.max(0, (p.fear ?? 0) - dt);
       if (trouble) { const tx = trouble.x - p.pos.x, tz = trouble.z - p.pos.z, td = Math.hypot(tx, tz); if (td < 15) { if (p.fear <= 0 && tx * (p.to.x - p.pos.x) + tz * (p.to.z - p.pos.z) > 0) { [p.from, p.to] = [p.to, p.from]; p.lane = -p.lane; } p.fear = 5; p.wait = 0; } } if (p.fear > 0) want = 2.9;
+      const s = this.stage; if (s) { const sx = s.x - p.pos.x, sz = s.z - p.pos.z, sd = Math.hypot(sx, sz); if (sd < s.r + 3) { if (sx * (p.to.x - p.pos.x) + sz * (p.to.z - p.pos.z) > 0) { [p.from, p.to] = [p.to, p.from]; p.lane = -p.lane; } p.wait = 0; want = sd < s.r ? 2.2 : p.pace; } } // a scene is being watched there: walk round it
       const len = Math.hypot(p.to.x - p.from.x, p.to.z - p.from.z), ux = (p.to.x - p.from.x) / len, uz = (p.to.z - p.from.z) / len, gx = p.to.x - uz * p.lane, gz = p.to.z + ux * p.lane, ex = gx - p.pos.x, ez = gz - p.pos.z;
       if (Math.hypot(ex, ez) < 1.6 || ex * ux + ez * uz < 0) { const next = p.to.links.map((i) => p.ways[i]).filter((n) => n !== p.from); p.from = p.to; p.to = next.length ? this.rng.pick(next) : p.from; if (this.rng.chance(0.3)) p.wait = this.rng.range(2, 7); continue; }
       const ahead = (dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)) / (d || 1); if (d < 1.5 && ahead > 0.3) want = 0;                 // never walk into the player

@@ -71,9 +71,9 @@ const bodies = {}; // Hedzi before, on the way, and after
 /** Change the body he walks about in, on the spot. */
 /** Which model he is just now: these clothes, on the body the gym has made. */
 const looks = (shape = training.shape) => (OUTFITS.some((o) => o.id === options.outfit) ? options.outfit : OUTFITS[0].id) + shape.model.slice(4), coming = new Set();
-function fetchBody(name, then) { if (bodies[name]) return then?.(); if (coming.has(name)) return; coming.add(name); person(name).then((p) => { p.root.visible = false; scene.add(p.root, ...p.cloth.map((c) => c.mesh)); bodies[name] = p; then?.(); }).catch((e) => console.error(`${name} could not be fetched.`, e)).finally(() => coming.delete(name)); }
+function fetchBody(name) { if (bodies[name] || coming.has(name)) return; coming.add(name); person(name).then((p) => { p.root.visible = false; scene.add(p.root, ...p.cloth.map((c) => c.mesh)); bodies[name] = p; reshape(); }).catch((e) => console.error(`${name} could not be fetched.`, e)).finally(() => coming.delete(name)); }
 function reshape() {
-  const name = looks(), p = bodies[name]; if (!cast.veer || p === cast.veer) return; if (!p) return fetchBody(name, reshape); const old = cast.veer, on = old.root.visible; old.root.visible = false; for (const c of old.cloth) { c.mesh.visible = false; c.fresh = true; }
+  const name = looks(), p = bodies[name]; if (!cast.veer || p === cast.veer) return; if (!p) return fetchBody(name); const old = cast.veer, on = old.root.visible; old.root.visible = false; for (const c of old.cloth) { c.mesh.visible = false; c.fresh = true; }
   p.root.position.copy(old.root.position); p.root.rotation.copy(old.root.rotation); cast.veer = p; p.view = undefined; p.root.visible = on;
 }
 function dress(id = OUTFITS[(OUTFITS.findIndex((o) => o.id === options.outfit) + 1) % OUTFITS.length].id) { options.outfit = id; form.outfit.value = id; apply(); reshape(); ui.caption(OUTFITS.find((o) => o.id === id).name, 1.8); }
@@ -120,7 +120,7 @@ function screen(dt, P) {
   // Raised: the days run over the roofs, the garage grows round him, and he is a man at the end of it.
   if (was < 8 && t >= 8) audio.swell(); if (t > 8) { sky.set(RAISED.sky(t) % 2); sky.dustU.amt.value = 1 + smooth(8, 11, t) * (1 - smooth(31, 34, t)) * 1.6; }
   const h = q.hero; hero.pos.x = h.x; hero.pos.z = h.z; hero.pos.y = groundHeight(h.x, h.z); if (!era && t >= RAISED.nights.grown) { hero.teleport(YARD.end.x, YARD.end.z, YARD.end.yaw, 1.5); turnOver(1); for (const v of garage.list) v.settle(); }
-  if (cast.baby && q.baby === null) cast.baby.root.visible = false; reel.raised(dt, t, q, f.from); if (t >= f.part.len) { const e = YARD.end; hero.teleport(e.x, e.z, e.yaw, 1.5); cut(wrapAngle(e.yaw + Math.PI), 0.14); reel.clear(); reel.rest(1, true); sky.set(TIME.adult); sky.bakeReflections(); sky.dustU.amt.value = 1; cast.veer.view = undefined; }
+  if (cast.baby && q.baby === null) cast.baby.root.visible = false; reel.raised(dt, t, q, f.from); if (t >= f.part.len) { const e = YARD.end; hero.teleport(e.x, e.z, e.yaw, 1.5); cut(wrapAngle(e.yaw + Math.PI), 0.14); reel.clear(); folk.stage = null; reel.rest(1, true); sky.set(TIME.adult); sky.bakeReflections(); sky.dustU.amt.value = 1; cast.veer.view = undefined; }
 }
 /** The camera comes down from the scene to your shoulder, and the street is yours. */
 function cut(yaw, pitch) { film = null; cam.film.end = true; cam.y = hero.pos.y; cam.yaw = yaw; cam.pitch = pitch; }
@@ -150,7 +150,7 @@ const strain = () => (training.set ? 0.5 - 0.5 * Math.cos(training.beat * Math.P
 // ------------------------------------------------------------------ one step of the world
 function simulate(dt, inp) {
   clock += dt; if (due > 0) { due -= dt; if (cast.mother && cast.baby && reel) { due = 0; cam.go = true; roll(LEFT); } else if (due <= 0) { due = 0; cam.go = true; announce(); } inp.pressed.clear(); return; }
-  if (film) { screen(dt, inp.pressed); folk.update(dt, hero.pos, { ...cam.cam.position, ...cam.dir }, null, null); garage?.pose(dt); if (era && garage) { gang.begin(); company(dt); gang.done(); } return; }
+  if (film) { screen(dt, inp.pressed); folk.stage = film?.part === RAISED && film.t > 8 ? { x: 32.6, z: 46.4, r: 6 } : null; folk.update(dt, hero.pos, { ...cam.cam.position, ...cam.dir }, null, null); garage?.pose(dt); if (era && garage) { gang.begin(); company(dt); gang.done(); } return; }
   uncle(dt); if (change) advanceYears(dt);
   const f = cam.dir, b = body(), hold = change && !change.swapped && change.to === 1, wish = hold ? { x: 0, z: 0 } : { x: f.fx * inp.y - f.fz * inp.x, z: f.fz * inp.y + f.fx * inp.x };
   const turnTo = (angle) => clamp(wrapAngle(angle - hero.yaw), -1, 1), look = turnTo(cam.yaw + Math.PI), P = inp.pressed, view = { x: cam.cam.position.x, z: cam.cam.position.z, ...f }, ride = garage?.ride;
@@ -279,4 +279,4 @@ meet('baby').then(() => { if (who === 'baby') wear('baby'); reel = new Reel(scen
 renderer.setAnimationLoop(tick);
 
 /** For the tests and the curious. */
-window.__neeche = { drape, lens, passage, descent, turns: () => SPIRAL.filter((q) => q.kind === 'corner').map((q) => [(q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2]), scene, renderer, hero, cam, city, sky, folk, cast, col, options, ui, input, audio, grow, wear, load, simulate, pressed, board, alight, water, get garage() { return garage; }, arena, veer, crew, mate, trail, get film() { return film; }, get reel() { return reel; }, roll, RAISED, LEFT, training, fans, gym, train, reshape, worth, bodies, get drill() { return drill; }, story, gang, puffs, swap, get near() { return near; }, get act() { return act; }, get fight() { return fight; }, get lock() { return lock; }, get era() { return era; }, get who() { return who; }, get changing() { return !!change; }, get started() { return started; }, get clock() { return clock; }, setWho: wear, stop: () => renderer.setAnimationLoop(null), tick };
+window.__neeche = { drape, lens, passage, descent, turns: () => SPIRAL.filter((q) => q.kind === 'corner').map((q) => [(q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2]), scene, renderer, hero, cam, city, sky, folk, cast, col, options, ui, input, audio, grow, wear, load, simulate, pressed, board, alight, water, get garage() { return garage; }, arena, veer, crew, mate, trail, get film() { return film; }, get reel() { return reel; }, roll, RAISED, LEFT, training, STATIONS, fans, gym, begin, train, reshape, worth, bodies, get drill() { return drill; }, story, gang, puffs, swap, get near() { return near; }, get act() { return act; }, get fight() { return fight; }, get lock() { return lock; }, get era() { return era; }, get who() { return who; }, get changing() { return !!change; }, get started() { return started; }, get clock() { return clock; }, setWho: wear, stop: () => renderer.setAnimationLoop(null), tick };
