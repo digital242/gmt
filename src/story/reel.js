@@ -37,7 +37,7 @@ export class Reel {
   /** A grown-up with the baby: up is 1 in the arms and 0 set down at `down`. */
   #carry(dt, b, q, up, down) {
     const baby = this.cast.baby, k = b.rig.k, yaw = b.yaw ?? q.yaw, n = q.kneel ?? 0, s = Math.sin(yaw), c = Math.cos(yaw), bob = q.speed > 0.3 ? Math.sin(b.rig.phase * Math.PI * 4) * 0.012 : 0, hx = 0.05 * k, hz = 0.25 * k, y0 = this.floor(q.x, q.z), arm = new V(q.x + hx * c + hz * s, y0 + (0.94 - n * 0.36) * k + bob, q.z - hx * s + hz * c), at = new V(down.x, down.y, down.z).lerp(arm, up); at.y += Math.sin(up * Math.PI) * (down.lift ?? 0.1);
-    baby.root.visible = true; baby.root.position.copy(at); baby.root.rotation.set(0, yaw + Math.PI + (down.yaw !== undefined ? (1 - up) * Math.atan2(Math.sin(down.yaw - yaw - Math.PI), Math.cos(down.yaw - yaw - Math.PI)) : 0), 0); baby.rig.update({ dt, mode: 'sit', tuck: down.tuck && up < 0.8, speed: 0, look: q.look ?? 0 });
+    baby.root.visible = true; baby.root.position.copy(at); baby.root.rotation.set(0, yaw + Math.PI + (down.yaw !== undefined ? (1 - up) * Math.atan2(Math.sin(down.yaw - yaw - Math.PI), Math.cos(down.yaw - yaw - Math.PI)) : 0), 0); baby.rig.update({ dt, mode: 'sit', tuck: down.tuck && up < 0.8, held: up >= (down.tuck ? 0.8 : 0.35), speed: 0, look: q.look ?? 0 });
     const m = this.#local(q, yaw, at.x, at.y, at.z), h = smooth(0.35, 1, up), hands = { L: new V(m.x + lerp(0.15, 0.06, h), m.y + lerp(0.2, 0.03, h), m.z + lerp(0.02, 0.07, h)), R: new V(m.x - lerp(0.15, 0.03, h), m.y + lerp(0.2, 0.26, h), m.z + lerp(0.02, 0.15, h)) }; return { arms: hands, hold: q.hold ?? 1, kneel: n, bow: (1 - up) * n };
   }
   left(dt, t, f) {

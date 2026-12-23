@@ -36,8 +36,8 @@ function reachable(col, body, x0, z0) { // half-metre flood fill with the real c
 }
 test('every street corner can be reached on foot in both ages', () => { for (const [era, body] of [[0, BODY.baby], [1, BODY.adult]]) { const ok = reachable(worlds[era], body, SPAWN.x, SPAWN.z), bad = NODES.filter((n) => !ok(n.x, n.z)); assert.deepEqual(bad.map((n) => [n.x, n.z]), []); if (!era) assert.ok(ok(GRILLE.x, GRILLE.z + 0.6, 0.6)); } });
 
-test('the baby crawls, toddles, then has to sit down', () => {
-  const c = spawn('baby', SPAWN.x, SPAWN.z, Math.PI); run(c, 1.5, { x: 0, z: -1 }); assert.ok(Math.abs(c.speed - BODY.baby.run) < 0.05); run(c, 1, { x: 0, z: -1 }, { ...none, sprint: true }); assert.ok(c.toddling && c.speed > 1.4); run(c, 2.6, { x: 0, z: -1 }, { ...none, sprint: true }); assert.ok(c.toddle < 0 && c.speed < 0.1);
+test('at two he walks, runs a few steps, then has to sit down', () => {
+  const c = spawn('baby', SPAWN.x, SPAWN.z, Math.PI); run(c, 1.5, { x: 0, z: -1 }); assert.ok(Math.abs(c.speed - BODY.baby.run) < 0.05); run(c, 1, { x: 0, z: -1 }, { ...none, sprint: true }); assert.ok(c.toddling && c.speed > 1.9); run(c, 2.6, { x: 0, z: -1 }, { ...none, sprint: true }); assert.ok(c.toddle < 0 && c.speed < 0.1);
 });
 test('the baby cannot jump, climb a stall-high ledge, or pass the shut gate', () => {
   const c = spawn('baby', 0, 18, Math.PI); run(c, 6, { x: 0, z: -1 }, { ...none, jump: true, jumpPressed: true }); assert.ok(c.pos.z > WELL.z1 && c.pos.y < 0.05); assert.equal(c.vel.y, 0);

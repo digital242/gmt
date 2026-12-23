@@ -24,7 +24,7 @@ const helpers = () => { window.T = { N: __neeche, inp: (o = {}) => ({ x: 0, y: 0
 const park = async (page) => { await page.evaluate('__neeche.stop()'); await page.waitForFunction('__neeche.cast.baby && __neeche.cast.veer', null, { timeout: 25000 }); await page.evaluate(helpers); };
 const only = process.argv[2], jobs = []; const check = (name, fn) => { if (!only || name.includes(only)) jobs.push(async () => { const t = Date.now(), pages = []; try { await fn((...a) => visit(pages, ...a)); console.log(`ok    ${name}  (${((Date.now() - t) / 1000).toFixed(1)} s)`); return true; } catch (e) { console.log(`FAIL  ${name}\n      ${e.message.split('\n').slice(0, 12).join('\n      ')}`); return false; } finally { for (const p of pages) await p.close().catch(() => {}); } }); };
 
-check('story: one unbroken world from crawling baby to the stepwell floor', async (open) => {
+check('story: one unbroken world from a small child to the stepwell floor', async (open) => {
   const { page, log } = await open('&skip'); await park(page);
   const r = await page.evaluate(() => {
     const { N, go } = T, scene = N.scene, H = N.hero, out = { jumps: 0, holes: 0 }; let px = H.pos.x, pz = H.pos.z, py = H.pos.y;

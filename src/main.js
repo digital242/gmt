@@ -107,7 +107,7 @@ function turnOver(to) {
 function grownUps(on) { veer.reset(); veer.hp = veer.max; veer.armed = 0; veer.weapon = null; veer.wind = 100; veer.spent = false; quit(); fight = 0; lock = null; act = null; trail.clear(); fans.clear(); crew.era(on); if (on) arena.add(veer); else { arena.remove(veer); mate.leave(); ui.vitals(null); audio.heat = 0; audio.engine(null); crew.drops.length = 0; gang.begin(); gang.update(0, hero.pos); gang.done(); } if (on && story.hired) story.meet({ hero: veer, car: garage.list[0], trail }); arena.take(); }
 function announce() {
   if (era) { ui.caption('Twenty-four years later'); if (descent.grown()) later = 5; ui.goal('Suryapur is open to you'); ui.hint([[['Shift'], 'Sprint'], [['Space'], 'Jump, climb'], [['C'], 'Crouch'], [['Esc'], 'Controls']]); }
-  else { ui.goal('Follow the lullaby'); ui.hint([[['W', 'A', 'S', 'D'], 'Crawl'], [['Shift'], 'Toddle'], [['Space'], 'Over a kerb'], [['Esc'], 'Controls']]); }
+  else { ui.goal('Follow the lullaby'); ui.hint([[['W', 'A', 'S', 'D'], 'Walk'], [['Shift'], 'Run a little'], [['Space'], 'Over a kerb'], [['Esc'], 'Controls']]); }
 }
 
 // ------------------------------------------------------------------ the parts you watch: on the street you play in, in one move of the camera

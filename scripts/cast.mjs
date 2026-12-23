@@ -46,6 +46,7 @@ const bangles = [0xd9a441, 0xb3262e, 0xd9a441, 0x2f7a4c, 0xd9a441];
 
 // ------------------------------------------------------------------ Hedzi. k: 0 as he is, 1 after everything the gym can do
 const curls = { style: 'curls', color: 0x120c09, tip: 0x6e6259, thick: 0.02, lift: 0.004, volume: 0.06, coils: 760, coil: 0.0165, turns: 1.05, length: 0.066, width: 0.0078, trim: 0.004, front: 0.84, peak: 0.05, temple: -0.1, back: -0.72, shape: (o, U) => 0.55 + 0.45 * Math.min(1, Math.max(0, (o[1] + 0.055 * U) / (0.06 * U))) };
+const KID_SHAPE = [[0, 0, 0, 0], [1, -1, 1, -1], [1, 0.5, 1, 0.5], [0, -2, 0, -2]];
 // Where the features of the sheet sit: from [u, v] on the plain head to [u, v] on his. The same numbers are in face.py.
 const SHAPE = [[0.86, -1.24, 0.75, -1.0], [0, -1.235, 0, -1.0], [0, -1.44, 0, -1.21], [0, -1.1, 0, -0.91], [0, -0.87, 0, -0.69], [0.59, -0.73, 0.62, -0.52], [0.48, -0.85, 0.46, -0.65], [0, -0.7, 0, -0.5], [0, -0.36, 0, -0.27], [0, -1.5, 0, -1.29], [0, -1.75, 0, -1.47], [0, -1.98, 0, -1.68], [1.95, -1.2, 1.74, -1.0], [1.6, -1.7, 1.24, -1.42], [1.05, -1.92, 0.74, -1.62], [2.2, -0.55, 2.03, -0.45],
   [0.53, -0.05, 0.53, -0.05], [1.5, -0.04, 1.5, -0.04], [1.05, 0.04, 1.05, 0.05], [1.05, -0.1, 1.05, -0.11], [0, 0.35, 0, 0.33], [1, 0.35, 1, 0.33], [2.2, 0.4, 2.12, 0.4], [0, 1.2, 0, 1.2], [1.5, 1.2, 1.5, 1.2]];
@@ -116,19 +117,26 @@ function guard(k) {
 }
 export const OUTFITS = Object.fromEntries([['', 0], ['_fit', 0.5], ['_buff', 1]].flatMap(([s, k]) => [[`veer_cloak${s}`, cloaked(k)], [`veer_guard${s}`, guard(k)]]));
 
+// ------------------------------------------------------------------ Hedzi as a child, from the sheet of the little explorer
+const anklet = (r) => [{ bone: 'shinL', to: 'footL', at: 0.93, r, t: 0.0036, color: 0xd9a441 }], beads = (r) => [{ bone: 'foreArmR', to: 'handR', at: 0.9, r, t: 0.0038, count: 1, beads: 18, color: 0x0d0b0b }];
+const KID_PAINT = { file: 'assets-src/kid-face.jpg', u: [-2.2, 2.2], v: [-1.9, 1.0], shape: KID_SHAPE };
+/** Black shirt with the sleeves rolled, cargo shorts with turned-up hems, black and cream sneakers. */
+const kidWear = () => {
+  const cargo = (p, r, t) => min(Math.abs(p[0]) - t.shoulderX * 0.93, 0.045 * t.H - Math.abs(p[1] - (t.knee + 0.105 * t.H))), leg = { kind: 'plain', base: 0x7d6f60, weave: 0.3 }, hem = (p, t) => p[1] - (t.knee + 0.028 * t.H);
+  const shoe = shoes({ upper: 0x1d1c1f, sole: 0xd9d0c0, trim: 0x2c2b2e, top: 0.02, fit: 0.0125 }), z = (p, r, t) => (p[2] - t.J['foot' + side(r)][2]) / t.H, toe = (p, r, t) => (/foot/.test(r) ? z(p, r, t) - 0.083 : NO) * t.H, lace = (p, r, t, q) => (/foot/.test(r) && p[1] > 0.03 ? 0.0055 - Math.abs(z(p, r, t) - q) : NO) * t.H, across = (p, r, t) => (/foot/.test(r) ? 0.026 * t.H - Math.abs(p[0] - t.J['foot' + side(r)][0]) : NO), laces = [0.036, 0.055, 0.072];
+  return [
+    { cover: true, fine: 1, fit: (p, r, t) => (p[1] > t.hip + 0.03 * t.H ? 0.006 : 0.0165) + (hem(p, t) < 0 ? 0.003 : 0), fold: 0.004, fabric: leg, tile: 0.09, shade: creases(0.4), raise: 0.006,
+      field: (p, r, t) => (arm.test(r) || /head|neck|chest/.test(r) ? NO : min(t.waist - p[1], p[1] - (t.knee + 0.004 * t.H))), cuts: [(p, r, t) => hem(p, t), cargo, (p, r, t) => cargo(p, r, t) - 0.003 * t.H, (p, r, t) => p[1] - (t.knee + 0.128 * t.H)],
+      part: (p, r, t) => { if (hem(p, t) < 0) return 1; const q = cargo(p, r, t); return q > 0.003 * t.H ? (p[1] > t.knee + 0.128 * t.H ? 1 : 0) : q > 0 ? 2 : 0; }, tint: (p, q) => [1, 1.16, 0.5].map((v) => [v, v, v])[q] },
+    ...workShirt({ sleeve: 0.5, fit: 0.013, vee: 0.026, slack: 0.9, hem: 0.045, color: 0x28262a }),
+    { ...shoe, fine: 1, cuts: [...shoe.cuts, toe, ...laces.map((q) => (p, r, t) => lace(p, r, t, q)), across], part: (p, r, t) => (p[1] < 0.024 ? 1 : toe(p, r, t) > 0 || (across(p, r, t) > 0 && laces.some((q) => lace(p, r, t, q) > 0)) ? 1 : shoe.part(p, r, t)) },
+  ];
+};
+const little = (x) => ({ ...man({ ...HERO_LOOK, skin: 0x7d5341, palm: 0xa87c62, lips: 0x6b3f38, blush: 0x7a4033, beard: 0, brows: 0, stud: 0, weight: ['minweight', 0.35], buttons: { color: 0x8b857d, out: 0.029, at: [-0.06, -0.015, 0.03, 0.07] }, garments: kidWear(), ...x }), detail: { 'expression/units/caucasian/mouth-corner-puller': 0.35, ...both('eyes', { 'eye-scale-incr': 0.7 }), ...x.detail } });
+
 export const CAST = {
   ...OUTFITS,
-  baby: { // the brass anklet is on his left leg
-    gender: { male: 1 }, age: { baby: 1 }, ethnic: FACE, height: 0.72, skin: 0xb27a55, palm: 0xcf9d7c, lips: 0xb5675a, blush: 0xc8604a, brows: 0.62, browArch: 0.1, iris: 0x2e1809, weight: ['maxweight', 0.3],
-    detail: { 'expression/units/caucasian/mouth-corner-puller': 0.45, ...both('eyes', { 'eye-scale-incr': 0.8 }), 'nose/nose-scale-horiz-decr': 0.2 },
-    hair: { ...short, thick: 0.006, lift: 0.004, tufts: 380, length: 0.042, width: 0.0045, trim: 0.012, flow: comb(0.35, 0.9, 0.5), front: 1.25, peak: 0.12, temple: 0.25, back: -0.9, color: 0x1b1310, tip: 0x3a2a21 },
-    garments: [
-      bottom({ to: 0.1, waist: 0.0, fit: (p, r, t) => (p[1] > t.hip ? 0.006 : 0.02), fold: 0.004, fabric: { kind: 'plain', base: 0xefe3ca }, tile: 0.1, shade: creases(0.15) }),
-      top({ sleeve: 0.45, hem: 0.03, fit: 0.021, fold: 0.003, fabric: { kind: 'bandhani', base: 0xb8322a, motif: 0xf4d58a, accent: 0xf4d58a }, tile: 0.13, shade: creases(0.12),
-        cuts: [(p, r, t) => (arm.test(r) ? t.along(p, side(r)) - 0.37 : t.hip + 0.03 * t.H - p[1])], ...band(0xd9a03a, (p, r, t) => (arm.test(r) ? t.along(p, side(r)) > 0.37 : p[1] < t.hip + 0.03 * t.H)) }),
-    ],
-    rings: [{ bone: 'shinL', to: 'footL', at: 0.9, r: 0.0235, t: 0.0036, color: 0xd9a441 }],
-  },
+  baby: little({ age: { baby: 0.86, child: 0.14 }, height: 0.82, face: KID_PAINT, detail: { 'stomach/stomach-tone-incr': 0.8, 'measure/measure-waist-circ-decr': 0.6, 'measure/measure-bust-circ-decr': 0.3, 'head/head-scale-vert-incr': 0.35, 'head/head-scale-horiz-incr': 0.35, 'head/head-scale-depth-incr': 0.35 }, rings: [...beads(0.0195), ...anklet(0.0235)], hair: { ...curls, volume: 0.085, coils: 900, coil: 0.0235, length: 0.092, width: 0.0125, thick: 0.02, front: 0.9, peak: 0.08, temple: 0.0, back: -0.85, shape: () => 0.85 } }), // two years old, as on his own sheet; the brass anklet is on his left leg
   veer: hero(0), // the everyday hero of the sheet: black shirt with the sleeves rolled, grey cargos, cream trainers, a head of loose curls
   tara: { // driver: rust leather jacket over a cream kurti, indigo jeans, boots, long braid
     ...woman({ height: 1.7, skin: 0xa66f4b, lips: 0xa8453f, bindi: 0, iris: 0x5a3517, muscle: ['maxmuscle', 0.25],
@@ -202,7 +210,7 @@ Object.assign(CAST, {
 });
 
 // ------------------------------------------------------------------ the first scene and the years in between
-const VEER_FACE = { ...HERO_FACE, 'head/head-fat-decr': 0, 'chin/chin-width-decr': 0.1, 'expression/units/caucasian/mouth-corner-puller': 0.25 }, anklet = (r) => [{ bone: 'shinL', to: 'footL', at: 0.93, r, t: 0.0036, color: 0xd9a441 }];
+const VEER_FACE = { ...HERO_FACE, 'head/head-fat-decr': 0, 'chin/chin-width-decr': 0.1, 'expression/units/caucasian/mouth-corner-puller': 0.25 };
 const VEER_LOOK = { ...HERO_LOOK, beard: 0 };
 Object.assign(CAST, {
   mother: woman({ garments: sari({ kind: 'plain', base: 0x46525f }, 0x2c3540, 0x2a3138), bindi: 0, kajal: 0.5, earrings: 0, height: 1.63, skin: 0xa06a49, hair: { ...bun, color: 0x120d0b }, detail: { 'expression/units/caucasian/mouth-corner-puller': -0.35, 'head/head-fat-decr': 0.3 } }),
@@ -213,12 +221,7 @@ Object.assign(CAST, {
       top({ sleeve: 0.55, hem: 0.03, collar: 0.018, fit: 0.0175, fold: 0.002, fabric: { kind: 'plain', base: 0x6f8a86, weave: 0.25 }, tile: 0.16, shade: creases(0.25), cuts: [(p, r, t) => (arm.test(r) ? t.along(p, side(r)) - 0.5 : 1)], ...band(0xb8c0b0, (p, r, t) => arm.test(r) && t.along(p, side(r)) > 0.5) }),
       { ...waistcoat(0x54382a), fit: 0.0245 }, shoes({ upper: 0x3f2b1e, top: 0.012 }),
     ] }),
-  veer_boy: man({ ...VEER_LOOK, age: { child: 1 }, height: 1.2, brows: 0.7, detail: { ...VEER_FACE }, hair: { ...curls, volume: 0.04, coils: 620, coil: 0.0115, length: 0.05 }, rings: anklet(0.028),
-    garments: [
-      bottom({ to: 0.0, waist: 0.03, fit: 0.0125, fold: 0.003, fabric: { kind: 'plain', base: 0x6a5a40, weave: 0.2 }, tile: 0.1, shade: creases(0.3) }),
-      top({ sleeve: 0.42, hem: -0.03, collar: 0.01, fit: 0.0175, fold: 0.003, fabric: { kind: 'check', base: 0xc9552e, motif: 0x7c2c18, accent: 0xf0d9a0 }, tile: 0.13, shade: creases(0.2) }),
-      shoes({ upper: 0x6b4327, top: -0.004, fit: 0.005 }),
-    ] }),
+  veer_boy: little({ age: { child: 1 }, height: 1.2, weight: ['minweight', 0.9], brows: 0.7, face: undefined, detail: { ...VEER_FACE, 'measure/measure-shoulder-dist-decr': 0.6, 'measure/measure-bust-circ-decr': 0.7, 'measure/measure-waist-circ-decr': 0.5 }, hair: { ...curls, volume: 0.075, coils: 700, coil: 0.0205, length: 0.08, width: 0.0105, shape: () => 0.8 }, rings: [...beads(0.022), ...anklet(0.028)] }),
   veer_teen: man({ ...VEER_LOOK, face: { shape: SHAPE }, age: { child: 0.42, young: 0.58 }, height: 1.6, brows: 0.9, detail: { ...VEER_FACE, 'head/head-fat-decr': 0.2 }, hair: { ...curls, volume: 0.045, coils: 700 }, rings: [{ bone: 'foreArmL', to: 'handL', at: 0.9, r: 0.028, t: 0.0038, color: 0xd9a441 }],
     garments: [
       bottom({ to: 0.0, fit: 0.0125, fold: 0.003, fabric: { kind: 'denim', base: 0x3c4452, motif: 0x56627a }, tile: 0.09, shade: creases(0.35) }), belt(0x3a2316, 0.003),

@@ -48,7 +48,7 @@ export class Cloth {
   /** What the cloth cannot pass through. */
   #body() {
     const b = this.rig.bone, g = this.big, P = {}; for (const k of ['chest', 'hips', 'neck', 'upperArmL', 'upperArmR', 'foreArmL', 'foreArmR', 'handL', 'handR', 'thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR']) P[k] = b[k].getWorldPosition(new V()); for (const s of 'LR') P['tip' + s] = P['hand' + s].clone().sub(P['foreArm' + s]).multiplyScalar(1.45).add(P['foreArm' + s]);
-    const list = [['chest', 'hips', 0.14 + g * 0.02], ['upperArmL', 'upperArmR', 0.105 + g * 0.035], ['thighL', 'thighR', 0.115 + g * 0.02]]; for (const s of 'LR') list.push(['upperArm' + s, 'foreArm' + s, 0.07 + g * 0.025], ['foreArm' + s, 'tip' + s, 0.066 + g * 0.012], ['thigh' + s, 'shin' + s, 0.1 + g * 0.02], ['shin' + s, 'foot' + s, 0.095 + g * 0.01]); return list.map(([a, c, r]) => [P[a], P[c], r]);
+    const list = [['chest', 'hips', 0.14 + g * 0.02], ['upperArmL', 'upperArmR', 0.105 + g * 0.035], ['thighL', 'thighR', 0.115 + g * 0.02]]; for (const s of 'LR') list.push(['upperArm' + s, 'foreArm' + s, 0.07 + g * 0.025], ['foreArm' + s, 'tip' + s, 0.08 + g * 0.012], ['thigh' + s, 'shin' + s, 0.1 + g * 0.02], ['shin' + s, 'foot' + s, 0.095 + g * 0.01]); return list.map(([a, c, r]) => [P[a], P[c], r]);
   }
 
   /** floor: height of the ground; sweep: 0..1 how far it is thrown back; wind: { x, z }. */

@@ -354,7 +354,7 @@ function tank(out) {
   const p = S.part('water'), n = 6, b = p.pos.length / 3; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = x0 + ((x1 - x0) * i) / n, z = z0 + ((z1 - z0) * j) / n; p.pos.push(x, level, z); p.nor.push(0, 1, 0); p.uv.push(x, z); p.col.push(1, 1, 1); if (i < n && j < n) { const k = b + j * (n + 1) + i; p.idx.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2); } }
 }
 
-/** A low carved gate across an alley. People stoop through it, a baby crawls straight in, and a climber can go over. */
+/** A low carved gate across an alley. People stoop through it, a small child walks straight in, and a climber can go over. */
 function lowGate(out, { x, z, half, axis }) {
   const S = out.shell, along = axis === 'z', d = 0.28, h = half + 0.04, [lo, hi] = along ? lowest(x - h, x + h, z - d, z + d) : lowest(x - d, x + d, z - h, z + h), door = 0.62, sill = hi + 1.32, top = hi + 2.9;
   const bar = (u0, u1, y0, y1, e = 0, hex = 0xd6b487, o) => { const r = along ? [x + u0, z - d - e, x + u1, z + d + e] : [x - d - e, z + u0, x + d + e, z + u1]; S.box('stone', r[0], y0, r[1], r[2], y1, r[3], hex, o); return r; };

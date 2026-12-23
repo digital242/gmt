@@ -3,8 +3,8 @@ import { clamp, damp, lerp, smooth, wrapAngle } from '../core/math.js';
 import { waterAt } from '../world/layout.js';
 
 export const BODY = {
-  // A baby can manage a kerb, and can haul itself over a low sill when `clamber` is held. Nothing taller.
-  baby:  { radius: 0.2, height: 0.5, step: 0.13, clamber: 0.24, walk: 0.5, run: 1.1, sprint: 1.5, accel: 7, stop: 11, turn: 6, jump: 0, airStep: 0.05 },
+  // He is two: he walks, runs a few steps and sits down with a bump. He can manage a kerb, and can haul itself over a low sill when `clamber` is held. Nothing taller.
+  baby:  { radius: 0.2, height: 0.72, step: 0.13, clamber: 0.24, walk: 0.6, run: 1.25, sprint: 2.1, accel: 7, stop: 11, turn: 6, jump: 0, airStep: 0.05 },
   adult: { radius: 0.3, height: 1.76, step: 0.42, clamber: 0.42, walk: 1.6, run: 3.9, sprint: 6.9, accel: 26, stop: 32, turn: 11, jump: 5.7, airStep: 0.58, crouch: 1.2, creep: 1.7, hands: true },
   guard: { radius: 0.32, height: 1.78, step: 0.42, clamber: 0.42, walk: 1.25, run: 3.7, sprint: 5.7, accel: 22, stop: 30, turn: 9, jump: 0, airStep: 0.3 }, // Rane's men never learned to climb
 };
@@ -46,7 +46,7 @@ export class Controller {
       if (this.crouching && (!this.grounded || buttons.sprint || buttons.jumpPressed) && this.canStand) this.crouching = false;
     }
 
-    // Toddling: a baby can stand and wobble for a few seconds, then needs a rest.
+    // Running: good for a few seconds, then he needs a rest.
     if (baby) {
       if (this.toddle >= 0 && buttons.sprint && len > 0.1) { this.toddle += dt; if (this.toddle > 3.2) this.toddle = -1.6; }
       else this.toddle = this.toddle < 0 ? Math.min(0, this.toddle + dt) : Math.max(0, this.toddle - dt * 1.5);
