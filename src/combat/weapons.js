@@ -1,0 +1,10 @@
+// What people fight with in Suryapur: whatever was leaning against the wall. Pure data.
+/** long: metres, from the butt. hands: held in both, or in the right. reach, dmg: against the same blow with a lathi, or a bare fist.
+ *  effort: how much more breath each swing costs. uses: blows it has left in it once somebody has dropped it. */
+export const WEAPONS = {
+  lathi:   { name: 'Lathi', long: 1.5, hands: 2, reach: 0, dmg: 1, effort: 1, uses: 14 },
+  bat:     { name: 'Cricket bat', long: 0.92, hands: 2, reach: -0.3, dmg: 1.05, effort: 0.95, uses: 16 },
+  rod:     { name: 'Iron rod', long: 1.02, hands: 2, reach: -0.22, dmg: 1.2, effort: 1.15, uses: 24 },
+  hammer:  { name: 'Sledgehammer', long: 1.08, hands: 2, reach: -0.18, dmg: 1.5, effort: 1.5, uses: 18 },
+  spanner: { name: 'Spanner', long: 0.46, hands: 1, reach: 0.2, dmg: 1.3, effort: 1.05, uses: 26 },
+};

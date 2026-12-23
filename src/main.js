@@ -4,6 +4,7 @@ import { clamp, damp, wrapAngle } from './core/math.js';
 import { Crew } from './combat/crew.js';
 import { Arena, Fighter } from './combat/fighter.js';
 import { Gang } from './combat/gang.js';
+import { WEAPONS } from './combat/weapons.js';
 import { Audio } from './core/audio.js';
 import { Input } from './core/input.js';
 import { animate } from './player/animate.js';
@@ -53,7 +54,7 @@ function wear(name) { for (const p of Object.values(cast)) p.root.visible = fals
 /** Change places: you go on as the other one, from where they stand, and the camera walks over. */
 function swap() {
   if (!era || change || garage?.ride || !cast.tara || !cast.veer) return; if (!story.hired) return ui.caption('You have not met Tara yet', 2); if (!mate.here || mate.mode === 'ride' || mate.mode === 'replay' || !veer.free || !mate.f.free || hero.mode !== 'ground' || !hero.grounded || mate.d > 40) return;
-  const a = hero, b = mate.ctrl, was = { ...a.pos }, at = { ...b.pos, yaw: b.yaw }, hp = veer.hp / veer.max, views = [cast[who].view, friend().view]; b.teleport(a.pos.x, a.pos.z, a.yaw); b.pos.y = was.y; a.teleport(at.x, at.z, at.yaw); a.pos.y = at.y; a.crouching = b.crouching = false; veer.hp = (mate.f.hp / mate.f.max) * veer.max; mate.f.hp = hp * mate.f.max; [veer.armed, mate.f.armed] = [mate.f.armed, veer.armed];
+  const a = hero, b = mate.ctrl, was = { ...a.pos }, at = { ...b.pos, yaw: b.yaw }, hp = veer.hp / veer.max, views = [cast[who].view, friend().view]; b.teleport(a.pos.x, a.pos.z, a.yaw); b.pos.y = was.y; a.teleport(at.x, at.z, at.yaw); a.pos.y = at.y; a.crouching = b.crouching = false; veer.hp = (mate.f.hp / mate.f.max) * veer.max; mate.f.hp = hp * mate.f.max; for (const k of ['armed', 'weapon', 'wind', 'spent']) [veer[k], mate.f[k]] = [mate.f[k], veer[k]];
   for (const m of crew.men) m.foe = m.foe === veer ? mate.f : m.foe === mate.f ? veer : m.foe; const other = who === 'veer' ? 'tara' : 'veer', old = who; wear(other); cast[old].root.visible = true; cast[other].view = views[1]; cast[old].view = views[0]; trail.clear(); mate.i = 0; lock = null; cam.glide(was, a.pos); ui.caption(who === 'tara' ? 'Tara' : 'Veer', 1.6);
 }
 
@@ -96,7 +97,7 @@ function simulate(dt, inp) {
   const p = hero.pos, sp = hero.speed; still = sp > 0.08 || !hero.grounded || garage?.ride || !veer.free ? 0 : still + dt;
   if (hero.stage === 'adult' && !change) cam.stage(garage?.ride ? garage.ride.kind : hero.mode === 'swim' ? 'swim' : hero.crouching ? 'crouch' : fight > 0 || !veer.free ? 'fight' : 'adult');
   gang.begin(); if (b && garage?.ride) b.rig.update({ dt, look: look * 0.35, lean: 0, ...garage.seat(b.root) });
-  else if (b) { const mode = animate(dt, b, hero, era ? veer : null, col, { still: hold ? 9 : still, ready: fight > 0 && (aim !== null || sp < 0.3), look: look * (still > 0.4 || hero.mode === 'hang' ? 0.8 : 0.3), onStep: (v) => { audio.step(hero.crouching ? v * 0.4 : v, hero.stage); if (hero.depth > 0.1) audio.splash(0.12); } }); if (era && veer.armed > 0) gang.arm(b, mode); }
+  else if (b) { const mode = animate(dt, b, hero, era ? veer : null, col, { still: hold ? 9 : still, ready: fight > 0 && (aim !== null || sp < 0.3), look: look * (still > 0.4 || hero.mode === 'hang' ? 0.8 : 0.3), onStep: (v) => { audio.step(hero.crouching ? v * 0.4 : v, hero.stage); if (hero.depth > 0.1) audio.splash(0.12); } }); if (era && veer.armed > 0) gang.arm(b, mode, veer.weapon ?? 'lathi'); }
   if (era && garage) { company(dt); gang.done(); }
   if (hero.mode === 'swim') { const beat = Math.floor(clock * (sp > 0.5 ? 1.05 : 0.5)); if (beat !== stroke) { stroke = beat; audio.splash(hero.under ? 0.04 : 0.1 + sp * 0.05); } }
   near = era && started && !change && !garage?.ride && hero.mode === 'ground' && hero.grounded && veer.free ? garage.nearest(p) : null; if (near?.kind === 'car' && !story.hired) near = null; act = era && started && !change ? offer() : null;
@@ -123,7 +124,7 @@ function others(dt, view) {
   const world = { hero: veer, car: garage.list[0], riding: ride, folk, trail, camera: view, still, high: hero.grounded && hero.pos.y - groundHeight(hero.pos.x, hero.pos.z, hero.pos.y) > 2.8 && !shaft(hero.pos), below: descent.stage === 'below', mate: mate.here ? mate : null, talker: folk.list.some((q) => q.root.visible && Math.hypot(q.pos.x - hero.pos.x, q.pos.z - hero.pos.z) < 4.5 && Math.abs(q.pos.y - hero.pos.y) < 1.5) }; if (started && !change) { story.update(dt, world); descent.update(dt, world); goalT -= dt; if (goalT <= 0) { goalT = 0.4; ui.goal(...(descent.goal(world) ?? story.goal(world))); } }
   if (story.stage === 'dash') audio.engine('car', 0.35 + Math.abs(world.car.v) * 0.05, 1, 0.1); story.now = world;
   for (const c of [...story.cues.splice(0), ...descent.cues.splice(0)]) cue(c); for (const [t, s] of descent.lines.splice(0)) ui.caption(t, s); for (const [n, t] of descent.words.splice(0)) ui.say(n, t); if (story.page) { ui.caption(story.page, 6); story.page = null; } for (const [n, t] of story.words.splice(0)) ui.say(n, t); for (const t of mate.words.splice(0)) ui.say(mate.f.name, t); for (const t of crew.words.splice(0)) ui.say('Rane’s man', t, 2.6);
-  const ev = arena.take(); if (ev.length) { crew.react(ev); for (const e of ev) blow(e); } audio.heat = crew.fighting.length ? Math.min(1, 0.6 + crew.fighting.length * 0.12) : crew.men.some((m) => !m.out && m.alarm > 0.3) ? 0.22 : 0; hurt = veer.hp < veer.max - 1 || (mate.here && mate.f.hp < mate.f.max - 1) ? 2.5 : Math.max(0, hurt - dt);
+  const ev = arena.take(); if (ev.length) { crew.react(ev); for (const e of ev) blow(e); } audio.heat = crew.fighting.length ? Math.min(1, 0.6 + crew.fighting.length * 0.12) : crew.men.some((m) => !m.out && m.alarm > 0.3) ? 0.22 : 0; hurt = veer.hp < veer.max - 1 || veer.wind < 99 || (mate.here && mate.f.hp < mate.f.max - 1) ? 2.5 : Math.max(0, hurt - dt);
 }
 let goalT = 0, later = 0; const shaft = (p) => isBelow(p.x, p.z, p.y) && p.y > -50 && Math.max(Math.abs(p.x), Math.abs(p.z + 44)) < 10;
 function cue(c) {
@@ -140,19 +141,19 @@ function blow(e) {
 /** The bodies of your friend and of Rane's men. */
 function company(dt) {
   if (story.stage === 'wait' || story.stage === 'dash' || story.stage === 'stall' || story.stage === 'mend') { const t = cast.tara; if (t) { t.root.visible = true; t.rig.update({ dt, look: 0.2, lean: 0, ...garage.seat(t.root, garage.list[0], null, 1) }); } }
-  const q = friend(); if (q && mate.here) { const c = mate.ctrl, away = Math.hypot(cam.cam.position.x - c.pos.x, cam.cam.position.z - c.pos.z); q.root.visible = mate.mode === 'ride' || away > 0.62; if (mate.mode === 'ride' && garage.ride) { mate.rode += dt; q.view = undefined; q.rig.update({ dt, look: 0, lean: 0, ...garage.beside(q.root, garage.ride, mate.from, mate.rode) }); } else { const mode = animate(dt, q, c, mate.f, col, { ready: mate.mode === 'fight', look: mate.mode === 'follow' && c.speed < 0.3 && mate.d < 6 ? clamp(wrapAngle(mate.f.angle(veer) - c.yaw), -1, 1) * 0.7 : 0, onStep: (v) => { if (mate.d < 9) audio.step(v * 0.3, 'adult'); } }); if (mate.f.armed > 0) gang.arm(q, mode); } } else if (q) q.root.visible = false;
+  const q = friend(); if (q && mate.here) { const c = mate.ctrl, away = Math.hypot(cam.cam.position.x - c.pos.x, cam.cam.position.z - c.pos.z); q.root.visible = mate.mode === 'ride' || away > 0.62; if (mate.mode === 'ride' && garage.ride) { mate.rode += dt; q.view = undefined; q.rig.update({ dt, look: 0, lean: 0, ...garage.beside(q.root, garage.ride, mate.from, mate.rode) }); } else { const mode = animate(dt, q, c, mate.f, col, { ready: mate.mode === 'fight', look: mate.mode === 'follow' && c.speed < 0.3 && mate.d < 6 ? clamp(wrapAngle(mate.f.angle(veer) - c.yaw), -1, 1) * 0.7 : 0, onStep: (v) => { if (mate.d < 9) audio.step(v * 0.3, 'adult'); } }); if (mate.f.armed > 0) gang.arm(q, mode, mate.f.weapon ?? 'lathi'); } } else if (q) q.root.visible = false;
   gang.update(dt, hero.pos, cam.cam.position);
 }
 /** What E would do here. The nearest human business comes before the nearest machine. */
 function offer() {
   if (garage.ride) return hero.speed < 1.5 && garage.t > 1.5 ? { text: 'Get out', short: 'Get out', go: null } : null; if (!veer.free || hero.mode !== 'ground' || !hero.grounded) return null; const m = crew.unaware(veer); if (m) return { text: 'Take him down', short: 'Grab', go: () => { hero.crouching = false; veer.takedown(m.f); } };
-  const t = story.now && (descent.offer(story.now) ?? story.offer(story.now)); if (t) return t; const i = veer.armed ? -1 : crew.drops.findIndex((d) => Math.hypot(d.x - hero.pos.x, d.z - hero.pos.z) < 1.4 && Math.abs(d.y - hero.pos.y) < 1); if (i >= 0) return { text: 'Pick up the lathi', short: 'Take', go: () => { veer.armed = crew.drops.splice(i, 1)[0].uses; audio.scuff(0.3); } };
+  const t = story.now && (descent.offer(story.now) ?? story.offer(story.now)); if (t) return t; const i = crew.drops.findIndex((d) => d.kind !== (veer.armed && veer.weapon) && Math.hypot(d.x - hero.pos.x, d.z - hero.pos.z) < 1.4 && Math.abs(d.y - hero.pos.y) < 1); if (i >= 0) return { text: `${veer.armed ? 'Swap for' : 'Pick up'} the ${WEAPONS[crew.drops[i].kind].name.toLowerCase()}`, short: 'Take', go: () => { const d = crew.drops.splice(i, 1)[0]; if (veer.armed > 0) crew.drops.push({ kind: veer.weapon, x: hero.pos.x, y: hero.pos.y, z: hero.pos.z, yaw: hero.yaw + 1.2, uses: veer.armed }); veer.take(d.kind, d.uses); audio.scuff(0.3); } };
   return near ? { text: near.kind === 'car' ? 'Drive the Maharani' : 'Ride the Bijlee', short: 'Get in', go: () => board(near) } : null;
 }
 /** Where things are on the screen, for the signs over people's heads. */
 const seen = new THREE.Vector3(); function heads() {
   const list = [], put = (f, up, more) => { seen.set(f.pos.x, f.pos.y + up, f.pos.z).project(cam.cam); if (seen.z < 1 && Math.abs(seen.x) < 1 && Math.abs(seen.y) < 1) list.push({ x: (seen.x * 0.5 + 0.5) * innerWidth, y: (0.5 - seen.y * 0.5) * innerHeight, ...more }); };
-  for (const m of crew.men) { if (m.out || m.away || m.f.far(veer) > 32) continue; const f = m.f, wind = f.state === 'attack' && !f.landed && (f.target === veer || f.target === null), up = f.big ? 2.2 : 2.0, target = f === lock || f === aim; m.shown = m.mind === 'fight' ? (m.shown ?? 0) + 1 / 60 : 0; const kind = wind ? (f.move.crush ? 'dodge' : 'guard') : m.mind === 'notice' || m.mind === 'search' ? 'see' : m.mind === 'fight' && m.shown < 1.1 ? 'found' : ''; if (kind || target) put(f, up, { kind, hp: target ? f.hp / f.max : undefined }); }
+  for (const m of crew.men) { if (m.out || m.away || m.f.far(veer) > 32) continue; const f = m.f, wind = f.state === 'attack' && !f.landed && (f.target === veer || f.target === null), up = f.big ? 2.2 : 2.0, target = f === lock || f === aim; m.shown = m.mind === 'fight' ? (m.shown ?? 0) + 1 / 60 : 0; const kind = wind ? (f.move.crush ? 'dodge' : 'guard') : m.mind === 'notice' || m.mind === 'search' ? 'see' : m.mind === 'fight' && m.shown < 1.1 ? 'found' : ''; const busy = m.mind === 'fight', d = f.far(veer); if (kind || target || busy) put(f, up, { kind, ...((target || (busy && d < 14)) && { hp: f.hp / f.max, wind: f.wind / 100, spent: f.spent, gear: d < 9 || target ? f.gear?.name : '' }) }); }
   return list;
 }
 
@@ -190,7 +191,7 @@ function tick(now) {
   if (!paused && dt > 0) {
     const go = freeze > 0 ? dt * 0.12 : dt; freeze = Math.max(0, freeze - dt); const n = Math.max(1, Math.ceil(go / 0.0185)); for (let i = 0; i < n; i++) simulate(go / n, inp); cam.lock = lock?.pos ?? null; puffs.update(go);
     const ride = garage?.ride, room = cam.update(dt, hero.pos, inp, hero.speed, ride ? hero.speed > 13 : hero.sprinting, hero.yaw); if (body()) body().root.visible = cam.shot > 0.6 || room > (hero.stage === 'baby' ? 0.5 : 0.85);
-    ui.prompt(act?.text ?? null, act?.short); ui.fighting(fight > 0 && !ride); ui.jumpLabel(ride ? 'Brake' : !era ? 'Up' : fight > 0 ? 'Dodge' : 'Jump'); ui.marks(era ? heads() : []); ui.vitals(era && (fight > 0 || hurt > 0) ? [[veer.name, veer.hp / veer.max], ...(mate.here ? [[mate.f.name, mate.f.hp / mate.f.max]] : [])] : null); water(dt);
+    ui.prompt(act?.text ?? null, act?.short); ui.fighting(fight > 0 && !ride); ui.jumpLabel(ride ? 'Brake' : !era ? 'Up' : fight > 0 ? 'Dodge' : 'Jump'); ui.marks(era ? heads() : []); ui.vitals(era && (fight > 0 || hurt > 0) ? [veer, ...(mate.here ? [mate.f] : [])].map((f) => ({ name: f.name, hp: f.hp / f.max, wind: f.wind / 100, spent: f.spent, gear: f.gear ? `${f.gear.name}  ${f.armed}` : 'Bare hands' })) : null); water(dt);
     city.update(hero.pos.x, hero.pos.z, change ? 7 : ride ? 5 : 3.5, hero.pos.y, cam.cam.position); doors.update(city.deep); if (city.deep !== 'above') stand([hero.pos, ...(mate.here ? [mate.pos] : []), ...folk.list.filter((q) => q.root.visible).map((q) => q.pos)]); renderer.shadowMap.autoUpdate = city.sunlit !== false; sky.update(dt, hero.pos, cam.cam); audio.update(cam.cam, city.deep === 'city' ? Math.hypot(hero.pos.x, hero.pos.z + 134) * 0.6 : Math.hypot(hero.pos.x, hero.pos.z + 14), sky.cave); adapt(ms);
   }
   renderer.render(scene, cam.cam); if (debug) overlay();

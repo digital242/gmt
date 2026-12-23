@@ -57,8 +57,8 @@ export const CAST = {
     rings: [{ bone: 'shinL', to: 'footL', at: 0.9, r: 0.0235, t: 0.0036, color: 0xd9a441 }],
   },
   veer: { // sleeveless black waistcoat worn open over a rust tee, cargo trousers, work boots, layered black hair
-    gender: { male: 1 }, age: { young: 1 }, ethnic: { caucasian: 0.66, asian: 0.24, african: 0.1 }, height: 1.8, muscle: ['maxmuscle', 0.5], skin: 0xa16b48, palm: 0xc08e6c, lips: 0x8a4f42, beard: 0.58, brows: 1.1, browArch: 0.1, iris: 0x4a2a12,
-    detail: { 'expression/units/caucasian/mouth-corner-puller': 0.22, 'nose/nose-scale-horiz-decr': 0.45, 'nose/nose-width3-decr': 0.4, 'nose/nose-hump-incr': 0.15, 'chin/chin-jaw-drop-decr': 0.2, 'chin/chin-prominent-incr': 0.25, 'head/head-angle-out': 0.25, 'head/head-fat-decr': 0.3, ...both('cheek', { 'cheek-bones-incr': 0.4, 'cheek-inner-decr': 0.3 }), ...both('eyes', { 'eye-scale-incr': 0.25, 'eye-corner2-up': 0.2 }), 'torso/torso-vshape-incr': 0.35 },
+    gender: { male: 1 }, age: { young: 1 }, ethnic: { caucasian: 0.66, asian: 0.24, african: 0.1 }, height: 1.8, muscle: ['maxmuscle', 0.22], skin: 0xa16b48, palm: 0xc08e6c, lips: 0x8a4f42, beard: 0.58, brows: 1.1, browArch: 0.1, iris: 0x4a2a12,
+    detail: { 'expression/units/caucasian/mouth-corner-puller': 0.22, 'nose/nose-scale-horiz-decr': 0.45, 'nose/nose-width3-decr': 0.4, 'nose/nose-hump-incr': 0.15, 'chin/chin-jaw-drop-decr': 0.2, 'chin/chin-prominent-incr': 0.25, 'head/head-angle-out': 0.25, 'head/head-fat-decr': 0.3, ...both('cheek', { 'cheek-bones-incr': 0.4, 'cheek-inner-decr': 0.3 }), ...both('eyes', { 'eye-scale-incr': 0.25, 'eye-corner2-up': 0.2 }), 'torso/torso-vshape-incr': 0.2 },
     hair: { ...layered },
     garments: [
       bottom({ to: 0.0, fit: (p, r, t) => (p[1] < t.knee ? 0.019 : 0.0135), fold: 0.0035, fabric: { kind: 'denim', base: 0x34353a, motif: 0x4a4c52 }, tile: 0.09, shade: creases(0.35),
@@ -141,4 +141,47 @@ Object.assign(CAST, {
       { cover: false, fit: 0.0215, fold: 0.003, fabric: { kind: 'bandhani', base: RED, motif: 0xf0c86a, accent: 0xf0c86a }, tile: 0.16, shade: creases(0.2), field: (p, r, t) => (arm.test(r) ? NO : 0.034 * t.H - Math.abs(p[1] - (t.waist - 0.004 * t.H))) },
       shoes({ upper: 0x2a1c13, trim: 0x120c08, top: 0.03 }),
     ] }),
+});
+
+// ------------------------------------------------------------------ the first scene and the years in between
+const VEER_FACE = { 'expression/units/caucasian/mouth-corner-puller': 0.25, 'nose/nose-scale-horiz-decr': 0.35, 'nose/nose-width3-decr': 0.3, ...both('eyes', { 'eye-scale-incr': 0.4, 'eye-corner2-up': 0.2 }) }, anklet = (r) => [{ bone: 'shinL', to: 'footL', at: 0.93, r, t: 0.0036, color: 0xd9a441 }];
+const VEER_LOOK = { ethnic: { caucasian: 0.66, asian: 0.24, african: 0.1 }, skin: 0xa8714d, palm: 0xc08e6c, lips: 0x95584a, beard: 0, browArch: 0.1, iris: 0x4a2a12 };
+Object.assign(CAST, {
+  mother: woman({ garments: sari({ kind: 'plain', base: 0x46525f }, 0x2c3540, 0x2a3138), bindi: 0, kajal: 0.5, earrings: 0, height: 1.63, skin: 0xa06a49, hair: { ...bun, color: 0x120d0b }, detail: { 'expression/units/caucasian/mouth-corner-puller': -0.35, 'head/head-fat-decr': 0.3 } }),
+  iqbal: man({ age: { old: 0.62, young: 0.38 }, height: 1.76, weight: ['maxweight', 0.35], skin: 0x8a5939, beard: 1.0, moustache: { w: 1.5, curl: 0.05, span: 1.05 }, hair: { ...short, color: 0x8f8880, tip: 0xc9c2b8 }, detail: { 'expression/units/caucasian/mouth-corner-puller': 0.35, 'nose/nose-hump-incr': 0.3 },
+    garments: [
+      bottom({ to: 0.0, upTo: 0.36, fit: 0.0115, fold: 0.002, fabric: { kind: 'plain', base: 0x4b4437 }, tile: 0.12, shade: creases(0.3) }),
+      skirt({ to: 0.3, fit: 0.017, fold: 0.003, fabric: { kind: 'plain', base: 0x6f8a86, weave: 0.25 }, tile: 0.16, shade: creases(0.2) }),
+      top({ sleeve: 0.55, hem: 0.03, collar: 0.018, fit: 0.0175, fold: 0.002, fabric: { kind: 'plain', base: 0x6f8a86, weave: 0.25 }, tile: 0.16, shade: creases(0.25), cuts: [(p, r, t) => (arm.test(r) ? t.along(p, side(r)) - 0.5 : 1)], ...band(0xb8c0b0, (p, r, t) => arm.test(r) && t.along(p, side(r)) > 0.5) }),
+      { ...waistcoat(0x54382a), fit: 0.0245 }, shoes({ upper: 0x3f2b1e, top: 0.012 }),
+    ] }),
+  veer_boy: man({ ...VEER_LOOK, age: { child: 1 }, height: 1.2, brows: 0.7, detail: { ...VEER_FACE }, hair: { ...layered, tufts: 700, length: 0.055, thick: 0.01, lift: 0.009, tip: 0x33241b }, rings: anklet(0.028),
+    garments: [
+      bottom({ to: 0.0, waist: 0.03, fit: 0.0125, fold: 0.003, fabric: { kind: 'plain', base: 0x6a5a40, weave: 0.2 }, tile: 0.1, shade: creases(0.3) }),
+      top({ sleeve: 0.42, hem: -0.03, collar: 0.01, fit: 0.0175, fold: 0.003, fabric: { kind: 'check', base: 0xc9552e, motif: 0x7c2c18, accent: 0xf0d9a0 }, tile: 0.13, shade: creases(0.2) }),
+      shoes({ upper: 0x6b4327, top: -0.004, fit: 0.005 }),
+    ] }),
+  veer_teen: man({ ...VEER_LOOK, age: { child: 0.42, young: 0.58 }, height: 1.6, brows: 0.9, detail: { ...VEER_FACE, 'head/head-fat-decr': 0.2 }, hair: { ...layered }, rings: [{ bone: 'foreArmL', to: 'handL', at: 0.9, r: 0.028, t: 0.0038, color: 0xd9a441 }],
+    garments: [
+      bottom({ to: 0.0, fit: 0.0125, fold: 0.003, fabric: { kind: 'denim', base: 0x3c4452, motif: 0x56627a }, tile: 0.09, shade: creases(0.35) }), belt(0x3a2316, 0.003),
+      top({ sleeve: 0.34, hem: -0.02, collar: 0.0, fit: 0.0105, fold: 0.002, fabric: { kind: 'plain', base: 0xb9a27c }, tile: 0.1, shade: (p, r, t) => creases(0.25)(p, r, t) * (0.78 + 0.22 * Math.min(1, Math.abs(Math.sin(p[1] * 31 + p[0] * 19)) * 1.6)) }),
+      shoes({ upper: 0x4a3222, top: 0.03, fit: 0.008 }),
+    ] }),
+});
+
+// ------------------------------------------------------------------ Veer after the gym: the same man, broader, sharper, better kept
+const VEER = CAST.veer, trained = (k, o) => ({ ...VEER, muscle: ['maxmuscle', 0.4 + 0.6 * k], skin: o.skin, lips: 0x96584a, beard: o.beard, brows: 1.18,
+  detail: { ...VEER.detail, 'expression/units/caucasian/mouth-corner-puller': 0.22 + 0.12 * k, 'chin/chin-jaw-drop-decr': 0.2 + 0.2 * k, 'chin/chin-prominent-incr': 0.25 + 0.2 * k, 'chin/chin-width-incr': 0.35 * k, 'chin/chin-bones-incr': 0.6 * k, 'chin/chin-cleft-incr': 0.4 * k, 'head/head-fat-decr': 0.3 + 0.45 * k, ...both('cheek', { 'cheek-bones-incr': 0.4 + 0.35 * k, 'cheek-inner-decr': 0.3 + 0.35 * k }), 'nose/nose-hump-incr': 0.15 * (1 - k), ...both('eyes', { 'eye-scale-incr': 0.25 + 0.1 * k, 'eye-corner2-up': 0.2 + 0.2 * k }), 'torso/torso-vshape-incr': 0.2 + 0.7 * k, 'torso/torso-muscle-pectoral-incr': 0.75 * k, 'torso/torso-muscle-dorsi-incr': 0.8 * k, ...both('armslegs', { 'upperarm-muscle-incr': 0.9 * k, 'lowerarm-muscle-incr': 0.7 * k, 'upperarm-shoulder-muscle-incr': 1.1 * k }), 'measure/measure-upperarm-circ-incr': 0.85 * k * k, 'measure/measure-shoulder-dist-incr': 0.5 * k, 'measure/measure-bust-circ-incr': 0.5 * k, 'measure/measure-neck-circ-incr': 0.6 * k },
+  hair: { ...layered, tufts: 1100, length: 0.07, thick: 0.013, lift: 0.015, tip: o.tip, flow: (h, w, r, U) => (h[1] > 0.035 * U ? [w[0] * 5 + 0.35 + (r() - 0.5) * 0.3, 0.12, -0.75 + (r() - 0.5) * 0.3] : [(r() - 0.5) * 0.3, -1, -0.4 + (r() - 0.5) * 0.3]) },
+  garments: VEER.garments.map((g, i) => (i === 1 ? top({ sleeve: k > 0.9 ? 0.02 : 0.2, hem: 0.015, collar: -0.004, fit: 0.0055, fabric: { kind: 'plain', base: 0x8c3a24 }, tile: 0.1, shade: creases(0.22) }) : i === 2 && k > 0.9 ? { ...g, ...top({ sleeve: -0.12, hem: -0.035, collar: 0.012, open: 0.105, fit: 0.0125, cover: false, fabric: g.fabric, tile: 0.07, shade: creases(0.25) }), cuts: undefined, part: undefined, tint: undefined, raise: undefined } : g)) });
+Object.assign(CAST, { veer_fit: trained(0.5, { skin: 0xa56d49, beard: 0.5, tip: 0x2c1d14 }), veer_buff: trained(1, { skin: 0xaa714b, beard: 0.62, tip: 0x33211a }) });
+
+// ------------------------------------------------------------------ three women of the square, all grown up and with work of their own
+const jeans = (base) => bottom({ to: 0.0, waist: 0.0, fit: 0.0065, fold: 0.0014, fabric: { kind: 'denim', base, motif: base + 0x1a1c20 }, tile: 0.08, shade: creases(0.35) });
+const kurti = (fab, sleeve = 0.6) => [skirt({ to: 0.42, fit: 0.0165, fold: 0.002, fabric: fab, tile: 0.18, shade: creases(0.12) }), top({ sleeve, hem: 0.03, collar: -0.006, fit: 0.0175, fold: 0.002, fabric: fab, tile: 0.18, shade: creases(0.15) })];
+const long = { ...bun, style: 'braid', braid: 0.44, tufts: 720, thick: 0.009, lift: 0.007 };
+Object.assign(CAST, {
+  meera: woman({ height: 1.66, skin: 0xa87350, hair: { ...long, color: 0x120c09, tip: 0x3a2216, flower: 0xf3ead6 }, lips: 0xb0453f, garments: [bottom({ to: 0.0, upTo: 0.45, fit: 0.0085, fold: 0.002, fabric: { kind: 'plain', base: 0xf0e6d0 }, tile: 0.1, shade: creases(0.2) }), ...kurti({ kind: 'buti', base: 0xd86a5a, motif: 0xf6dc9a, accent: 0xf6e8c8 }), shoes({ upper: 0xb0743a, top: -0.006, fit: 0.0045 })], rings: womanRings, detail: { ...both('cheek', { 'cheek-bones-incr': 0.35 }), 'mouth/mouth-lowerlip-volume-incr': 0.2 } }),
+  zoya: woman({ height: 1.71, skin: 0x8c5a3c, bindi: 0, iris: 0x5a3517, muscle: ['maxmuscle', 0.2], hair: { ...bun, color: 0x0f0a08, tip: 0x3d2113, tufts: 640, thick: 0.009, lift: 0.008 }, lips: 0x9c3a3a, garments: [jeans(0x23262e), top({ sleeve: 0.9, hem: 0.0, collar: 0.012, fit: 0.0165, fold: 0.002, fabric: { kind: 'check', base: 0x2f6a66, motif: 0x1d4744, accent: 0xe0b95c }, tile: 0.16, shade: creases(0.2) }), shoes({ upper: 0x2b1c13, top: 0.05, fit: 0.0085 })], detail: { 'head/head-fat-decr': 0.2, ...both('cheek', { 'cheek-bones-incr': 0.5 }) } }),
+  anaya: woman({ height: 1.63, skin: 0xb27c58, hair: { ...long, color: 0x24140d, tip: 0x5a3520 }, lips: 0xb84a55, garments: [jeans(0x2f4f7c), ...kurti({ kind: 'bandhani', base: 0xe0a828, motif: 0xfaf0d0, accent: 0xc4246a }, 0.32), shoes({ upper: 0xc9a06a, top: -0.004, fit: 0.0045 })], rings: [{ bone: 'foreArmR', to: 'handR', at: 0.95, r: 0.0255, t: 0.0024, count: 3, colors: bangles }], detail: { 'mouth/mouth-lowerlip-volume-incr': 0.25 } }),
 });

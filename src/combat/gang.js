@@ -1,16 +1,16 @@
 // How Rane's men look: a few bodies shared by whoever is near, their sticks, and the red trunks they guard.
-import { lamplit } from '../world/lamplight.js';
 import * as THREE from 'three';
 import { animate } from '../player/animate.js';
 import { person } from '../player/people.js';
 import { Sculpt, build, lettering, place } from '../vehicles/models.js';
 import { groundHeight } from '../world/layout.js';
+import { makeGear } from './gear.js';
+import { WEAPONS } from './weapons.js';
 
-const UP = new THREE.Vector3(0, 1, 0), a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), LONG = 1.5;
+const UP = new THREE.Vector3(0, 1, 0), a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), e = new THREE.Vector3(), GRIP = { bat: 0.05, rod: 0.06, hammer: 0.08 };
 export class Gang {
   constructor(scene, crew, col) {
-    this.scene = scene; this.crew = crew; this.col = col; this.pool = []; this.worn = new Map(); this.sticks = []; this.used = 0;
-    this.stickGeo = new THREE.CylinderGeometry(0.0155, 0.019, LONG, 8); this.stickMat = lamplit(new THREE.MeshStandardMaterial({ color: 0xa8713a, roughness: 0.62 })); this.books = null;
+    this.scene = scene; this.crew = crew; this.col = col; this.pool = []; this.worn = new Map(); this.racks = new Map(); this.books = null;
   }
   /** The trunks carry lettering, so they are made once the typeface is there. */
   furnish() { this.books = this.crew.posts.map((p) => this.#trunk(p)); }
@@ -21,22 +21,28 @@ export class Gang {
     const book = new THREE.Group(); const cover = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 0.46), new THREE.MeshStandardMaterial({ color: 0x3a1512, roughness: 0.7 })), leaves = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.045, 0.43), new THREE.MeshStandardMaterial({ color: 0xeedcb0, roughness: 0.95 })); leaves.position.y = 0.04; cover.castShadow = true; book.add(cover, leaves); book.position.set(0, 0.63, 0); book.rotation.y = 1.4; g.add(book);
     const [x, z, yaw] = p.book; g.position.set(x, groundHeight(x, z), z); g.rotation.y = yaw; g.visible = false; g.userData.book = book; this.scene.add(g); return g;
   }
-  #stick() { let s = this.sticks[this.used]; if (!s) { s = new THREE.Mesh(this.stickGeo, this.stickMat); s.castShadow = true; this.scene.add(s); this.sticks.push(s); } this.used++; s.visible = true; return s; }
-  /** In both hands when it matters, across the back when it does not. */
-  arm(who, mode) {
-    const s = this.#stick(), r = who.rig; who.root.updateMatrixWorld(true); if (mode === 'fight') { r.world('handL', a); r.world('handR', b); d.subVectors(b, a); if (d.lengthSq() < 0.004) d.set(0, 1, 0); d.normalize(); s.position.copy(a).addScaledVector(d, LONG * 0.36); s.quaternion.setFromUnitVectors(UP, d); }
-    else { const y = who.root.rotation.y; r.world('chest', a); d.set(Math.cos(y) * 0.62, 0.78, -Math.sin(y) * 0.62).normalize(); s.position.set(a.x - Math.sin(y) * 0.2, a.y + 0.04, a.z - Math.cos(y) * 0.2); s.quaternion.setFromUnitVectors(UP, d); }
+  /** Every weapon now in the picture. */
+  get sticks() { return [...this.racks.values()].flatMap((r) => r.list); }
+  #deal(kind) { let r = this.racks.get(kind); if (!r) this.racks.set(kind, (r = { list: [], used: 0 })); let s = r.list[r.used]; if (!s) { s = makeGear(kind); this.scene.add(s); r.list.push(s); } r.used++; s.visible = true; return s; }
+  /** Where it belongs on this body: in the hands when it matters, across the back or down by the leg when it does not. */
+  arm(who, mode, kind = 'lathi') {
+    const s = this.#deal(kind), r = who.rig, w = WEAPONS[kind], y = who.root.rotation.y; who.root.updateMatrixWorld(true);
+    if (w.hands === 1) { // along the fist, tipped forward: a hand holds it square to the forearm
+      r.world('foreArmR', a); r.world('handR', b); d.subVectors(b, a).normalize(); if (mode === 'fight') e.set(Math.sin(y) * 0.25, 1, Math.cos(y) * 0.25); else e.set(Math.sin(y), 0.1, Math.cos(y)); e.addScaledVector(d, -e.dot(d)).normalize().addScaledVector(d, mode === 'fight' ? 0.55 : 0.2).normalize(); s.position.copy(b).addScaledVector(d, 0.07).addScaledVector(e, -0.08); s.quaternion.setFromUnitVectors(UP, e); return;
+    }
+    if (mode === 'fight') { r.world('handL', a); r.world('handR', b); d.subVectors(b, a); if (d.lengthSq() < 0.004) d.set(0, 1, 0); d.normalize(); s.position.copy(a).addScaledVector(d, -(kind === 'lathi' ? 0.21 : GRIP[kind])); s.quaternion.setFromUnitVectors(UP, d); }
+    else { r.world('chest', a); d.set(Math.cos(y) * 0.62, 0.78, -Math.sin(y) * 0.62).normalize(); s.position.set(a.x - Math.sin(y) * 0.2, a.y + 0.04, a.z - Math.cos(y) * 0.2).addScaledVector(d, -w.long / 2); s.quaternion.setFromUnitVectors(UP, d); }
   }
   update(dt, from, lens) {
     const { crew } = this, on = crew.on; crew.posts.forEach((p, i) => { const g = this.books[i]; g.visible = on && Math.hypot(p.x - from.x, p.z - from.z) < 140; g.userData.book.visible = !p.torn; });
     for (const [m, p] of this.worn) if (m.away || !crew.men.includes(m)) { p.root.visible = false; p.view = undefined; this.worn.delete(m); this.pool.push(p); }
     for (const m of crew.men) {
       if (m.away) continue; let p = this.worn.get(m); if (!p) { const i = this.pool.findIndex((q) => q.model === m.spec.model); if (i < 0) continue; p = this.pool.splice(i, 1)[0]; this.worn.set(m, p); p.root.visible = true; }
-      const mode = animate(dt, p, m.ctrl, m.f, this.col, { ready: m.mind === 'fight' }); p.root.visible = !lens || Math.hypot(m.pos.x - lens.x, m.pos.z - lens.z) > 0.75 || Math.abs(lens.y - m.pos.y - 1) > 1.2; if (m.f.armed > 0 && p.root.visible) this.arm(p, mode); // nobody blocks the lens
+      const mode = animate(dt, p, m.ctrl, m.f, this.col, { ready: m.mind === 'fight' }); p.root.visible = !lens || Math.hypot(m.pos.x - lens.x, m.pos.z - lens.z) > 0.75 || Math.abs(lens.y - m.pos.y - 1) > 1.2; if (m.f.armed > 0 && p.root.visible) this.arm(p, mode, m.f.weapon); // nobody blocks the lens
     }
-    for (const q of crew.drops) { const s = this.#stick(); s.position.set(q.x, q.y + 0.03, q.z); s.quaternion.setFromUnitVectors(UP, d.set(Math.sin(q.yaw), 0, Math.cos(q.yaw))); }
+    for (const q of crew.drops) { const s = this.#deal(q.kind), l = WEAPONS[q.kind].long / 2; s.position.set(q.x - Math.sin(q.yaw) * l, q.y + 0.03, q.z - Math.cos(q.yaw) * l); s.quaternion.setFromUnitVectors(UP, d.set(Math.sin(q.yaw), 0, Math.cos(q.yaw))); }
   }
   /** Sticks are dealt out afresh each step, to whoever holds one: begin, then arm and update in any order, then done. */
-  begin() { this.used = 0; }
-  done() { for (let i = this.used; i < this.sticks.length; i++) this.sticks[i].visible = false; }
+  begin() { for (const r of this.racks.values()) r.used = 0; }
+  done() { for (const r of this.racks.values()) for (let i = r.used; i < r.list.length; i++) r.list[i].visible = false; }
 }

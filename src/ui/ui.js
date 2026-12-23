@@ -3,7 +3,7 @@ const $ = (s) => document.querySelector(s), key = (...k) => k.map((x) => `<kbd>$
 export const CONTROLS = [
   [key('W', 'A', 'S', 'D'), 'Move (or arrow keys)'], ['Mouse', 'Look (wheel to zoom)'], [key('Shift'), 'Sprint. As a baby: stand and toddle'], [key('Space'), 'Jump, or climb when facing a wall. In a fight: dodge. As a baby: haul over a kerb'],
   ['Left click', `Strike, three in a row (or ${key('J')})`], [key('F'), 'Heavy blow: slow, but goes through a guard'], ['Right click', `Guard. Raise it just before a blow lands to parry (or ${key('L')})`], [key('R'), 'Lock on to the nearest enemy'],
-  [key('C'), 'Crouch. Hanging: let go. Swimming: hold to dive'], [key('E'), 'Use what is in front of you: car, motorbike, engine, ledger, dropped lathi. Crouched behind an enemy: take them down'], ['Driving', `${key('W', 'S')} go, brake and reverse, ${key('A', 'D')} steer, ${key('Space')} handbrake`], ['Climbing', `Keep ${key('W')} held to climb on, ${key('A', 'D')} to shuffle, ${key('S')} to let go`],
+  [key('C'), 'Crouch. Hanging: let go. Swimming: hold to dive'], [key('E'), 'Use what is in front of you: car, motorbike, engine, ledger, dropped weapon, gym machine. Crouched behind an enemy: take them down'], ['Driving', `${key('W', 'S')} go, brake and reverse, ${key('A', 'D')} steer, ${key('Space')} handbrake`], ['Climbing', `Keep ${key('W')} held to climb on, ${key('A', 'D')} to shuffle, ${key('S')} to let go`],
   [key('Q'), 'Walk or run'], [key('T'), 'Change age, baby or grown (preview)'], [key('V'), 'Switch between Veer and Tara, once she has hired you'], [key('F3'), 'Show world streaming'], [key('Esc'), 'Pause and settings'],
   ['Gamepad', 'Sticks move and look, A jump, climb or dodge, B crouch, X strike or use, Y heavy, LB guard, RB lock on, RT sprint or accelerate, LT brake, D-pad up switch, Start pause'], ['Touch', 'Left side moves, right side looks. Hit, Heavy and Guard appear when there is trouble'],
 ];
@@ -20,10 +20,16 @@ export class UI {
   prompt(t, short = t) { if (t === this.said) return; this.said = t; $('#prompt').innerHTML = t ? `${key('E')} ${t}` : ''; this.#show('#prompt', !!t); $('#tUse').hidden = !t; $('#tUse').textContent = short ?? ''; }
   /** Somebody speaks. */
   say(name, text, sec = 3.3) { clearTimeout(this.timers.s); $('#say b').textContent = name; $('#say span').textContent = text; this.#show('#say', true); this.timers.s = setTimeout(() => this.#show('#say', false), sec * 1000); }
-  /** Who is still standing: [[name, 0..1]], or nothing to put it away. */
-  vitals(list) { const v = $('#vitals'); v.classList.toggle('on', !!list); if (!list) return; while (v.children.length < list.length) v.insertAdjacentHTML('beforeend', '<div><b></b><i><span></span></i></div>'); [...v.children].forEach((e, i) => { const q = list[i]; e.hidden = !q; if (!q) return; if (e.firstChild.textContent !== q[0]) e.firstChild.textContent = q[0]; e.classList.toggle('low', q[1] < 0.3); e.querySelector('span').style.transform = `scaleX(${q[1].toFixed(3)})`; }); }
-  /** Signs over heads: [{ x, y (pixels), kind: 'see' | 'found' | 'guard' | 'dodge' | 'aim', hp }]. */
-  marks(list) { const m = $('#marks'); while (m.children.length < list.length) m.insertAdjacentHTML('beforeend', '<div><em></em><i><span></span></i></div>'); [...m.children].forEach((e, i) => { const q = list[i]; e.hidden = !q; if (!q) return; e.className = q.kind ?? ''; e.firstChild.textContent = { see: '?', found: '!' }[q.kind] ?? ''; e.lastChild.hidden = q.hp === undefined; if (q.hp !== undefined) e.querySelector('span').style.transform = `scaleX(${q.hp.toFixed(3)})`; e.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`; }); }
+  /** Who is still standing: [{ name, hp, wind, spent, gear }], hp and wind 0..1, or nothing to put it away. */
+  vitals(list) {
+    const v = $('#vitals'); v.classList.toggle('on', !!list); if (!list) return; while (v.children.length < list.length) v.insertAdjacentHTML('beforeend', '<div><p><b></b><em></em></p><i class="hp"><span></span></i><i class="wind"><span></span></i></div>');
+    [...v.children].forEach((e, i) => { const q = list[i]; e.hidden = !q; if (!q) return; const [name, gear] = e.firstChild.children; if (name.textContent !== q.name) name.textContent = q.name; if (gear.textContent !== q.gear) gear.textContent = q.gear; e.classList.toggle('low', q.hp < 0.3); e.classList.toggle('spent', q.spent); const [hp, wind] = e.querySelectorAll('span'); hp.style.transform = `scaleX(${q.hp.toFixed(3)})`; wind.style.transform = `scaleX(${q.wind.toFixed(3)})`; });
+  }
+  /** Signs over heads: [{ x, y (pixels), kind: 'see' | 'found' | 'guard' | 'dodge', hp, wind, spent, gear }]. */
+  marks(list) {
+    const m = $('#marks'); while (m.children.length < list.length) m.insertAdjacentHTML('beforeend', '<div><em></em><b></b><i class="hp"><span></span></i><i class="wind"><span></span></i></div>');
+    [...m.children].forEach((e, i) => { const q = list[i]; e.hidden = !q; if (!q) return; e.className = `${q.kind ?? ''}${q.spent ? ' spent' : ''}`; const [sign, gear, hp, wind] = e.children, bars = q.hp !== undefined; sign.textContent = { see: '?', found: '!' }[q.kind] ?? ''; if (gear.textContent !== (q.gear ?? '')) gear.textContent = q.gear ?? ''; hp.hidden = wind.hidden = !bars; if (bars) { hp.firstChild.style.transform = `scaleX(${q.hp.toFixed(3)})`; wind.firstChild.style.transform = `scaleX(${q.wind.toFixed(3)})`; } e.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`; });
+  }
   fighting(on) { document.body.classList.toggle('fight', on); }
   riding(on) { document.body.classList.toggle('riding', on); }
   jumpLabel(t) { $('#tJump').textContent = t; }

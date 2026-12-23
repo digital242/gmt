@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Crew, POSTS } from '../src/combat/crew.js';
 import { Arena, Fighter, MOVES } from '../src/combat/fighter.js';
+import { WEAPONS } from '../src/combat/weapons.js';
 import { Companion } from '../src/player/companion.js';
 import { Controller } from '../src/player/controller.js';
 import { Trail } from '../src/player/trail.js';
@@ -24,8 +25,17 @@ function world(x, z, yaw = 0, { tara = false, at } = {}) {
 }
 const towards = (w, x, z, o = {}) => { const p = w.hero.pos, dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz) || 1; return { wish: { x: dx / d, z: dz / d }, ...o }; };
 
-test('blows: three light ones in a row, the last puts him on his back, and he gets up again', () => {
-  const { arena, b, go } = pair({ max: 200 }), z = b.pos.z; go(1.15, { light: true, hold: true }); go(0.3); const e = arena.take(); assert.deepEqual(e.filter((q) => q.type === 'swing').slice(0, 3).map((q) => q.move), [MOVES.jab, MOVES.cross, MOVES.kick]); assert.deepEqual(e.filter((q) => q.on && q.type !== 'swing').map((q) => q.type).slice(0, 3), ['hit', 'hit', 'knock']); assert.ok(b.hp < 200 - 30); assert.ok(b.pos.z > z + 1, `thrown ${b.pos.z - z}`); go(4); assert.equal(b.state, 'free'); assert.ok(b.hp > 0);
+test('blows: four light ones in a row, the last a kick that puts him on his back, and he gets up again', () => {
+  for (const [round, names] of [[1, ['jab', 'cross', 'left', 'kick']], [2, ['jab', 'cross', 'upper', 'side']]]) { const { arena, a, b, go } = pair({ max: 200 }), z = b.pos.z; a.round = round; go(1.6, { light: true, hold: true }); go(0.4); const e = arena.take(); assert.deepEqual(e.filter((q) => q.type === 'swing').slice(0, 4).map((q) => q.move), names.map((n) => MOVES[n])); assert.deepEqual(e.filter((q) => q.on && q.type !== 'swing').map((q) => q.type).slice(0, 4), ['hit', 'hit', 'hit', 'knock']); assert.ok(b.hp < 200 - 40); assert.ok(b.pos.z > z + 1, `thrown ${b.pos.z - z}`); go(4); assert.equal(b.state, 'free'); assert.ok(b.hp > 0); }
+});
+test('blows: heavy ones take turns, and out of a sprint they become a flying kick or a long straight punch', () => {
+  const p = pair({ max: 400 }), seen = []; for (let i = 0; i < 2; i++) { p.go(1.4, { heavy: true }); seen.push(p.a.moveName); p.b.reset(); p.b.pos.z = p.a.pos.z + 1.1; p.a.wind = 100; p.go(0.6); } assert.deepEqual(new Set(seen), new Set(['haymaker', 'spin']));
+  for (const [ask, move] of [['heavy', 'fly'], ['light', 'dash']]) { const { arena, a, b } = pair({ max: 200 }, 9); b.pos.z = a.pos.z + 9; for (let i = 0; i < 240 && a.free; i++) { a.update(H, { x: 0, z: 1 }, { ...NO, sprint: true }, { target: b, [ask]: a.far(b) < 3.6 }); b.update(H, still, NO, {}); } assert.equal(a.moveName, move); for (let i = 0; i < 60; i++) { a.update(H, still, NO, {}); b.update(H, still, NO, {}); } assert.ok(arena.take().some((e) => e.on === b && ['hit', 'knock'].includes(e.type)), `${move} lands`); assert.ok(Math.abs(a.pos.y - groundHeight(a.pos.x, a.pos.z)) < 0.6); }
+});
+test('breath: blows cost it, an empty chest hits half as hard and cannot dodge, and it comes back; weapons differ in reach, weight and wear', () => {
+  const p = pair({ max: 900 }); p.go(4, { light: true, hold: true }); assert.ok(p.a.wind < 40, `wind ${p.a.wind}`); p.a.wind = 0; p.a.spent = true; p.a.reset(); p.a.spent = true; p.a.dodge(0); assert.equal(p.a.state, 'free'); p.go(4); assert.ok(p.a.wind > 90 && !p.a.spent);
+  const dent = (kind, spent) => { const q = pair({ max: 200 }); if (kind) q.a.take(kind, 5); q.a.spent = spent; q.a.start(kind && WEAPONS[kind].hands === 2 ? 'sweep' : 'jab', q.b); for (let i = 0; i < 40; i++) { q.a.update(H, still, NO, {}); q.b.update(H, still, NO, {}); } return { hurt: 200 - q.b.hp, left: q.a.armed }; };
+  assert.equal(dent(null, true).hurt * 2, dent(null, false).hurt); assert.ok(dent('hammer').hurt > dent('rod').hurt && dent('rod').hurt > dent('lathi').hurt && dent('spanner').hurt > dent(null).hurt); assert.equal(dent('bat').left, 4);
 });
 test('blows: out of reach, behind your back or through a wall, nothing lands', () => {
   for (const f of [() => pair({}, 4.5), () => { const p = pair(); p.a.ctrl.yaw = Math.PI; p.free = true; return p; }]) { const p = f(); p.go(1, { heavy: true, ...(p.free && { target: null, aim: Math.PI }) }); assert.equal(p.b.hp, 60); }
@@ -45,6 +55,9 @@ test('health comes back by itself after a quiet moment', () => { const p = pair(
 
 test('posts: every man and every ledger stands on clear ground, the posts are far apart, and none is by the garage', () => {
   for (const [i, p] of POSTS.entries()) { for (const [, x, z, x2, z2] of p.men) for (const [a, b] of [[x, z], [x2, z2]]) { const y = groundHeight(p.x + a, p.z + b); assert.ok(!col.blocked(p.x + a, p.z + b, 0.34, y + 0.46, y + 1.7), `${p.name} ${a},${b}`); } const [bx, bz] = p.book, y = groundHeight(bx, bz); assert.ok(!col.blocked(bx, bz, 0.42, y + 0.3, y + 1.5), `${p.name} ledger`); for (const q of POSTS.slice(i + 1)) assert.ok(Math.hypot(p.x - q.x, p.z - q.z) > 75); }
+});
+test('every one of Rane’s men carries something, uses it, and lets go of it when he is beaten', () => {
+  const kinds = new Set(); for (const p of POSTS) { const w = world(p.x, p.z + 9, 0); w.crew.update(H, { hero: w.hero, trail: w.trail, cam: w.cam }); for (const m of w.crew.men) { assert.ok(m.f.gear, `${p.name}: ${m.kind}`); kinds.add(m.f.weapon); m.f.hp = 1; } const m = w.crew.men[0], kind = m.f.weapon; m.f.hurt(w.hero, MOVES.kick); w.crew.react([{ type: 'out', by: w.hero, on: m.f, move: MOVES.kick }]); w.go(1); assert.ok(w.crew.drops.some((d) => d.kind === kind), `${p.name}: ${kind} on the ground`); } assert.deepEqual([...kinds].sort(), Object.keys(WEAPONS).sort());
 });
 test('eyes and ears: unseen when far off or crouched behind them, seen in front, heard when sprinting', () => {
   const look = (x, z, play, s = 5) => { const w = world(x, z, 0); w.crew.update(H, { hero: w.hero, trail: w.trail, cam: w.cam }); for (const m of w.crew.men) { m.wait = 99; m.ctrl.yaw = 0; m.gaze = 0; } w.go(s, play); return Math.max(...w.crew.men.map((m) => m.alarm)); };

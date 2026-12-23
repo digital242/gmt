@@ -4,18 +4,21 @@ import { Controller } from '../player/controller.js';
 import { pickUp, steer } from '../player/steer.js';
 import { groundHeight, inTank, isBelow } from '../world/layout.js';
 import { Fighter, MOVES } from './fighter.js';
+import { WEAPONS } from './weapons.js';
 
 export const KIND = {
-  collector: { model: 'rane_a', max: 46, power: 1, moves: ['swing', 'swing', 'hook'], cover: 0.16 },
-  lathi:     { model: 'rane_a', max: 56, power: 1, moves: ['lathi'], cover: 0.26, armed: 999 },
-  strongman: { model: 'rane_b', max: 118, power: 1, moves: ['slam', 'slam', 'swing'], cover: 0, tough: true, big: true },
+  collector: { model: 'rane_a', max: 46, power: 0.8, moves: ['swing', 'swing', 'hook'], cover: 0.16, weapon: 'spanner', lungs: 0.5 },
+  batsman:   { model: 'rane_a', max: 50, power: 0.8, moves: ['lathi', 'sweep2'], cover: 0.2, weapon: 'bat', lungs: 0.5 },
+  rodman:    { model: 'rane_a', max: 50, power: 0.8, moves: ['lathi', 'sweep2'], cover: 0.2, weapon: 'rod', lungs: 0.45 },
+  lathi:     { model: 'rane_a', max: 56, power: 1, moves: ['lathi', 'lathi', 'sweep2'], cover: 0.26, weapon: 'lathi', lungs: 0.55 },
+  strongman: { model: 'rane_b', max: 118, power: 1, moves: ['pound'], cover: 0, tough: true, big: true, weapon: 'hammer', lungs: 0.6 },
 };
 /** Where they collect. book: the ledger on its trunk. men: kind, and where they stand and stroll to, from the middle. */
 export const POSTS = [
-  { name: 'the south bazaar', x: 0, z: 74, book: [3.1, 69.9, -Math.PI / 2], men: [['collector', 1.2, -2.5, -3, 1], ['collector', -2, 3.5, 2.5, 6]] },
-  { name: 'the north bazaar', x: 0, z: -74, book: [-4.3, -78, Math.PI / 2], men: [['collector', -2.5, -3, 3, -5], ['collector', 2, 4, -2.5, 6], ['lathi', 0, 0, 7, 0]] },
-  { name: 'the east gate road', x: 110, z: 36, book: [106, 33.2, 0], men: [['lathi', -2.5, 0, -8, 0.6], ['collector', 1, 1, 8, 0], ['lathi', 0, 0.5, 0, -7]] },
-  { name: 'the west cross', x: -110, z: 36, book: [-106, 33.2, 0], men: [['strongman', 2.5, 0, 0, 0], ['collector', -2, 0.8, -8, 0]] },
+  { name: 'the south bazaar', x: 0, z: 74, book: [3.1, 69.9, -Math.PI / 2], men: [['collector', 1.2, -2.5, -3, 1], ['batsman', -2, 3.5, 2.5, 6]] },
+  { name: 'the north bazaar', x: 0, z: -74, book: [-4.3, -78, Math.PI / 2], men: [['collector', -2.5, -3, 3, -5], ['rodman', 2, 4, -2.5, 6], ['lathi', 0, 0, 7, 0]] },
+  { name: 'the east gate road', x: 110, z: 36, book: [106, 33.2, 0], men: [['lathi', -2.5, 0, -8, 0.6], ['batsman', 1, 1, 8, 0], ['lathi', 0, 0.5, 0, -7]] },
+  { name: 'the west cross', x: -110, z: 36, book: [-106, 33.2, 0], men: [['strongman', 2.5, 0, 0, 0], ['rodman', -2, 0.8, -8, 0]] },
   { name: 'the old quarter', x: -110, z: -112, book: [-106, -114.3, 0], men: [['strongman', 2.2, -0.3, 1, 0.5], ['lathi', -2, 1, -8, 0.6], ['lathi', 0, 1, 0, 8], ['collector', 5, 0.8, 9, 0]] },
 ];
 export const WAKE = 62, SLEEP = 74, LEASH = 46, NO = { sprint: false, walk: false, jump: false }, STILL = { x: 0, z: 0 };
@@ -23,9 +26,9 @@ export const WAKE = 62, SLEEP = 74, LEASH = 46, NO = { sprint: false, walk: fals
 class Man {
   constructor(col, post, [kind, x, z, x2, z2], rng) {
     this.kind = kind; this.spec = KIND[kind]; this.post = post; this.home = { x: post.x + x, z: post.z + z }; this.walk = { x: post.x + x2, z: post.z + z2 }; this.ctrl = new Controller(col); this.ctrl.setStage('guard'); this.rng = rng;
-    this.f = new Fighter(this.ctrl, { side: 'rane', name: kind, max: this.spec.max, power: this.spec.power, tough: this.spec.tough, big: this.spec.big, armed: this.spec.armed ?? 0 }); this.settle();
+    this.f = new Fighter(this.ctrl, { side: 'rane', name: kind, max: this.spec.max, power: this.spec.power, tough: this.spec.tough, big: this.spec.big, armed: 999, weapon: this.spec.weapon, lungs: this.spec.lungs }); this.settle();
   }
-  settle() { this.ctrl.teleport(this.home.x, this.home.z, this.rng() * 6.28); this.f.hp = this.f.max; this.f.reset(); this.f.gone = false; Object.assign(this, { mind: 'post', alarm: 0, last: null, lost: 0, wait: 1 + this.rng() * 4, out: false, bend: 1, spin: this.rng.chance(0.5) ? 1 : -1, cover: 0, beaten: 0, foe: null, way: null, wayT: 0, apart: 0, stuck: 0, idle: 0, away: false, flee: null, next: null }); }
+  settle() { this.ctrl.teleport(this.home.x, this.home.z, this.rng() * 6.28); this.f.hp = this.f.max; this.f.wind = 100; this.f.spent = false; this.f.take(this.spec.weapon, 999); this.f.reset(); this.f.gone = false; Object.assign(this, { mind: 'post', alarm: 0, last: null, lost: 0, wait: 1 + this.rng() * 4, out: false, bend: 1, spin: this.rng.chance(0.5) ? 1 : -1, cover: 0, beaten: 0, foe: null, way: null, wayT: 0, apart: 0, stuck: 0, idle: 0, away: false, flee: null, next: null }); }
   get pos() { return this.ctrl.pos; }
 }
 
@@ -55,7 +58,7 @@ export class Crew {
       if (!o) continue; let t = this.turns.get(o); if (!t) this.turns.set(o, (t = { m: null, gap: 0.8, held: 0 })); t.gap -= dt; t.held += dt;
       if (t.m && (t.m.out || t.m.mind !== 'fight' || t.m.foe !== o || t.held > 4 || (t.went && t.m.f.state !== 'attack') || t.m.f.state === 'stagger' || t.m.f.down)) { t.m = null; t.gap = lerp(0.35, 1.05, this.rng()); }
       if (t.m || t.gap > 0 || o.down || this.truce > 0) continue; let best = null, cost = Infinity;
-      for (const m of this.men) { if (m.mind !== 'fight' || m.out || m.foe !== o || !m.f.free || m.cover > 0) continue; const d = m.f.far(o); if (d > 5.5 || Math.abs(m.pos.y - o.pos.y) > 1.2) continue; const back = o === w.hero && (m.pos.x - w.cam.x) * w.cam.fx + (m.pos.z - w.cam.z) * w.cam.fz < 0.5, c = d + (back ? 4 : 0) + this.rng() * 2; if (c < cost) { cost = c; best = m; } }
+      for (const m of this.men) { if (m.mind !== 'fight' || m.out || m.foe !== o || !m.f.free || m.cover > 0 || m.f.spent) continue; const d = m.f.far(o); if (d > 5.5 || Math.abs(m.pos.y - o.pos.y) > 1.2) continue; const back = o === w.hero && (m.pos.x - w.cam.x) * w.cam.fx + (m.pos.z - w.cam.z) * w.cam.fz < 0.5, c = d + (back ? 4 : 0) + this.rng() * 2; if (c < cost) { cost = c; best = m; } }
       if (best) Object.assign(t, { m: best, held: 0, went: false });
     }
   }
@@ -63,14 +66,14 @@ export class Crew {
   react(events) {
     for (const e of events) {
       const m = e.on && this.men.find((q) => q.f === e.on), by = this.men.find((q) => q.f === e.by);
-      if (e.type === 'swing' && m && m.f.free && m.mind === 'fight' && this.rng() < m.spec.cover + m.beaten * 0.16) { m.cover = 0.75; }
+      if (e.type === 'swing' && m && m.f.free && !m.f.spent && m.mind === 'fight' && this.rng() < m.spec.cover + m.beaten * 0.16) { m.cover = 0.75; }
       if (m && ['hit', 'break', 'knock', 'shrug', 'parry', 'block'].includes(e.type) && e.by.side !== 'rane') { m.beaten = e.type === 'block' ? 0 : m.beaten + 1; if (e.type === 'block' && this.rng() < 0.4) m.cover = 0.05; this.#rouse(m, e.by); if (e.by.power < 1 && this.rng() < 0.4) m.foe = e.by; }
       if (e.type === 'knock' || e.type === 'out' || e.type === 'hit') for (const q of this.men) if (!q.out && q.mind !== 'fight' && Math.hypot(q.pos.x - e.by.pos.x, q.pos.z - e.by.pos.z) < 18) this.#rouse(q, e.by.side === 'rane' ? null : e.by);
       if (m && (e.type === 'out' || e.type === 'quiet')) this.#beat(m); if (by && e.type === 'hit') by.beaten = 0;
     }
   }
   #rouse(m, foe) { if (m.out || this.truce > 0) return; if (m.mind !== 'fight') { m.mind = 'fight'; m.lost = 0; m.apart = 0; } m.alarm = 1; if (foe && !m.foe) m.foe = foe; }
-  #beat(m) { if (m.out) return; m.out = true; m.f.gone = true; m.idle = 0; if (m.kind === 'lathi') { this.drops.push({ x: m.pos.x + 0.5, y: m.pos.y, z: m.pos.z + 0.3, yaw: m.ctrl.yaw + 0.8, uses: 14 }); m.f.armed = 0; } }
+  #beat(m) { if (m.out) return; m.out = true; m.f.gone = true; m.idle = 0; this.drops.push({ kind: m.spec.weapon, x: m.pos.x + 0.5, y: m.pos.y, z: m.pos.z + 0.3, yaw: m.ctrl.yaw + 0.8, uses: WEAPONS[m.spec.weapon].uses }); m.f.armed = 0; }
   /** Someone who has no idea you are there, close enough to be taken from behind. */
   unaware(f) { return f.ctrl.crouching ? this.men.find((m) => !m.out && m.mind !== 'fight' && m.f.free && m.f.far(f) < 1.7 && Math.abs(m.pos.y - f.pos.y) < 0.8 && Math.abs(wrapAngle(m.f.angle(f) - m.ctrl.yaw)) > 1.7) : undefined; }
 
@@ -123,10 +126,10 @@ export class Crew {
     if (d > 6 || !sight) return void this.#walk(m, dt, this.#route(m, high && !sight ? m.last ?? o.pos : o.pos, w), d > 11 ? 'sprint' : 'run');
     if (o.down || w.riding || high) { if (d > 3.6) this.#walk(m, dt, o.pos, 'walk', {}, a); else this.#stand(m, dt, a); return; }
     if (mine) { // his turn: in, and swing
-      const name = (m.next ??= this.rng.pick(m.spec.moves)), mv = MOVES[name]; if (d < mv.reach + mv.step * 0.62) { t.went = true; m.next = null; f.start(name, o); return this.#stand(m, dt, a); } return void this.#walk(m, dt, o.pos, 'run', { cap: 3.4 }, a);
+      const name = (m.next ??= this.rng.pick(m.spec.moves)), mv = MOVES[name]; if (d < mv.reach + (f.gear?.reach ?? 0) + mv.step * 0.62) { t.went = true; m.next = null; f.start(name, o); return this.#stand(m, dt, a); } return void this.#walk(m, dt, o.pos, 'run', { cap: 3.4 }, a);
     }
     // Otherwise keep a wary distance, circling, with room between him and the next man.
-    const i = this.men.indexOf(m), R = 2.75 + (i % 3) * 0.4 + (m.spec.big ? 0.3 : 0), s = Math.sin(a), c = Math.cos(a); if (this.rng() < dt * 0.25) m.spin = -m.spin; let x = s * clamp((d - R) * 1.4, -1, 1) + c * m.spin * 0.45, z = c * clamp((d - R) * 1.4, -1, 1) - s * m.spin * 0.45;
+    const i = this.men.indexOf(m), R = (f.spent ? 3.6 : 2.75) + (i % 3) * 0.4 + (m.spec.big ? 0.3 : 0), s = Math.sin(a), c = Math.cos(a); if (this.rng() < dt * 0.25) m.spin = -m.spin; let x = s * clamp((d - R) * 1.4, -1, 1) + c * m.spin * 0.45, z = c * clamp((d - R) * 1.4, -1, 1) - s * m.spin * 0.45;
     for (const q of this.men) if (q !== m && !q.out) { const ex = p.x - q.pos.x, ez = p.z - q.pos.z, e = Math.hypot(ex, ez); if (e < 1.9 && e > 0.01) { x += (ex / e) * (1.9 - e); z += (ez / e) * (1.9 - e); } }
     const l = Math.hypot(x, z); if (l < 0.12) return this.#stand(m, dt, a); const dir = steer(this.col, m, p, { x: p.x + (x / l) * 1.1, z: p.z + (z / l) * 1.1 }), was = { ...p }; if (!dir.x && !dir.z) m.spin = -m.spin; const k = Math.min(1, l); f.update(dt, { x: dir.x * k, z: dir.z * k }, NO, { watch: a, cap: 1.9 }); if (inTank(p.x, p.z)) Object.assign(p, was);
   }

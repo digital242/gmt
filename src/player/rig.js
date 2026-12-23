@@ -44,9 +44,9 @@ export class Rig {
   }
   walk(c) {
     const k = this.k, v = c.speed / Math.sqrt(k), run = smooth(2.0, 3.6, v), fast = smooth(3.9, 6.6, v), tod = c.toddle ? 1 : 0, s0 = tod ? 0.56 : lerp(0.62, 0.36, run) - fast * 0.07, T = tod ? 0.31 : lerp(lerp(1.35, 0.98, smooth(0.5, 1.7, v)), 0.66, run) * Math.sqrt(k) - fast * 0.08;
-    this.phase += c.dt / T; const A = Math.min(c.speed * s0 * T * 0.5, (this.L1 + this.L2) * 0.62), f = this.phase, sw = Math.sin(f * TAU), amp = smooth(0, 1.4, v), lift = (lerp(0.07, 0.2, run) + fast * 0.12) * k * amp;
+    this.phase += c.dt / T; const A = Math.min(c.speed * s0 * T * 0.5, (this.L1 + this.L2) * 0.62), f = this.phase, sw = Math.sin(f * TAU), amp = smooth(0, 1.4, v), lift = (lerp(0.07, 0.2, run) + fast * 0.2) * k * amp;
     const bob = Math.cos(f * 2 * TAU + (run > 0.5 ? 1.2 : 0.4)); this.hip.copy(this.rest.hips); this.hip.y += (-lerp(0.028, 0.06, run) + bob * lerp(0.014, 0.034, run)) * k * amp - 0.01 * k + Math.min(0, this.footY.L, this.footY.R); this.hip.x += sw * -0.018 * k * (1 + tod);
-    const lean = 0.03 + run * 0.13 + fast * 0.13; const low = c.low ?? 0; this.hip.y -= low * 0.34 * k; this.hip.z -= low * 0.1 * k; this.set('hips', lean * 0.55 + low * 0.5, sw * 0.1 * amp, sw * (0.035 + tod * 0.09) + this.lean * 0.5);
+    const lean = 0.03 + run * 0.15 + fast * 0.24; const low = c.low ?? 0; this.hip.y -= low * 0.34 * k; this.hip.z -= low * 0.1 * k; this.set('hips', lean * 0.55 + low * 0.5, sw * 0.1 * amp, sw * (0.035 + tod * 0.09) + this.lean * 0.5);
     this.set('spine', lean * 0.5 + low * 0.32, -sw * 0.08 * amp, -sw * 0.025 + this.lean * 0.25); this.set('chest', lean * 0.2, -sw * 0.13 * amp, 0); this.set('neck', -lean * 0.4 - low * 0.3, sw * 0.05, 0); this.set('head', -lean * 0.5 - low * 0.42, sw * 0.05 + this.look * 0.5, -sw * tod * 0.06);
     for (const s of ['L', 'R']) {
       const S = s === 'L' ? 1 : -1, p = frac(f + (S > 0 ? 0 : 0.5)), x = this.rest['thigh' + s].x * lerp(0.8, 0.45, run) + S * tod * 0.03; let z, y = 0, pitch;
@@ -54,13 +54,13 @@ export class Rig {
       else { const u = (p - s0) / (1 - s0); z = lerp(-A, A, smooth(0, 1, u)); y = Math.sin(Math.PI * Math.pow(u, 0.8)) * lift; pitch = lerp(lerp(0.55, 1.0, run), -0.28 * (1 - run), smooth(0.1, 0.9, u)); }
       this.leg(s, new V(x, this.ankle + y + Math.max(0, Math.sin(pitch)) * 0.12 * k + this.footY[s], z - 0.02 * k), pitch, 0.06);
       const step = p < c.dt / T; if (step && c.onStep) c.onStep(c.speed);
-      if (tod) this.hang(s, -0.6 + sw * 0.15, 1.25 + Math.sin(this.time * 9 + S) * 0.12, 0.7); else this.hang(s, S * sw * lerp(0.42, 0.85, run) * amp - run * 0.12, 0.14 + run * 0.08, lerp(0.3, 1.45, run) + S * sw * -0.2, run * 0.25);
+      if (tod) this.hang(s, -0.6 + sw * 0.15, 1.25 + Math.sin(this.time * 9 + S) * 0.12, 0.7); else this.hang(s, S * sw * (lerp(0.42, 0.85, run) + fast * 0.28) * amp - run * 0.12, 0.14 + run * 0.08, lerp(0.3, 1.5, run) + S * sw * -0.2, run * 0.25);
     }
   }
   air(c) {
     const k = this.k, up = clamp(c.vy / 5, -1, 1), g = smooth(0.4, -0.8, up); this.hip.copy(this.rest.hips); this.set('hips', 0.12 + (1 - g) * 0.1, 0, 0); this.set('spine', 0.12, 0, 0); this.set('chest', 0.05, 0, 0); this.set('neck', 0, 0, 0); this.set('head', g * 0.22 - 0.1, 0, 0);
-    const R = this.L1 + this.L2, top = this.hip.y + this.rest.thighL.y; this.leg('L', new V(0.09 * k, top - R * lerp(0.66, 0.86, g), lerp(0.24, 0.16, g) * k), 0.45, 0.08); this.leg('R', new V(-0.09 * k, top - R * lerp(0.88, 0.8, g), lerp(-0.26, -0.12, g) * k), 0.7, 0.08);
-    const flap = Math.sin(this.time * 11) * 0.07 * g; this.hang('L', lerp(-0.9, -0.3, g), lerp(0.35, 1.05, g) + flap, 0.7); this.hang('R', lerp(0.5, -0.2, g), lerp(0.35, 1.05, g) - flap, 0.75);
+    const R = this.L1 + this.L2, top = this.hip.y + this.rest.thighL.y; const go = smooth(2, 5.5, c.speed ?? 0) * (1 - g * 0.7); this.leg('L', new V(0.09 * k, top - R * lerp(lerp(0.62, 0.5, go), 0.86, g), lerp(lerp(0.26, 0.42, go), 0.16, g) * k), 0.45, 0.08); this.leg('R', new V(-0.09 * k, top - R * lerp(lerp(0.88, 0.78, go), 0.8, g), lerp(lerp(-0.26, -0.6, go), -0.12, g) * k), 0.7 + go * 0.3, 0.08);
+    const flap = Math.sin(this.time * 11) * 0.07 * g; this.hang('L', lerp(0.7, -0.3, g), lerp(0.75, 1.15, g) + flap, 0.6); this.hang('R', lerp(-1.3, -0.2, g), lerp(0.45, 1.15, g) - flap, 0.6);
   }
   // Hands on an edge. c.hold: { y, z } of the edge from the feet; c.shimmy -1..1 while shuffling sideways.
   #palm(s, yaw = 1.35, curl = 0.7) { const S = s === 'L' ? 1 : -1; this.q['hand' + s].setFromEuler(e.set(0, -S * yaw, 0)).premultiply(this.modelQ('foreArm' + s).invert()); this.set('fingers' + s, 0, 0, -S * curl); }
@@ -102,13 +102,13 @@ export class Rig {
   }
   /** c.pose names a pose in stances.js and c.at says how far through it is. vx and vz are the way the feet are going, to the left and ahead. */
   fight(c) {
-    const k = this.k, a = (this.pose ??= new Float32Array(SIZE)), w = (this.wants ??= new Float32Array(SIZE)); sample(c.pose, c.at, w); const cut = this.fought ? damp(c.snap ?? 26, c.dt) : 1; for (let i = 0; i < SIZE; i++) a[i] += (w[i] - a[i]) * cut; this.fought = 2;
+    const k = this.k, a = (this.pose ??= new Float32Array(SIZE)), w = (this.wants ??= new Float32Array(SIZE)); sample(c.pose, c.at, w); for (const i of [4, 25, 30]) if (Math.abs(a[i] - w[i]) > 3.4) a[i] += Math.round((w[i] - a[i]) / TAU) * TAU; const cut = this.fought ? damp(c.snap ?? 26, c.dt) : 1; for (let i = 0; i < SIZE; i++) a[i] += (w[i] - a[i]) * cut; this.fought = 2;
     const v = Math.hypot(c.vx ?? 0, c.vz ?? 0), go = c.feet === false ? 0 : smooth(0.15, 1.1, v), T = 0.62 - Math.min(0.2, v * 0.05), A = Math.min(v * T * 0.3, 0.34 * k); this.phase += go ? c.dt / T : 0; const br = Math.sin(this.time * 2.6) * 0.008, bob = Math.abs(Math.sin(this.phase * TAU)) * 0.018 * go;
     this.hip.set(this.rest.hips.x + a[0] * k, this.rest.hips.y + (a[1] + br - bob) * k + Math.min(0, this.footY.L, this.footY.R), this.rest.hips.z + a[2] * k); this.set('hips', a[3], a[4], a[5]); this.set('spine', a[6] + br, a[7], a[8]); this.set('chest', a[9], a[10], a[11]); this.set('neck', a[12] * 0.4, a[13] * 0.4, a[14] * 0.4); this.set('head', a[12] * 0.6, a[13] * 0.6, a[14] * 0.6);
     for (const s of ['L', 'R']) {
-      const S = s === 'L' ? 1 : -1, o = S > 0 ? 15 : 18, q = S > 0 ? 21 : 25, p = frac(this.phase + (S > 0 ? 0 : 0.5)), u = p < 0.6 ? lerp(1, -1, p / 0.6) : lerp(-1, 1, smooth(0.6, 1, p)), up = p < 0.6 ? 0 : Math.sin(((p - 0.6) / 0.4) * Math.PI) * 0.07 * go; if (go && c.onStep && p < c.dt / T) c.onStep(v);
-      const fx = (a[q] + (v ? (c.vx / v) * u * A * go : 0) / k) * k, fy = this.ankle + (a[q + 1] + up) * k + this.footY[s], fz = (a[q + 2] + (v ? (c.vz / v) * u * A * go : 0) / k) * k; this.leg(s, new V(fx, fy, fz), a[q + 3], 0.22);
-      this.arm(s, new V(a[o] * k, a[o + 1] * k, a[o + 2] * k), new V(S * 0.75, -0.8, -0.35)); this.set('hand' + s, 0, 0, -S * 0.05); this.set('fingers' + s, 0, 0, -S * a[SIZE - 1]);
+      const S = s === 'L' ? 1 : -1, o = S > 0 ? 15 : 18, q = S > 0 ? 21 : 26, p = frac(this.phase + (S > 0 ? 0 : 0.5)), u = p < 0.6 ? lerp(1, -1, p / 0.6) : lerp(-1, 1, smooth(0.6, 1, p)), up = p < 0.6 ? 0 : Math.sin(((p - 0.6) / 0.4) * Math.PI) * 0.07 * go; if (go && c.onStep && p < c.dt / T) c.onStep(v);
+      const fx = (a[q] + (v ? (c.vx / v) * u * A * go : 0) / k) * k, fy = this.ankle + (a[q + 1] + up) * k + this.footY[s], fz = (a[q + 2] + (v ? (c.vz / v) * u * A * go : 0) / k) * k; this.leg(s, new V(fx, fy, fz), a[q + 3], 0.22 + a[q + 4]);
+      this.arm(s, new V(a[o] * k, a[o + 1] * k, a[o + 2] * k), new V(S * lerp(0.6, 1, a[S > 0 ? 32 : 33]), lerp(-0.9, 0.12, a[S > 0 ? 32 : 33]), -0.35)); this.set('hand' + s, 0, 0, -S * 0.05); this.set('fingers' + s, 0, 0, -S * a[31]);
     }
   }
   crawl(c) {
@@ -133,7 +133,7 @@ export class Rig {
     this.blend = Math.min(1, this.blend + c.dt / ({ air: 0.14, cling: 0.12, haul: 0.1, swim: 0.35, fight: 0.12 }[c.mode] ?? 0.24)); this.lean += ((c.lean ?? 0) - this.lean) * damp(8, c.dt); this.look += ((c.look ?? 0) - this.look) * damp(4, c.dt);
     for (const s of ['L', 'R']) { const y = c.ground && (c.mode === 'stand' || c.mode === 'walk' || c.mode === 'fight') ? clamp(c.ground(this.rest['thigh' + s].x, c.mode === 'stand' ? 0 : 0.02), -0.3, 0.3) : 0; this.footY[s] += (y - this.footY[s]) * damp(14, c.dt); }
     if (this.fought) this.fought--; this[c.mode](c); const w = smooth(0, 1, this.blend);
-    for (const n of NAMES) { this.out[n].copy(this.from[n]).slerp(this.q[n], w); this.bone[n].quaternion.copy(this.out[n]); } const fist = c.mode === 'fight' ? clamp(this.pose[SIZE - 1] / 2.75, 0, 1) : 0; if (fist || this.fist) { this.fist = fist; for (const s of ['L', 'R']) this.bone['fingers' + s].scale.set(1 - fist * 0.12, 1, 1 - fist * 0.32); } this.outHip.lerpVectors(this.fromHip, this.hip, w); this.bone.hips.position.copy(this.outHip);
+    for (const n of NAMES) { this.out[n].copy(this.from[n]).slerp(this.q[n], w); this.bone[n].quaternion.copy(this.out[n]); } const fist = c.mode === 'fight' ? clamp(this.pose[31] / 2.75, 0, 1) : 0; if (fist || this.fist) { this.fist = fist; for (const s of ['L', 'R']) this.bone['fingers' + s].scale.set(1 - fist * 0.12, 1, 1 - fist * 0.32); } this.outHip.lerpVectors(this.fromHip, this.hip, w); this.bone.hips.position.copy(this.outHip);
   }
   world(n, o = new V()) { return this.bone[n].getWorldPosition(o); }
 }

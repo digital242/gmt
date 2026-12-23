@@ -47,7 +47,8 @@ const toGame = (mh) => {
   return 'hips';
 };
 const weights = base.map(() => new Map()), lipW = new Float32Array(base.length);
-for (const [mh, list] of Object.entries(mhw)) { const b = boneIndex[toGame(mh)]; for (const [i, w] of list) { weights[i].set(b, (weights[i].get(b) ?? 0) + w); if (/^oris/.test(mh)) lipW[i] += w; } }
+// The end of the thumb goes most of the way with the fingers, so that a fist closes over it.
+for (const [mh, list] of Object.entries(mhw)) { const b = boneIndex[toGame(mh)], thumb = /^finger1-[23]\.([LR])/.exec(mh), f = thumb && boneIndex[`fingers${thumb[1]}`]; for (const [i, w] of list) { if (thumb) weights[i].set(f, (weights[i].get(f) ?? 0) + w * 0.62); weights[i].set(b, (weights[i].get(b) ?? 0) + w * (thumb ? 0.38 : 1)); if (/^oris/.test(mh)) lipW[i] += w; } }
 const dominant = weights.map((m) => { let b = 0, w = -1; for (const [k, v] of m) if (v > w) { w = v; b = k; } return BONES[b][0]; });
 
 function normals(P, faces) {
