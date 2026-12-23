@@ -4,7 +4,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { Rig } from './rig.js';
 
-const cache = new Map(), loader = new GLTFLoader();
+// Embedded pictures load as ordinary images, because hosts with a strict security policy refuse to fetch blob: addresses.
+const cache = new Map(), loader = new GLTFLoader().register((parser) => { parser.textureLoader = new THREE.TextureLoader(parser.options.manager); return { name: 'plain-images' }; });
 export function load(name) {
   if (!cache.has(name)) cache.set(name, loader.loadAsync(`${import.meta.env.BASE_URL}models/${name}.glb`).then((g) => {
     g.scene.traverse((o) => {

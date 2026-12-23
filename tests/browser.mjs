@@ -9,7 +9,8 @@ import { extname, join } from 'node:path';
 const root = new URL('../dist/', import.meta.url).pathname, shots = new URL('./shots/', import.meta.url).pathname; mkdirSync(shots, { recursive: true });
 const require = createRequire(import.meta.url); const { chromium } = await import('playwright').catch(() => ({ chromium: require('/opt/node22/lib/node_modules/playwright').chromium }));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary' };
-const server = createServer((q, r) => { try { const f = join(root, q.url.split('?')[0].replace(/\/$/, '/index.html')); r.setHeader('content-type', types[extname(f)] ?? 'application/octet-stream'); r.end(readFileSync(f)); } catch { r.statusCode = 404; r.end(); } }).listen(0); const url = `http://localhost:${server.address().port}/`;
+const policy = "default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'"; // a strict host; eval is allowed only because Playwright's own waits use it
+const server = createServer((q, r) => { try { r.setHeader('content-security-policy', policy); const f = join(root, q.url.split('?')[0].replace(/\/$/, '/index.html')); r.setHeader('content-type', types[extname(f)] ?? 'application/octet-stream'); r.end(readFileSync(f)); } catch { r.statusCode = 404; r.end(); } }).listen(0); const url = `http://localhost:${server.address().port}/`;
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 
 async function open(query, size = { width: 640, height: 360 }) {
