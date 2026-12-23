@@ -6,7 +6,7 @@ const VIEW = { baby: { dist: 1.75, min: 1.0, max: 3.2, head: 0.42, side: 0, fov:
   crouch: { dist: 3.1, min: 1.6, max: 7, head: 0.98, side: 0.34, fov: 58, near: 0.06 }, fight: { dist: 4.5, min: 2.4, max: 7, head: 1.5, side: 0.5, fov: 62, near: 0.08 }, swim: { dist: 4.2, min: 2, max: 7, head: 1.42, side: 0, fov: 60, near: 0.06 }, car: { dist: 6.4, min: 4.4, max: 11, head: 1.5, side: 0, fov: 60, near: 0.1, chase: 2.6, low: 0.13 }, bike: { dist: 4.6, min: 3, max: 9, head: 1.42, side: 0, fov: 62, near: 0.08, chase: 2.8, low: 0.12 } };
 VIEW.gym = { dist: 2.7, min: 1.8, max: 5, head: 1.05, side: 0, fov: 60, near: 0.06 }; VIEW.rickshaw = { ...VIEW.car, dist: 5.4, min: 3.6, head: 1.75, low: 0.15 }; VIEW.wagon = VIEW.van = { ...VIEW.car, dist: 7.4, min: 5, head: 2.0, low: 0.16 };
 export class FollowCamera {
-  constructor(collision) { this.cam = new THREE.PerspectiveCamera(58, 1, 0.05, 1200); this.col = collision; this.yaw = 0; this.pitch = 0.12; this.v = { ...VIEW.baby }; this.want = VIEW.baby; this.zoom = 1; this.clear = 1.75; this.y = 0; this.idle = 0; this.focus = new THREE.Vector3(); this.shot = 0; this.sens = 1; this.invert = false; this.lock = null; this.shake = 0; this.slip = new THREE.Vector3(); this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  constructor(collision) { this.cam = new THREE.PerspectiveCamera(58, 1, 0.05, 1200); this.col = collision; this.yaw = 0; this.pitch = 0.12; this.v = { ...VIEW.baby }; this.want = VIEW.baby; this.zoom = 1; this.clear = 1.75; this.y = 0; this.idle = 0; this.focus = new THREE.Vector3(); this.shot = 0; this.sens = 1; this.invert = false; this.lock = null; this.shake = 0; this.slip = new THREE.Vector3(); this.eye = new THREE.Vector3(); this.film = null; this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; }
   /** A knock you can feel. */
   kick(n) { if (!this.calm) this.shake = Math.max(this.shake, n); }
   /** You are somebody else, somewhere else: let the camera travel there instead of jumping. */
@@ -28,6 +28,7 @@ export class FollowCamera {
     const ox = hx + sz * side, oz = hz - sx * side, want = this.v.dist * this.zoom, free = Math.max(0.35, this.col.ray(ox, hy, oz, dx, dy, dz, want + 0.2, 0.16) - 0.12), d = Math.min(want, free);
     this.clear = d < this.clear ? d : this.clear + (d - this.clear) * damp(4, dt);                                     // in fast, out gently
     this.focus.set(ox, hy, oz); const c = this.cam; c.position.set(ox + dx * this.clear, hy + dy * this.clear, oz + dz * this.clear);
+    if (this.film) { const f = this.film; if (f.end) { f.k = Math.max(0, f.k - dt / 1.7); if (!f.k) this.film = null; } const s = f.k * f.k * (3 - 2 * f.k), [x, y, z, u, v, w] = f.at; c.position.lerp(this.eye.set(x, y, z), s); this.focus.lerp(this.eye.set(u, v, w), s); }
     if (this.shake > 0.001) { const t = performance.now() * 0.05, n = this.shake * 0.09; c.position.x += Math.sin(t * 1.7) * n; c.position.y += Math.sin(t * 2.3) * n; c.position.z += Math.cos(t * 1.9) * n; this.shake *= 1 - damp(11, dt); }
     let look = this.focus;
     if (this.shot > 0) { // opening view over the rooftops, easing down to the player in one unbroken move

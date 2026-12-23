@@ -111,6 +111,13 @@ export class Rig {
       this.arm(s, new V(a[o] * k, a[o + 1] * k, a[o + 2] * k), new V(S * lerp(0.6, 1, a[S > 0 ? 32 : 33]), lerp(-0.9, 0.12, a[S > 0 ? 32 : 33]), -0.35)); this.set('hand' + s, 0, 0, -S * 0.05); this.set('fingers' + s, 0, 0, -S * a[31]);
     }
   }
+  /** In a scene: walking, standing or on one knee, with the hands wherever they are needed. c.arms: { L, R } measured from the feet; c.hold 0..1. */
+  part(c) {
+    const n = c.kneel ?? 0, k = this.k, go = c.speed > 0.2 && n < 0.05; if (go) this.walk(c); else this.stand(c);
+    if (n > 0) { this.hip.set(this.rest.hips.x, lerp(this.rest.hips.y, this.L2 + this.ankle * 0.4 + 0.05 * k, n), -0.02 * k); this.set('hips', n * 0.16, 0, 0); this.set('spine', n * (0.12 + (c.bow ?? 0) * 0.34), 0, 0); this.set('chest', n * (c.bow ?? 0) * 0.2, 0, 0); this.set('neck', n * 0.16, 0, 0); this.set('head', n * 0.22, 0, 0); this.leg('L', new V(0.13 * k, this.ankle, 0.34 * k * n), 0, 0.2); this.leg('R', new V(-0.1 * k, this.ankle + 0.06 * k * n, -0.36 * k * n), n * 1.1, 0.02); }
+    if (c.gaze) { this.set('neck', c.gaze * 0.6, 0, 0); this.set('head', c.gaze * 0.7, 0, 0); }
+    if (c.arms && c.hold > 0) for (const s of ['L', 'R']) { if (!c.arms[s]) continue; const S = s === 'L' ? 1 : -1, was = ['upperArm', 'foreArm', 'hand', 'fingers'].map((b) => this.q[b + s].clone()); this.arm(s, c.arms[s], new V(S * 0.55, -0.9, -0.5)); this.set('hand' + s, 0, 0, -S * 0.1); this.set('fingers' + s, 0, 0, -S * 0.7); ['upperArm', 'foreArm', 'hand', 'fingers'].forEach((b, i) => { const q = this.q[b + s].clone(); this.q[b + s].copy(was[i]).slerp(q, c.hold); }); }
+  }
   /** At a machine. c.kind: which one, c.d: 0 at the easy end of the movement, 1 at the hard end, c.h: height of the bench. */
   train(c) {
     const k = this.k, d = c.d, br = Math.sin(this.time * 2.2) * 0.012, S1 = this.A1 + this.A2, sh = (s) => this.modelP('upperArm' + s); this.bar = null;
@@ -148,9 +155,9 @@ export class Rig {
       if (kp < c.dt / T && c.onStep && mv > 0.3) c.onStep(0.5);
     }
   }
-  sit() {
+  sit(c = {}) {
     const H = this.size, t = this.time, r = Math.sin(t * 1.3) * 0.05; this.hip.set(0, H * 0.27, -H * 0.12); this.set('hips', -0.06, 0, r * 0.5); this.set('spine', 0.14, 0, -r * 0.4); this.set('chest', 0.08, this.look * 0.2, 0); this.set('neck', -0.02, this.look * 0.4, 0); this.set('head', Math.sin(t * 0.8) * 0.1 - 0.1, this.look * 0.6, Math.sin(t * 0.55) * 0.1);
-    for (const s of ['L', 'R']) { const S = s === 'L' ? 1 : -1; this.aim('thigh' + s, new V(S * 0.5, -0.1, 1).normalize(), new V(S * 0.5, 1, 0), new V(0, -1, 0), new V(0, 0, 1)); this.aim('shin' + s, new V(S * -0.12, -0.22 + Math.max(0, Math.sin(t * 2 + S)) * 0.1, 1).normalize(), new V(S * 0.4, 1, 0), new V(0, -1, 0), new V(0, 0, 1)); this.set('foot' + s, -0.25, 0, 0); const sh = this.modelP('upperArm' + s), w = Math.max(0, Math.sin(t * 0.7 + (S > 0 ? 0 : 2))) * 0.18; this.arm(s, new V(sh.x * 0.95, H * (0.42 + w), H * 0.42), new V(S, -0.3, -0.5)); this.set('hand' + s, 0, 0, -S * 0.2); this.set('fingers' + s, 0, 0, -S * 0.5); }
+    for (const s of ['L', 'R']) { const S = s === 'L' ? 1 : -1; if (c.tuck) { this.aim('thigh' + s, new V(S * 0.35, 0.9, 0.75).normalize(), new V(S * 0.4, 1, 0), new V(0, -1, 0), new V(0, 0, 1)); this.aim('shin' + s, new V(S * -0.1, -1, 0.02).normalize(), new V(0, 0, 1), new V(0, -1, 0), new V(0, 0, 1)); this.set('foot' + s, 0.1, 0, 0); } else { this.aim('thigh' + s, new V(S * 0.5, -0.1, 1).normalize(), new V(S * 0.5, 1, 0), new V(0, -1, 0), new V(0, 0, 1)); this.aim('shin' + s, new V(S * -0.12, -0.22 + Math.max(0, Math.sin(t * 2 + S)) * 0.1, 1).normalize(), new V(S * 0.4, 1, 0), new V(0, -1, 0), new V(0, 0, 1)); this.set('foot' + s, -0.25, 0, 0); } const sh = this.modelP('upperArm' + s), w = Math.max(0, Math.sin(t * 0.7 + (S > 0 ? 0 : 2))) * 0.18; this.arm(s, new V(sh.x * 0.95, H * (0.42 + w), H * 0.42), new V(S, -0.3, -0.5)); this.set('hand' + s, 0, 0, -S * 0.2); this.set('fingers' + s, 0, 0, -S * 0.5); }
   }
 
   /** c: { dt, mode, speed, vy, crouch, toddle, lean, look, onStep, ground(x, z) -> height relative to the feet } */
