@@ -18,23 +18,25 @@ export class Townsfolk {
     return false;
   }
   /** The fastest a vehicle may go right now so that it can always stop short of anybody in front of it. */
-  limit(v) { let max = Infinity; const s = Math.sin(v.yaw), c = Math.cos(v.yaw), [end, r] = v.spec.discs[0]; for (const p of this.list) { const dx = p.pos.x - v.pos.x, dz = p.pos.z - v.pos.z, a = dx * s + dz * c, l = Math.abs(dx * c - dz * s); if (a > 0 && a < 40 && l < r + 0.55 && Math.abs(p.pos.y - v.pos.y) < 2) max = Math.min(max, Math.sqrt(Math.max(0, 2 * 11 * (a - end - r - 0.8)))); } return max; }
+  limit(v, others = []) { let max = Infinity; const s = Math.sin(v.yaw), c = Math.cos(v.yaw), [end, r] = v.spec.discs[0]; for (const p of [...this.list, ...others]) { const dx = p.pos.x - v.pos.x, dz = p.pos.z - v.pos.z, a = dx * s + dz * c, l = Math.abs(dx * c - dz * s); if (a > 0 && a < 40 && l < r + 0.55 && Math.abs(p.pos.y - v.pos.y) < 2) max = Math.min(max, Math.sqrt(Math.max(0, 2 * 11 * (a - end - r - 0.8)))); } return max; }
   /** Step out of the way of whatever is being driven. */
-  #aside(p, v, dt) { const s = Math.sin(v.yaw), c = Math.cos(v.yaw), dx = p.pos.x - v.pos.x, dz = p.pos.z - v.pos.z, a = (dx * s + dz * c) * (v.v < 0 ? -1 : 1), l = dx * c - dz * s, r = v.spec.discs[0][1] + 0.85; if (a < -1 || a > 5 + Math.abs(v.v) * 1.5 || Math.abs(l) > r || Math.abs(v.v) < 0.4) { p.side = 0; return; } p.side ||= l < 0 ? -1 : 1; const k = 2.7 * dt * p.side; p.pos.x += c * k; p.pos.z -= s * k; const m = Math.abs(l); p.blocked = m < (p.was ?? 0) + 0.2 * dt ? (p.blocked ?? 0) + dt : 0; p.was = m; if (p.blocked > 0.5) { p.side = -p.side; p.blocked = 0; } }
+  aside(p, v, dt) { const s = Math.sin(v.yaw), c = Math.cos(v.yaw), dx = p.pos.x - v.pos.x, dz = p.pos.z - v.pos.z, a = (dx * s + dz * c) * (v.v < 0 ? -1 : 1), l = dx * c - dz * s, r = v.spec.discs[0][1] + 0.85; if (a < -1 || a > 5 + Math.abs(v.v) * 1.5 || Math.abs(l) > r || Math.abs(v.v) < 0.4) { p.side = 0; return; } p.side ||= l < 0 ? -1 : 1; const k = 2.7 * dt * p.side; p.pos.x += c * k; p.pos.z -= s * k; const m = Math.abs(l); p.blocked = m < (p.was ?? 0) + 0.2 * dt ? (p.blocked ?? 0) + dt : 0; p.was = m; if (p.blocked > 0.5) { p.side = -p.side; p.blocked = 0; } }
 
-  update(dt, player, cam, traffic) {
+  /** trouble: where a fight is going on, if there is one. Sensible people leave. */
+  update(dt, player, cam, traffic, trouble) {
     this.time += dt;
     for (const p of this.list) {
       const dx = player.x - p.pos.x, dz = player.z - p.pos.z, d = Math.hypot(dx, dz);
       if (d > 66) { p.root.visible = this.#place(p, player, !p.placed, cam); p.placed ||= p.root.visible; continue; }
       const behind = d > 12 && (p.pos.x - cam.x) * cam.fx + (p.pos.z - cam.z) * cam.fz < -3; p.root.visible = !behind;
-      let want = p.wait > 0 ? 0 : p.pace; p.wait = Math.max(0, p.wait - dt);
+      let want = p.wait > 0 ? 0 : p.pace; p.wait = Math.max(0, p.wait - dt); p.fear = Math.max(0, (p.fear ?? 0) - dt);
+      if (trouble) { const tx = trouble.x - p.pos.x, tz = trouble.z - p.pos.z, td = Math.hypot(tx, tz); if (td < 15) { if (p.fear <= 0 && tx * (p.to.x - p.pos.x) + tz * (p.to.z - p.pos.z) > 0) { [p.from, p.to] = [p.to, p.from]; p.lane = -p.lane; } p.fear = 5; p.wait = 0; } } if (p.fear > 0) want = 2.9;
       const len = Math.hypot(p.to.x - p.from.x, p.to.z - p.from.z), ux = (p.to.x - p.from.x) / len, uz = (p.to.z - p.from.z) / len, gx = p.to.x - uz * p.lane, gz = p.to.z + ux * p.lane, ex = gx - p.pos.x, ez = gz - p.pos.z;
       if (Math.hypot(ex, ez) < 1.6 || ex * ux + ez * uz < 0) { const next = p.to.links.map((i) => NODES[i]).filter((n) => n !== p.from); p.from = p.to; p.to = next.length ? this.rng.pick(next) : p.from; if (this.rng.chance(0.3)) p.wait = this.rng.range(2, 7); continue; }
       const ahead = (dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)) / (d || 1); if (d < 1.5 && ahead > 0.3) want = 0;                 // never walk into the player
       for (const q of this.list) if (q !== p) { const qx = q.pos.x - p.pos.x, qz = q.pos.z - p.pos.z, qd = Math.hypot(qx, qz); if (qd < 0.8 && qd > 0.01) { p.pos.x -= (qx / qd) * dt * 0.6; p.pos.z -= (qz / qd) * dt * 0.6; } }
-      p.speed += (want - p.speed) * damp(5, dt); const turn = wrapAngle(Math.atan2(ex, ez) + (p.dodge ?? 0) - p.yaw); if (want) p.yaw = wrapAngle(p.yaw + clamp(turn, -2.6 * dt, 2.6 * dt)); p.dodge = (p.dodge ?? 0) * (1 - dt * 0.7);
-      if (traffic) this.#aside(p, traffic, dt); const ox = p.pos.x, oz = p.pos.z; p.pos.x += Math.sin(p.yaw) * p.speed * dt; p.pos.z += Math.cos(p.yaw) * p.speed * dt; this.col.resolve(p.pos, 0.34, p.pos.y + 0.45, p.pos.y + 1.6);
+      p.speed += (want - p.speed) * damp(5, dt); const turn = wrapAngle(Math.atan2(ex, ez) + (p.dodge ?? 0) - p.yaw); if (want) p.yaw = wrapAngle(p.yaw + clamp(turn, -(p.fear > 0 ? 6 : 2.6) * dt, (p.fear > 0 ? 6 : 2.6) * dt)); p.dodge = (p.dodge ?? 0) * (1 - dt * 0.7);
+      if (traffic) this.aside(p, traffic, dt); const ox = p.pos.x, oz = p.pos.z; p.pos.x += Math.sin(p.yaw) * p.speed * dt; p.pos.z += Math.cos(p.yaw) * p.speed * dt; this.col.resolve(p.pos, 0.34, p.pos.y + 0.45, p.pos.y + 1.6);
       const moved = Math.hypot(p.pos.x - ox, p.pos.z - oz); if (want && moved < p.speed * dt * 0.5) { p.stuck += dt; if (!p.dodge || Math.abs(p.dodge) < 0.3) p.dodge = (p.lane > 0 ? -1 : 1) * 1.1; if (p.stuck > 2.5) { [p.from, p.to] = [p.to, p.from]; p.lane = -p.lane; p.stuck = 0; } } else p.stuck = Math.max(0, p.stuck - dt);
       p.pos.y += (this.col.floor(p.pos.x, p.pos.z, 0.2, p.pos.y + 0.45) - p.pos.y) * damp(16, dt);
       if (!p.root.visible) continue;
@@ -43,5 +45,5 @@ export class Townsfolk {
     }
   }
   /** Keep the player from walking through anybody. */
-  push(pos, r) { for (const p of this.list) { const dx = pos.x - p.pos.x, dz = pos.z - p.pos.z, d = Math.hypot(dx, dz), m = r + 0.26; if (d < m && d > 1e-3 && Math.abs(pos.y - p.pos.y) < 1.5) { pos.x += (dx / d) * (m - d); pos.z += (dz / d) * (m - d); } } }
+  push(pos, r, others = []) { for (const p of [...this.list, ...others]) { const dx = pos.x - p.pos.x, dz = pos.z - p.pos.z, d = Math.hypot(dx, dz), m = r + 0.26; if (d < m && d > 1e-3 && Math.abs(pos.y - p.pos.y) < 1.5) { pos.x += (dx / d) * (m - d); pos.z += (dz / d) * (m - d); } } }
 }

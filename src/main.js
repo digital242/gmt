@@ -1,14 +1,22 @@
-// NEECHE: The City Below. Phase 2: one open district, two ages, climbing, swimming and two vehicles in one continuous world.
+// NEECHE: The City Below. Phase 3: hand-to-hand combat, Rane's men, and Tara beside you, in the same continuous world.
 import * as THREE from 'three';
 import { clamp, damp, wrapAngle } from './core/math.js';
+import { Crew } from './combat/crew.js';
+import { Arena, Fighter } from './combat/fighter.js';
+import { Gang } from './combat/gang.js';
 import { Audio } from './core/audio.js';
 import { Input } from './core/input.js';
+import { animate } from './player/animate.js';
 import { FollowCamera } from './player/camera.js';
+import { Companion } from './player/companion.js';
 import { Controller } from './player/controller.js';
 import { load, person } from './player/people.js';
+import { Trail } from './player/trail.js';
+import { Debt } from './story/debt.js';
 import { CollisionWorld } from './world/collision.js';
 import { GRILLE, SHAFT, SPAWN, TANK, WELL, WELL_DOOR, terrainRaw, waterAt } from './world/layout.js';
 import { makeMaterials } from './world/materials.js';
+import { Puffs } from './world/puffs.js';
 import { Sky, TIME } from './world/sky.js';
 import { Streamer } from './world/streamer.js';
 import { Townsfolk } from './world/townsfolk.js';
@@ -26,14 +34,22 @@ const QUALITY = { high: { px: 1.75, shadow: 2048, reach: 1, folk: 12 }, medium: 
 
 const scene = new THREE.Scene(), col = new CollisionWorld(), sky = new Sky(scene, renderer), materials = makeMaterials(), city = new Streamer(scene, col, materials);
 const hero = new Controller(col), cam = new FollowCamera(col), ui = new UI(), input = new Input(canvas), audio = new Audio();
+const arena = new Arena(col), veer = new Fighter(hero, { side: 'us', name: 'Veer', heal: 10 }), crew = new Crew(col, arena), mate = new Companion(col, arena), trail = new Trail(), story = new Debt(crew, mate, arena), gang = new Gang(scene, crew, col), puffs = new Puffs(scene);
 const folk = new Townsfolk(scene, col, QUALITY[options.quality]?.folk ?? 9), cast = {};
-let who = 'baby', era = 0, paused = false, started = false, walking = false, debug = false, still = 0, change = null, pixel = 1, frame = 16, viewY = 0, sealed = false, near = null, sunk = false, wet = 0, low = 0, stroke = 0, found = false, last = performance.now(), clock = 0;
+let who = 'baby', era = 0, paused = false, started = false, walking = false, debug = false, still = 0, change = null, pixel = 1, frame = 16, sealed = false, near = null, sunk = false, wet = 0, stroke = 0, found = false, act = null, fight = 0, lock = null, aim = null, freeze = 0, taught = false, hurt = 0, alone = 0, dead = 0, last = performance.now(), clock = 0;
 
 // ------------------------------------------------------------------ people
 async function meet(name) { const p = await person(name); p.root.visible = false; scene.add(p.root); cast[name] = p; return p; }
 const body = () => cast[who];
 let garage = null; // the car and the motorbike: made after the first picture, long before anyone is old enough to drive
-function wear(name) { for (const p of Object.values(cast)) p.root.visible = false; who = name; if (cast[name]) cast[name].root.visible = true; }
+const friend = () => (story.hired && era ? cast[who === 'tara' ? 'veer' : 'tara'] : null); // the body of whoever you are not
+function wear(name) { for (const p of Object.values(cast)) p.root.visible = false; who = name; if (cast[name]) { cast[name].root.visible = true; cast[name].view = undefined; } veer.name = name === 'tara' ? 'Tara' : 'Veer'; veer.power = name === 'tara' ? 0.85 : 1; mate.f.name = name === 'tara' ? 'Veer' : 'Tara'; mate.f.power = name === 'tara' ? 0.7 : 0.6; }
+/** Change places: you go on as the other one, from where they stand, and the camera walks over. */
+function swap() {
+  if (!era || change || garage?.ride || !cast.tara || !cast.veer) return; if (!story.hired) return ui.caption('You have not met Tara yet', 2); if (!mate.here || mate.mode === 'ride' || mate.mode === 'replay' || !veer.free || !mate.f.free || hero.mode !== 'ground' || !hero.grounded || mate.d > 40) return;
+  const a = hero, b = mate.ctrl, was = { ...a.pos }, at = { ...b.pos, yaw: b.yaw }, hp = veer.hp / veer.max, views = [cast[who].view, friend().view]; b.teleport(a.pos.x, a.pos.z, a.yaw); b.pos.y = was.y; a.teleport(at.x, at.z, at.yaw); a.pos.y = at.y; a.crouching = b.crouching = false; veer.hp = (mate.f.hp / mate.f.max) * veer.max; mate.f.hp = hp * mate.f.max; [veer.armed, mate.f.armed] = [mate.f.armed, veer.armed];
+  for (const m of crew.men) m.foe = m.foe === veer ? mate.f : m.foe === mate.f ? veer : m.foe; const other = who === 'veer' ? 'tara' : 'veer', old = who; wear(other); cast[old].root.visible = true; cast[other].view = views[1]; cast[old].view = views[0]; trail.clear(); mate.i = 0; lock = null; cam.glide(was, a.pos); ui.caption(who === 'tara' ? 'Tara' : 'Veer', 1.6);
+}
 
 // ------------------------------------------------------------------ growing up: 24 years pass around you, in place
 const YEARS = 4.4;
@@ -45,15 +61,17 @@ function advanceYears(dt) {
   const c = change; c.t += dt / c.len; const target = c.to ? TIME.adult + 2 : TIME.baby + 2, k = clamp(c.t, 0, 1), e = k * k * (3 - 2 * k); sky.set(c.from + (target - c.from) * e);
   sky.dustU.amt.value = 1 + Math.sin(k * Math.PI) * 2.2;
   if (!c.swapped && k > 0.44) { // the middle of the night
-    c.swapped = true; era = c.to; city.setEra(era); audio.era = era; hero.setStage(era ? 'adult' : 'baby'); cam.stage(era ? 'adult' : 'baby'); wear(era ? 'veer' : 'baby'); garage.era(era);
+    c.swapped = true; era = c.to; city.setEra(era); grownUps(era); audio.era = era; hero.setStage(era ? 'adult' : 'baby'); cam.stage(era ? 'adult' : 'baby'); wear(era ? 'veer' : 'baby'); garage.era(era);
     if (!era && (Math.abs(hero.pos.y - terrainRaw(hero.pos.x, hero.pos.z)) > 0.5)) hero.teleport(SPAWN.x, SPAWN.z, SPAWN.yaw);
     if (era && Math.abs(hero.pos.z - GRILLE.z) < 1.4 && Math.abs(hero.pos.x) < 1.7) { hero.pos.x = clamp(hero.pos.x, -1.1, 1.1); hero.pos.z = GRILLE.z + 1.1; } hero.vel.x = hero.vel.z = 0;
     ui.jumpLabel(era ? 'Jump' : 'Up'); announce();
   }
   if (c.t >= 1) { sky.set(target % 2); sky.bakeReflections(); sky.dustU.amt.value = 1; change = null; }
 }
+/** Rane's men, Tara and every quarrel belong to the grown city. A baby meets none of it. */
+function grownUps(on) { veer.reset(); veer.hp = veer.max; veer.armed = 0; fight = 0; lock = null; act = null; trail.clear(); crew.era(on); if (on) arena.add(veer); else { arena.remove(veer); mate.leave(); ui.vitals(null); audio.heat = 0; crew.drops.length = 0; gang.update(0, hero.pos); gang.done(); } if (on && story.hired) story.meet({ hero: veer, car: garage.list[0], trail }); arena.take(); }
 function announce() {
-  if (era) { ui.caption('Twenty-four years later'); ui.goal('Suryapur is open to you', 'Your car and motorbike are outside the garage'); ui.hint([[['Shift'], 'Sprint'], [['Space'], 'Jump, climb'], [['C'], 'Crouch'], [['Esc'], 'Controls']]); sealed = false; }
+  if (era) { ui.caption('Twenty-four years later'); ui.goal('Suryapur is open to you'); ui.hint([[['Shift'], 'Sprint'], [['Space'], 'Jump, climb'], [['C'], 'Crouch'], [['Esc'], 'Controls']]); sealed = false; }
   else { ui.goal('Follow the lullaby'); ui.hint([[['W', 'A', 'S', 'D'], 'Crawl'], [['Shift'], 'Toddle'], [['Space'], 'Over a kerb'], [['Esc'], 'Controls']]); }
 }
 
@@ -61,41 +79,85 @@ function announce() {
 function simulate(dt, inp) {
   clock += dt; if (change) advanceYears(dt);
   const f = cam.dir, b = body(), hold = change && !change.swapped && change.to === 1, wish = hold ? { x: 0, z: 0 } : { x: f.fx * inp.y - f.fz * inp.x, z: f.fz * inp.y + f.fx * inp.x };
-  const yaw0 = hero.yaw, turnTo = (angle) => clamp(wrapAngle(angle - hero.yaw), -1, 1);
-  if (garage?.ride) { // at the wheel
-    const v = garage.drive(dt, inp, folk.limit(garage.ride)); folk.push(v.pos, 0.6); Object.assign(hero.pos, v.pos); hero.vel.x = v.vel.x; hero.vel.y = 0; hero.vel.z = v.vel.z; hero.yaw = v.yaw; hero.grounded = true; hero.sprinting = false; viewY = v.pos.y; inp.pressed.delete('jump'); inp.pressed.delete('duck');
+  const turnTo = (angle) => clamp(wrapAngle(angle - hero.yaw), -1, 1), look = turnTo(cam.yaw + Math.PI), P = inp.pressed, view = { x: cam.cam.position.x, z: cam.cam.position.z, ...f }, ride = garage?.ride;
+  if (ride) { // at the wheel
+    const people = [...crew.men.filter((m) => !m.away), ...(mate.here && mate.mode !== 'ride' ? [mate] : [])], v = garage.drive(dt, inp, folk.limit(ride, people)); folk.push(v.pos, 0.6); Object.assign(hero.pos, v.pos); hero.vel.x = v.vel.x; hero.vel.y = 0; hero.vel.z = v.vel.z; hero.yaw = v.yaw; hero.grounded = true; hero.sprinting = false; P.delete('jump'); P.delete('duck');
     if (v.hit > 1.2) audio.scuff(clamp(v.hit / 9, 0.1, 1)); audio.engine(v.kind, garage.rev, v.gas, garage.slip); if (garage.leaving && Math.abs(v.v) < 1.4) alight();
-  } else {
-    hero.update(dt, wish, { sprint: inp.sprint, walk: walking, jump: inp.jump, jumpPressed: inp.pressed.has('jump'), duck: inp.duck, duckPressed: inp.pressed.has('duck') }); if (hero.mode === 'ground') folk.push(hero.pos, hero.body.radius); inp.pressed.delete('jump'); inp.pressed.delete('duck');
-    const ev = hero.event; if (ev?.type === 'splash') { audio.splash(ev.force); wet = 1; } else if (ev) audio.scuff(ev.type === 'grab' ? 0.35 : 0.15);
-  }
-  folk.update(dt, hero.pos, { ...cam.cam.position, ...f }, garage?.ride); garage?.pose(dt);
-  const p = hero.pos, sp = hero.speed, moving = hero.mode !== 'ground'; still = sp > 0.08 || !hero.grounded || garage?.ride ? 0 : still + dt; viewY += (p.y - viewY) * (hero.grounded && Math.abs(p.y - viewY) < 1.2 ? damp(20, dt) : 1);
-  if (hero.stage === 'adult' && !change) cam.stage(garage?.ride ? garage.ride.kind : hero.mode === 'swim' ? 'swim' : hero.crouching ? 'crouch' : 'adult');
-  if (b && garage?.ride) b.rig.update({ dt, look: turnTo(cam.yaw + Math.PI) * 0.35, lean: 0, ...garage.seat(b.root) });
-  else if (b) {
-    b.root.position.set(p.x, viewY, p.z); b.root.rotation.set(0, hero.yaw, 0); const S = Math.sin(hero.yaw), C = Math.cos(hero.yaw), baby = hero.stage === 'baby', h = hero.hold;
-    const mode = baby ? (hero.toddle < 0 || still > 2.5 || hold ? 'sit' : hero.toddling ? 'walk' : 'crawl') : moving ? { hang: 'cling', leap: 'cling', haul: 'haul', swim: 'swim' }[hero.mode] : !hero.grounded && hero.airTime > 0.06 ? 'air' : sp > 0.25 ? 'walk' : 'stand', turn = wrapAngle(hero.yaw - yaw0) / dt; low += ((hero.crouching ? 1 : 0) - low) * damp(12, dt);
-    b.rig.update({ dt, mode, speed: sp, vy: hero.vel.y, toddle: baby, low, crouch: baby ? 0 : Math.max(low, (hero.landed / 0.22) * clamp((hero.impact ?? 0) / 9, 0.15, 1)), lean: clamp(-turn * sp * 0.012, -0.16, 0.16), look: turnTo(cam.yaw + Math.PI) * (still > 0.4 || hero.mode === 'hang' ? 0.8 : 0.3), onStep: (v) => { audio.step(hero.crouching ? v * 0.4 : v, hero.stage); if (hero.depth > 0.1) audio.splash(0.12); },
-      hold: h && { y: h.y - viewY, z: Math.max(0.05, (p.x - h.x) * h.nx + (p.z - h.z) * h.nz + 0.34) }, shimmy: hero.shimmy, t: clamp(hero.since / hero.span, 0, 1), ground: (x, z) => col.floor(p.x + x * C + z * S, p.z - x * S + z * C, 0.05, p.y + 0.35) - viewY });
-  }
+  } else if (era) quarrel(dt, wish, inp, P); else { hero.update(dt, wish, { sprint: inp.sprint, walk: walking, jump: inp.jump, jumpPressed: P.has('jump'), duck: inp.duck, duckPressed: P.has('duck') }); }
+  if (!ride) { if (hero.mode === 'ground') folk.push(hero.pos, hero.body.radius); for (const n of ['jump', 'duck', 'light', 'heavy', 'lock']) P.delete(n); const ev = hero.event; if (ev?.type === 'splash') { audio.splash(ev.force); wet = 1; } else if (ev) audio.scuff(ev.type === 'grab' ? 0.35 : 0.15); }
+  if (era && garage) others(dt, view);
+  folk.update(dt, hero.pos, { ...cam.cam.position, ...f }, garage?.ride, crew.fighting.length ? hero.pos : null); garage?.pose(dt);
+  const p = hero.pos, sp = hero.speed; still = sp > 0.08 || !hero.grounded || garage?.ride || !veer.free ? 0 : still + dt;
+  if (hero.stage === 'adult' && !change) cam.stage(garage?.ride ? garage.ride.kind : hero.mode === 'swim' ? 'swim' : hero.crouching ? 'crouch' : fight > 0 || !veer.free ? 'fight' : 'adult');
+  if (b && garage?.ride) b.rig.update({ dt, look: look * 0.35, lean: 0, ...garage.seat(b.root) });
+  else if (b) { const mode = animate(dt, b, hero, era ? veer : null, col, { still: hold ? 9 : still, ready: fight > 0 && (aim !== null || sp < 0.3), look: look * (still > 0.4 || hero.mode === 'hang' ? 0.8 : 0.3), onStep: (v) => { audio.step(hero.crouching ? v * 0.4 : v, hero.stage); if (hero.depth > 0.1) audio.splash(0.12); } }); if (era && veer.armed > 0) gang.arm(b, mode); }
+  if (era && garage) { company(dt); gang.done(); }
   if (hero.mode === 'swim') { const beat = Math.floor(clock * (sp > 0.5 ? 1.05 : 0.5)); if (beat !== stroke) { stroke = beat; audio.splash(hero.under ? 0.04 : 0.1 + sp * 0.05); } }
-  near = era && started && !change && !garage?.ride && hero.mode === 'ground' && hero.grounded ? garage.nearest(p) : null;
+  near = era && started && !change && !garage?.ride && hero.mode === 'ground' && hero.grounded && veer.free ? garage.nearest(p) : null; if (near?.kind === 'car' && !story.hired) near = null; act = era && started && !change ? offer() : null;
   // Story beats are places, not levels: they only watch where you are.
   if (era === 0 && !change && started) { const d = Math.hypot(p.x - GRILLE.x, p.z - GRILLE.z), away = Math.round(d); ui.sub(d > 3 ? `It is coming from the stepwell, ${away} m ahead` : 'The gate is shut'); if (d < 0.75) { grow(1); ui.caption('The gate is shut. The song goes on without you.', 2.4); } }
   if (era === 1 && !change && !sealed && Math.hypot(p.x - WELL_DOOR.x, p.z - WELL_DOOR.z) < 3 && p.y < -WELL.depth + 1) { sealed = true; audio.chime(); ui.goal('The door knows you', 'It will open in a later phase'); ui.caption('The lullaby stops. Someone on the other side is listening.', 6); }
   if (era === 1 && !found && hero.under && Math.hypot(p.x - SHAFT.x, p.z - SHAFT.z) < 2.6) { found = true; audio.chime(); ui.caption('Behind the bars, the water goes on down. So does the song.', 6); }
-  if (era === 1 && sealed && p.y > -1 && p.y > TANK.level) { sealed = 'left'; ui.sub('The rooftops, the bazaar and the garage are all open'); }
+  if (era === 1 && sealed && p.y > -1 && p.y > TANK.level) sealed = 'left';
 }
 
-function board(v) { garage.enter(v, hero); hero.crouching = false; near = null; ui.riding(true); ui.jumpLabel('Brake'); ui.prompt(null); ui.caption(v.kind === 'car' ? 'The Maharani' : 'The Bijlee', 2); ui.hint([[['W'], 'Go'], [['S'], 'Brake, reverse'], [['A', 'D'], 'Steer'], [['Space'], 'Handbrake'], [['E'], 'Get out']], 10); audio.scuff(0.5); }
-function alight() { const q = garage.exit(); if (!q) { garage.leaving = false; ui.caption('No room to get out here', 2); return false; } hero.teleport(q.x, q.z, q.yaw); hero.pos.y = q.y; viewY = q.y; ui.riding(false); ui.jumpLabel('Jump'); audio.engine(null); audio.scuff(0.4); return true; }
+/** On foot and grown: the same body walks, climbs, swims and fights. */
+function quarrel(dt, wish, inp, P) {
+  const foot = hero.mode === 'ground' && hero.grounded, run = inp.sprint && hero.speed > 3.8, tight = crew.fighting.some((m) => m.f.far(veer) < 13); if (tight && fight <= 0) { audio.heat = 0.7; if (!taught) { taught = true; ui.hint([[['Left click'], 'Strike'], [['F'], 'Heavy'], [['Right click'], 'Guard, tap in time to parry'], [['Space'], 'Dodge'], [['R'], 'Lock on']], 16); } } fight = tight ? 2 : Math.max(0, fight - dt);
+  if (lock && (lock.down || lock.gone || lock.far(veer) > 15)) lock = null; if (P.has('lock')) lock = lock ? null : arena.pick(veer, cam.yaw + Math.PI, 13);
+  const pushing = wish.x || wish.z, to = pushing ? Math.atan2(wish.x, wish.z) : cam.yaw + Math.PI, best = lock ?? arena.pick(veer, to), dodge = foot && fight > 0 && !inp.sprint, strike = P.has('light') || P.has('heavy'), guard = !!inp.guard && !run;
+  aim = foot && !hero.crouching && (guard || (fight > 0 && !run)) && best && (lock || guard || best.far(veer) < 3.4) ? best : null; if ((strike || guard) && hero.crouching && hero.canStand) hero.crouching = false;
+  veer.update(dt, wish, { sprint: inp.sprint, walk: walking, jump: inp.jump && !dodge, jumpPressed: P.has('jump') && !dodge, duck: inp.duck, duckPressed: P.has('duck') && fight <= 0 }, { light: P.has('light'), heavy: P.has('heavy'), dodge: dodge && P.has('jump'), guard, target: best && best.far(veer) < 4.2 ? best : null, watch: aim ? veer.angle(aim) : guard ? cam.yaw + Math.PI : undefined, cap: 3.3 });
+  // Beaten: Tara pulls you up. With nobody near, they lose interest and you get up by yourself, exactly where you fell.
+  if (veer.state === 'out') { dead += dt; const help = mate.here && mate.d < 30 && mate.f.state !== 'out'; alone = help ? 0 : alone + dt; if (alone > 5.5 || dead > 13) { veer.revive(veer.max * 0.4); ui.caption('Nobody came. You get up anyway.', 3.5); } } else dead = alone = 0;
+}
+/** Everybody else who counts: Tara, Rane's men, what was said and what was hit. */
+function others(dt, view) {
+  const ride = garage?.ride ?? null; trail.record(hero, dt); if (mate.here) mate.update(dt, { hero: veer, trail, crew, riding: ride, cam: view }); crew.update(dt, { hero: veer, mate: mate.here && mate.mode !== 'ride' ? mate.f : null, riding: ride, trail, cam: view }); arena.spread(dt); if (!ride && hero.mode === 'ground' && veer.free) folk.push(hero.pos, 0.3, crew.men.filter((m) => !m.away && !m.f.down));
+  const world = { hero: veer, car: garage.list[0], riding: ride, folk, trail, camera: view, still, high: hero.pos.y - terrainRaw(hero.pos.x, hero.pos.z) > 3.4 }; if (started && !change) { story.update(dt, world); goalT -= dt; if (goalT <= 0 && !(sealed === true)) { goalT = 0.4; ui.goal(...story.goal(world)); } }
+  if (story.stage === 'dash') audio.engine('car', 0.35 + Math.abs(world.car.v) * 0.05, 1, 0.1); story.now = world;
+  for (const c of story.cues.splice(0)) cue(c); if (story.page) { ui.caption(story.page, 6); story.page = null; } for (const [n, t] of story.words.splice(0)) ui.say(n, t); for (const t of mate.words.splice(0)) ui.say(mate.f.name, t); for (const t of crew.words.splice(0)) ui.say('Rane’s man', t, 2.6);
+  const ev = arena.take(); if (ev.length) { crew.react(ev); for (const e of ev) blow(e); } audio.heat = crew.fighting.length ? Math.min(1, 0.6 + crew.fighting.length * 0.12) : crew.men.some((m) => !m.out && m.alarm > 0.3) ? 0.22 : 0; hurt = veer.hp < veer.max - 1 || (mate.here && mate.f.hp < mate.f.max - 1) ? 2.5 : Math.max(0, hurt - dt);
+}
+let goalT = 0;
+function cue(c) {
+  const car = garage.list[0].pos; if (c === 'horn') audio.horn(); else if (c === 'stop') { audio.skid(); audio.engine(null); cam.kick(0.5); const q = garage.list[0]; for (const [a, l] of [[1.4, 0.8], [1.4, -0.8], [-1.4, 0.8], [-1.4, -0.8]]) { const w = q.at(a, l); puffs.burst(w.x, car.y + 0.25, w.z, 4, { size: 1.1, speed: 1.4, life: 1.3 }); } } else if (c === 'mend') audio.spanner(); else if (c === 'starts') { audio.engine('car', 0.5, 1, 0); setTimeout(() => { if (!garage.ride) audio.engine(null); }, 1700); } else if (c === 'lullaby') { audio.lullaby(); ui.say(who === 'tara' ? 'You' : 'Tara', 'hums, looking at nothing. It is the song from the stepwell.', 7); }
+  else if (c[0] === 'torn') { const [x, z] = c[1].book; puffs.paper(x, hero.pos.y + 0.8, z); audio.paper(); audio.chime(); }
+}
+/** One thing that happened in a fight, as sound, dust and a jolt. */
+function blow(e) {
+  const { type, by, on, move } = e, at = (on ?? by).pos, near = clamp(1.25 - Math.hypot(at.x - hero.pos.x, at.z - hero.pos.z) / 24, 0, 1), mine = by === veer || on === veer, wood = !!move?.wood, force = (move?.dmg ?? 8) / 28; if (near <= 0) return;
+  if (type === 'swing') return audio.whoosh(near * (mine ? 1 : 0.6), wood); if (type === 'dodge') { puffs.burst(at.x, at.y + 0.1, at.z, 3, { size: 0.45 }); return audio.scuff(0.3 * near); } if (type === 'grab' || type === 'quiet') return audio.scuff(0.35 * near); if (type === 'miss' || type === 'rise' || type === 'dodged') return;
+  const mx = (by.pos.x + at.x) / 2, mz = (by.pos.z + at.z) / 2; if (type === 'parry') { audio.parry(); puffs.burst(mx, at.y + 1.35, mz, 5, { color: 0xffd98a, size: 0.3, speed: 1.6, life: 0.3, alpha: 0.95 }); if (mine) { freeze = 0.1; cam.kick(0.5); } return; } if (type === 'block') { if (wood) audio.clack(near); audio.block(near); if (mine) cam.kick(0.25); return; }
+  audio.thud(near, force, wood); puffs.burst(mx, at.y + 1.25, mz, 3, { color: 0xe9cfa0, size: 0.32, speed: 0.9, life: 0.35, alpha: 0.6 }); if (type === 'knock' || type === 'out') puffs.burst(at.x, at.y + 0.15, at.z, 7, { size: 0.9, speed: 1.5, life: 1 }); if (mine) { freeze = type === 'shrug' ? 0.03 : 0.045 + force * 0.05; cam.kick(on === veer ? 0.5 + force * 0.6 : 0.2 + force * 0.5); }
+}
+/** The bodies of your friend and of Rane's men. */
+function company(dt) {
+  if (story.stage === 'wait' || story.stage === 'dash' || story.stage === 'stall' || story.stage === 'mend') { const t = cast.tara; if (t) { t.root.visible = true; t.rig.update({ dt, look: 0.2, lean: 0, ...garage.seat(t.root, garage.list[0], null, 1) }); } }
+  const q = friend(); if (q && mate.here) { const c = mate.ctrl, away = Math.hypot(cam.cam.position.x - c.pos.x, cam.cam.position.z - c.pos.z); q.root.visible = mate.mode === 'ride' || away > 0.62; if (mate.mode === 'ride' && garage.ride) { mate.rode += dt; q.view = undefined; q.rig.update({ dt, look: 0, lean: 0, ...garage.beside(q.root, garage.ride, mate.from, mate.rode) }); } else { const mode = animate(dt, q, c, mate.f, col, { ready: mate.mode === 'fight', look: mate.mode === 'follow' && c.speed < 0.3 && mate.d < 6 ? clamp(wrapAngle(mate.f.angle(veer) - c.yaw), -1, 1) * 0.7 : 0, onStep: (v) => { if (mate.d < 9) audio.step(v * 0.3, 'adult'); } }); if (mate.f.armed > 0) gang.arm(q, mode); } }
+  gang.update(dt, hero.pos);
+}
+/** What E would do here. The nearest human business comes before the nearest machine. */
+function offer() {
+  if (garage.ride) return hero.speed < 1.5 && garage.t > 1.5 ? { text: 'Get out', short: 'Get out', go: null } : null; if (!veer.free || hero.mode !== 'ground' || !hero.grounded) return null; const m = crew.unaware(veer); if (m) return { text: 'Take him down', short: 'Grab', go: () => { hero.crouching = false; veer.takedown(m.f); } };
+  const t = story.now && story.offer(story.now); if (t) return t; const i = veer.armed ? -1 : crew.drops.findIndex((d) => Math.hypot(d.x - hero.pos.x, d.z - hero.pos.z) < 1.4 && Math.abs(d.y - hero.pos.y) < 1); if (i >= 0) return { text: 'Pick up the lathi', short: 'Take', go: () => { veer.armed = crew.drops.splice(i, 1)[0].uses; audio.scuff(0.3); } };
+  return near ? { text: near.kind === 'car' ? 'Drive the Maharani' : 'Ride the Bijlee', short: 'Get in', go: () => board(near) } : null;
+}
+/** Where things are on the screen, for the signs over people's heads. */
+const seen = new THREE.Vector3(); function heads() {
+  const list = [], put = (f, up, more) => { seen.set(f.pos.x, f.pos.y + up, f.pos.z).project(cam.cam); if (seen.z < 1 && Math.abs(seen.x) < 1 && Math.abs(seen.y) < 1) list.push({ x: (seen.x * 0.5 + 0.5) * innerWidth, y: (0.5 - seen.y * 0.5) * innerHeight, ...more }); };
+  for (const m of crew.men) { if (m.out || m.away || m.f.far(veer) > 32) continue; const f = m.f, wind = f.state === 'attack' && !f.landed && (f.target === veer || f.target === null), up = f.big ? 2.2 : 2.0, target = f === lock || f === aim; m.shown = m.mind === 'fight' ? (m.shown ?? 0) + 1 / 60 : 0; const kind = wind ? (f.move.crush ? 'dodge' : 'guard') : m.mind === 'notice' || m.mind === 'search' ? 'see' : m.mind === 'fight' && m.shown < 1.1 ? 'found' : ''; if (kind || target) put(f, up, { kind, hp: target ? f.hp / f.max : undefined }); }
+  return list;
+}
+
+function board(v) { garage.enter(v, hero); hero.crouching = false; near = act = null; veer.reset(); arena.remove(veer); lock = null; fight = 0; ui.riding(true); ui.jumpLabel('Brake'); ui.prompt(null); ui.caption(v.kind === 'car' ? 'The Maharani' : 'The Bijlee', 2); ui.hint([[['W'], 'Go'], [['S'], 'Brake, reverse'], [['A', 'D'], 'Steer'], [['Space'], 'Handbrake'], [['E'], 'Get out']], 10); audio.scuff(0.5); }
+function alight() { const q = garage.exit(); if (!q) { garage.leaving = false; ui.caption('No room to get out here', 2); return false; } hero.teleport(q.x, q.z, q.yaw); hero.pos.y = q.y; if (cast[who]) cast[who].view = undefined; arena.add(veer); ui.riding(false); ui.hint([]); audio.engine(null); audio.scuff(0.4); return true; }
 
 function pressed(inp) {
   const P = inp.pressed; if (P.has('pause') || P.has('help')) return pause(!paused); if (paused) return;
   if (P.has('pace')) { walking = !walking; ui.caption(walking ? 'Walking' : 'Running', 1.2); }
-  if (P.has('use')) { if (garage?.ride) garage.leaving = !garage.leaving; else if (near) board(near); }
-  if (P.has('age')) grow(era ? 0 : 1, 2.6); if (P.has('swap') && era && !change && !garage?.ride && cast.tara && cast.veer) { wear(who === 'veer' ? 'tara' : 'veer'); ui.caption(who === 'tara' ? 'Tara' : 'Veer', 1.6); } if (P.has('debug')) { debug = !debug; if (!debug) ui.debug(null); }
+  if (P.has('use')) { if (P.has('light')) P.delete(act && fight <= 0 ? 'light' : 'use'); if (P.has('use')) { if (garage?.ride) garage.leaving = !garage.leaving; else act?.go?.(); act = null; } }
+  if (P.has('age')) grow(era ? 0 : 1, 2.6); if (P.has('swap')) swap(); if (P.has('debug')) { debug = !debug; if (!debug) ui.debug(null); }
 }
 function begin() { if (started) return; started = true; audio.start(); cam.go = true; ui.title(false); announce(); canvas.focus({ preventScroll: true }); }
 function pause(on) { paused = on; input.enabled = !on; ui.menu(on); audio.pause(on); if (on) input.release(); else { last = performance.now(); canvas.focus({ preventScroll: true }); } }
@@ -120,20 +182,20 @@ function overlay() { const i = renderer.info.render; ui.debug([`${fps.toFixed(0)
 function tick(now) {
   const ms = now - last; last = now; const dt = Math.min(0.1, ms / 1000), inp = input.read(dt); ui.device(input.device); pressed(inp);
   if (!paused && dt > 0) {
-    const n = Math.max(1, Math.ceil(dt / 0.0185)); for (let i = 0; i < n; i++) simulate(dt / n, inp);
+    const go = freeze > 0 ? dt * 0.12 : dt; freeze = Math.max(0, freeze - dt); const n = Math.max(1, Math.ceil(go / 0.0185)); for (let i = 0; i < n; i++) simulate(go / n, inp); cam.lock = lock?.pos ?? null; puffs.update(go);
     const ride = garage?.ride, room = cam.update(dt, hero.pos, inp, hero.speed, ride ? hero.speed > 13 : hero.sprinting, hero.yaw); if (body()) body().root.visible = cam.shot > 0.6 || room > (hero.stage === 'baby' ? 0.5 : 0.85);
-    ui.prompt(ride ? (hero.speed < 1.5 && garage.t > 1.5 ? 'Get out' : null) : near ? (near.kind === 'car' ? 'Drive the Maharani' : 'Ride the Bijlee') : null); water(dt);
+    ui.prompt(act?.text ?? null, act?.short); ui.fighting(fight > 0 && !ride); ui.jumpLabel(ride ? 'Brake' : !era ? 'Up' : fight > 0 ? 'Dodge' : 'Jump'); ui.marks(era ? heads() : []); ui.vitals(era && (fight > 0 || hurt > 0) ? [[veer.name, veer.hp / veer.max], ...(mate.here ? [[mate.f.name, mate.f.hp / mate.f.max]] : [])] : null); water(dt);
     city.update(hero.pos.x, hero.pos.z, change ? 7 : ride ? 5 : 3.5); sky.update(dt, hero.pos, cam.cam); audio.update(cam.cam, Math.hypot(hero.pos.x, hero.pos.z + 14)); adapt(ms);
   }
   renderer.render(scene, cam.cam); if (debug) overlay();
 }
 
 // ------------------------------------------------------------------ start: the street is standing before the first picture is drawn
-await document.fonts.load('700 40px Inter');
+await document.fonts.load('700 40px Inter'); gang.furnish();
 hero.setStage('baby'); city.prime(SPAWN.x, SPAWN.z); hero.teleport(SPAWN.x, SPAWN.z, SPAWN.yaw); cam.snap(hero.pos, 0); cam.shot = query.has('skip') ? 0 : 1; apply(); input.first = begin; if (query.has('skip')) begin();
 sky.reflect(materials.water, ...Object.values(vehicleMaterials()));
-meet('baby').then(() => { if (who === 'baby') wear('baby'); garage = new Garage(scene, col); return meet('veer'); }).then(() => meet('tara')).then(() => folk.summon()).catch((e) => console.error('A character could not be fetched.', e));
+meet('baby').then(() => { if (who === 'baby') wear('baby'); garage = new Garage(scene, col); return meet('veer'); }).then(() => meet('tara')).then(() => gang.summon()).then(() => folk.summon()).catch((e) => console.error('A character could not be fetched.', e));
 renderer.setAnimationLoop(tick);
 
 /** For the tests and the curious. */
-window.__neeche = { scene, renderer, hero, cam, city, sky, folk, cast, col, options, ui, input, audio, grow, wear, load, simulate, pressed, board, alight, water, get garage() { return garage; }, get near() { return near; }, get era() { return era; }, get who() { return who; }, get changing() { return !!change; }, get started() { return started; }, get clock() { return clock; }, setWho: wear, stop: () => renderer.setAnimationLoop(null), tick };
+window.__neeche = { scene, renderer, hero, cam, city, sky, folk, cast, col, options, ui, input, audio, grow, wear, load, simulate, pressed, board, alight, water, get garage() { return garage; }, arena, veer, crew, mate, trail, story, gang, puffs, swap, get near() { return near; }, get act() { return act; }, get fight() { return fight; }, get lock() { return lock; }, get era() { return era; }, get who() { return who; }, get changing() { return !!change; }, get started() { return started; }, get clock() { return clock; }, setWho: wear, stop: () => renderer.setAnimationLoop(null), tick };

@@ -2,6 +2,7 @@
 // baby, a grown man or a grandmother. Feet follow planted paths and legs are solved to reach them, so nobody skates.
 import * as THREE from 'three';
 import { clamp, damp, lerp, smooth } from '../core/math.js';
+import { SIZE, sample } from './stances.js';
 
 const { Vector3: V, Quaternion: Q, Matrix4: M, Euler: E } = THREE, TAU = Math.PI * 2;
 const PARENT = { spine: 'hips', chest: 'spine', neck: 'chest', head: 'neck', upperArmL: 'chest', upperArmR: 'chest', foreArmL: 'upperArmL', foreArmR: 'upperArmR', handL: 'foreArmL', handR: 'foreArmR', fingersL: 'handL', fingersR: 'handR', thighL: 'hips', thighR: 'hips', shinL: 'thighL', shinR: 'thighR', footL: 'shinL', footR: 'shinR' };
@@ -91,6 +92,25 @@ export class Rig {
     const { pegs } = c.seat, still = 1 - smooth(0.4, 1.6, Math.abs(c.speed)); this.#seated(c, 0.16 + (c.tuck ?? 0) * 0.2, 0.14);
     for (const s of ['L', 'R']) { const S = s === 'L' ? 1 : -1, foot = S > 0 ? still : 0; this.reach('thigh' + s, 'shin' + s, new V(S * lerp(pegs[0], 0.36, foot), lerp(pegs[1] + this.ankle * 0.8, this.ankle + 0.03, foot), lerp(pegs[2] - 0.05, -0.1, foot)), new V(S * 0.55, 0.5, 1), this.L1, this.L2, new V(0, -1, 0), new V(0, 0, 1)); this.q['foot' + s].setFromEuler(e.set(0.1, S * 0.15, 0)).premultiply(this.modelQ('shin' + s).invert()); this.arm(s, c.grips[s], new V(S * 0.9, -0.5, -0.4)); this.#palm(s, 1.2, 1.2); }
   }
+  /** Beside the driver, or behind the rider with a hand on their sides. */
+  passenger(c) {
+    const { hip, feet } = c.seat; this.#seated(c, -0.42, 0.12); for (const s of ['L', 'R']) { const S = s === 'L' ? 1 : -1; this.reach('thigh' + s, 'shin' + s, new V(hip[0] + S * 0.1, feet[0] + this.ankle, feet[1] - 0.02 + S * 0.05), new V(S * 0.2, 1, 0.1), this.L1, this.L2, new V(0, -1, 0), new V(0, 0, 1)); this.q['foot' + s].setFromEuler(e.set(-0.4, S * 0.1, 0)).premultiply(this.modelQ('shin' + s).invert()); }
+    this.arm('L', new V(hip[0] + 0.4, hip[1] + 0.36, hip[2] + 0.22), new V(0.8, -0.8, -0.3)); this.arm('R', new V(hip[0] - 0.06, hip[1] + 0.17, hip[2] + 0.27), new V(-0.9, -0.3, -0.5)); this.#palm('R', 1.2, 0.5); this.#palm('L', 1.1, 0.6);
+  }
+  pillion(c) {
+    const { hip, pegs } = c.seat; this.#seated(c, 0.12 + (c.tuck ?? 0) * 0.2, 0.1); for (const s of ['L', 'R']) { const S = s === 'L' ? 1 : -1; this.reach('thigh' + s, 'shin' + s, new V(S * pegs[0], pegs[1] + this.ankle * 0.8, pegs[2]), new V(S * 0.6, 0.6, 1), this.L1, this.L2, new V(0, -1, 0), new V(0, 0, 1)); this.q['foot' + s].setFromEuler(e.set(0.05, S * 0.2, 0)).premultiply(this.modelQ('shin' + s).invert()); this.arm(s, new V(S * 0.19, hip[1] + 0.24, hip[2] + 0.36), new V(S * 0.9, -0.5, -0.4)); this.#palm(s, 1.1, 0.7); }
+  }
+  /** c.pose names a pose in stances.js and c.at says how far through it is. vx and vz are the way the feet are going, to the left and ahead. */
+  fight(c) {
+    const k = this.k, a = (this.pose ??= new Float32Array(SIZE)), w = (this.wants ??= new Float32Array(SIZE)); sample(c.pose, c.at, w); const cut = this.fought ? damp(c.snap ?? 26, c.dt) : 1; for (let i = 0; i < SIZE; i++) a[i] += (w[i] - a[i]) * cut; this.fought = 2;
+    const v = Math.hypot(c.vx ?? 0, c.vz ?? 0), go = c.feet === false ? 0 : smooth(0.15, 1.1, v), T = 0.62 - Math.min(0.2, v * 0.05), A = Math.min(v * T * 0.3, 0.34 * k); this.phase += go ? c.dt / T : 0; const br = Math.sin(this.time * 2.6) * 0.008, bob = Math.abs(Math.sin(this.phase * TAU)) * 0.018 * go;
+    this.hip.set(this.rest.hips.x + a[0] * k, this.rest.hips.y + (a[1] + br - bob) * k + Math.min(0, this.footY.L, this.footY.R), this.rest.hips.z + a[2] * k); this.set('hips', a[3], a[4], a[5]); this.set('spine', a[6] + br, a[7], a[8]); this.set('chest', a[9], a[10], a[11]); this.set('neck', a[12] * 0.4, a[13] * 0.4, a[14] * 0.4); this.set('head', a[12] * 0.6, a[13] * 0.6, a[14] * 0.6);
+    for (const s of ['L', 'R']) {
+      const S = s === 'L' ? 1 : -1, o = S > 0 ? 15 : 18, q = S > 0 ? 21 : 25, p = frac(this.phase + (S > 0 ? 0 : 0.5)), u = p < 0.6 ? lerp(1, -1, p / 0.6) : lerp(-1, 1, smooth(0.6, 1, p)), up = p < 0.6 ? 0 : Math.sin(((p - 0.6) / 0.4) * Math.PI) * 0.07 * go; if (go && c.onStep && p < c.dt / T) c.onStep(v);
+      const fx = (a[q] + (v ? (c.vx / v) * u * A * go : 0) / k) * k, fy = this.ankle + (a[q + 1] + up) * k + this.footY[s], fz = (a[q + 2] + (v ? (c.vz / v) * u * A * go : 0) / k) * k; this.leg(s, new V(fx, fy, fz), a[q + 3], 0.22);
+      this.arm(s, new V(a[o] * k, a[o + 1] * k, a[o + 2] * k), new V(S * 0.75, -0.8, -0.35)); this.set('hand' + s, 0, 0, -S * 0.05); this.set('fingers' + s, 0, 0, -S * a[SIZE - 1]);
+    }
+  }
   crawl(c) {
     const T = 0.62 - Math.min(0.24, c.speed * 0.22), mv = smooth(0.02, 0.35, c.speed), H = this.size; this.phase += mv > 0.01 ? c.dt / T : 0; const f = this.phase, A = Math.min(c.speed * 0.6 * T * 0.5, H * 0.36), sw = Math.sin(f * TAU);
     this.hip.set(sw * 0.02 * H * mv, this.L1 + H * 0.1 + Math.abs(sw) * 0.012 * H, -H * 0.42); this.set('hips', 1.22, 0, 0); this.q.hips.multiply(new Q().setFromEuler(e.set(0, sw * -0.09 * mv, sw * 0.08 * mv)));
@@ -110,10 +130,10 @@ export class Rig {
   /** c: { dt, mode, speed, vy, crouch, toddle, lean, look, onStep, ground(x, z) -> height relative to the feet } */
   update(c) {
     this.time += c.dt; if (c.mode !== this.mode) { this.mode = c.mode; this.blend = this.started ? 0 : 1; this.started = true; for (const n of NAMES) this.from[n].copy(this.out[n]); this.fromHip.copy(this.outHip); }
-    this.blend = Math.min(1, this.blend + c.dt / ({ air: 0.14, cling: 0.12, haul: 0.1, swim: 0.35 }[c.mode] ?? 0.24)); this.lean += ((c.lean ?? 0) - this.lean) * damp(8, c.dt); this.look += ((c.look ?? 0) - this.look) * damp(4, c.dt);
-    for (const s of ['L', 'R']) { const y = c.ground && (c.mode === 'stand' || c.mode === 'walk') ? clamp(c.ground(this.rest['thigh' + s].x, c.mode === 'stand' ? 0 : 0.02), -0.3, 0.3) : 0; this.footY[s] += (y - this.footY[s]) * damp(14, c.dt); }
-    this[c.mode](c); const w = smooth(0, 1, this.blend);
-    for (const n of NAMES) { this.out[n].copy(this.from[n]).slerp(this.q[n], w); this.bone[n].quaternion.copy(this.out[n]); } this.outHip.lerpVectors(this.fromHip, this.hip, w); this.bone.hips.position.copy(this.outHip);
+    this.blend = Math.min(1, this.blend + c.dt / ({ air: 0.14, cling: 0.12, haul: 0.1, swim: 0.35, fight: 0.12 }[c.mode] ?? 0.24)); this.lean += ((c.lean ?? 0) - this.lean) * damp(8, c.dt); this.look += ((c.look ?? 0) - this.look) * damp(4, c.dt);
+    for (const s of ['L', 'R']) { const y = c.ground && (c.mode === 'stand' || c.mode === 'walk' || c.mode === 'fight') ? clamp(c.ground(this.rest['thigh' + s].x, c.mode === 'stand' ? 0 : 0.02), -0.3, 0.3) : 0; this.footY[s] += (y - this.footY[s]) * damp(14, c.dt); }
+    if (this.fought) this.fought--; this[c.mode](c); const w = smooth(0, 1, this.blend);
+    for (const n of NAMES) { this.out[n].copy(this.from[n]).slerp(this.q[n], w); this.bone[n].quaternion.copy(this.out[n]); } const fist = c.mode === 'fight' ? clamp(this.pose[SIZE - 1] / 2.75, 0, 1) : 0; if (fist || this.fist) { this.fist = fist; for (const s of ['L', 'R']) this.bone['fingers' + s].scale.set(1 - fist * 0.12, 1, 1 - fist * 0.32); } this.outHip.lerpVectors(this.fromHip, this.hip, w); this.bone.hips.position.copy(this.outHip);
   }
   world(n, o = new V()) { return this.bone[n].getWorldPosition(o); }
 }

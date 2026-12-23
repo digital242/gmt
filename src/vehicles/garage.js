@@ -18,7 +18,7 @@ export class Garage {
 
   enter(v, hero) { this.ride = v; v.driven = true; v.block(false); this.leaving = false; this.t = 0; this.from = { ...hero.pos, yaw: hero.yaw }; }
   /** Returns the place to stand, or null when every side is blocked. */
-  exit() { const v = this.ride, q = v.exit(); if (!q) return null; v.driven = false; v.vel.x = v.vel.z = v.v = v.steer = v.gas = 0; v.settle(); this.ride = null; this.leaving = false; return { ...q, yaw: v.yaw }; }
+  exit(taken) { const v = this.ride, q = v.exit(taken); if (!q) return null; v.driven = false; v.vel.x = v.vel.z = v.v = v.steer = v.gas = 0; v.settle(); this.ride = null; this.leaving = false; return { ...q, yaw: v.yaw }; }
 
   /** One step of whichever vehicle is being driven. */
   drive(dt, inp, limit) {
@@ -36,12 +36,16 @@ export class Garage {
       root.updateMatrixWorld();
     }
   }
-  /** Seat the driver: moves their root onto the vehicle and returns the pose for their rig. */
-  seat(root) {
-    const v = this.ride, m = v.model, k = smooth(0, 1, this.t / 0.4); root.quaternion.copy(m.root.quaternion); if (m.wheels) root.quaternion.multiply(m.body.quaternion); root.position.copy(m.root.position); if (k < 1) root.position.lerp(new THREE.Vector3(this.from.x, this.from.y, this.from.z), 1 - k);
+  /** Move somebody's root onto a vehicle, easing them over from where they stood. */
+  #aboard(root, v, from, k) { const m = v.model; root.quaternion.copy(m.root.quaternion); if (m.wheels) root.quaternion.multiply(m.body.quaternion); root.position.copy(m.root.position); if (k < 1 && from) root.position.lerp(new THREE.Vector3(from.x, from.y, from.z), 1 - k); root.updateMatrixWorld(); }
+  /** Seat the driver and return the pose for their rig. */
+  seat(root, v = this.ride, from = this.from, t = this.t) {
+    const m = v.model; this.#aboard(root, v, from, smooth(0, 1, t / 0.4));
     if (v.kind === 'car') return { mode: 'drive', seat: SEATS.car, wheel: v.steer * m.turnSteer * 0.55, gas: v.gas, speed: v.v };
-    root.updateMatrixWorld(); const grips = {}; for (const s of ['L', 'R']) grips[s] = m.root.worldToLocal(m.fork.localToWorld(GRIP[s].clone())); return { mode: 'ride', seat: SEATS.bike, grips, speed: v.v, tuck: smooth(9, 20, v.v) };
+    const grips = {}; for (const s of ['L', 'R']) grips[s] = m.root.worldToLocal(m.fork.localToWorld(GRIP[s].clone())); return { mode: 'ride', seat: SEATS.bike, grips, speed: v.v, tuck: smooth(9, 20, v.v) };
   }
+  /** The same for whoever comes along. */
+  beside(root, v, from, t) { this.#aboard(root, v, from, smooth(0, 1, t / 0.45)); return v.kind === 'car' ? { mode: 'passenger', seat: SEATS.beside, speed: v.v } : { mode: 'pillion', seat: SEATS.behind, speed: v.v, tuck: smooth(9, 20, v.v) }; }
   get name() { return this.ride?.spec.name; }
 }
 export { SPEC };

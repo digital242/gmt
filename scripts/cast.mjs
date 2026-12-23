@@ -121,3 +121,24 @@ Object.assign(CAST, {
   town_e: man({ garments: kurta({ kind: 'buti', base: 0x2a6f6b, motif: 0xe6c56a, accent: 0xf0e3c0 }, 0xe0b95c), skin: 0x7e4f32, height: 1.78, beard: 0.8, moustache: { w: 1.2, curl: 0.3, span: 1.2 }, turban: { fabric: { kind: 'bandhani', base: 0xc4246a, motif: 0xf8e08e, accent: 0xf8e08e } }, detail: { 'nose/nose-hump-incr': 0.4, 'nose/nose-scale-vert-incr': 0.3 } }),
   town_f: woman({ garments: sari({ kind: 'buti', base: 0x5c2a7a, motif: 0xe9c65e, accent: 0xf3e2b8 }, 0xe9c65e, 0xd98a1f), skin: 0x85553a, height: 1.58, hair: { ...bun, flower: 0xf4b400 }, rings: womanRings }),
 });
+
+// ------------------------------------------------------------------ Rane's men: always black with lantern red, so you know them across a street
+const RED = 0xb3231a, kada = [{ bone: 'foreArmR', to: 'handR', at: 0.92, r: 0.034, t: 0.0045, color: 0xc9983f }];
+Object.assign(CAST, {
+  rane_a: man({ height: 1.77, muscle: ['maxmuscle', 0.35], skin: 0x84532f, beard: 0.55, moustache: { w: 1.15, curl: 0.1, span: 1.05 }, hair: { ...short, thick: 0.009, lift: 0.006, length: 0.052, flow: comb(-0.9, 0.35, 0.3) }, rings: kada,
+    detail: { 'expression/units/caucasian/mouth-corner-puller': -0.2, 'nose/nose-hump-incr': 0.3, 'head/head-fat-decr': 0.35, ...both('cheek', { 'cheek-bones-incr': 0.45 }) },
+    garments: [
+      bottom({ to: 0.0, fit: 0.0115, fold: 0.0025, fabric: { kind: 'plain', base: 0x26242a }, tile: 0.1, shade: creases(0.35) }), belt(0x15100d, 0.0),
+      top({ sleeve: 0.52, hem: 0.0, collar: 0.012, open: 0.022, fit: 0.0125, fold: 0.0025, fabric: { kind: 'plain', base: 0x1b191d, weave: 0.25 }, tile: 0.1, shade: creases(0.3), cuts: [(p, r, t) => (arm.test(r) ? t.along(p, side(r)) - 0.47 : 1)], ...band(0x3a363c, (p, r, t) => arm.test(r) && t.along(p, side(r)) > 0.47) }),
+      top({ sleeve: 0.03, hem: 0.03, collar: 0.02, open: 0.056, fit: 0.0205, cover: false, fabric: { kind: 'buti', base: RED, motif: 0x7c120e, accent: 0xd9a441 }, tile: 0.16, shade: creases(0.2) }),
+      shoes({ upper: 0x1f1612, trim: 0x100b09, top: 0.02 }),
+    ] }),
+  rane_b: man({ height: 1.92, muscle: ['maxmuscle', 0.85], weight: ['maxweight', 0.55], skin: 0x7a4a2b, beard: 0.4, moustache: { w: 1.7, curl: 0.42, span: 1.3 }, rings: [...kada.map((r) => ({ ...r, r: 0.041, t: 0.006 })), { bone: 'foreArmL', to: 'handL', at: 0.92, r: 0.041, t: 0.006, color: 0xc9983f }], turban: { fabric: { kind: 'leheriya', base: RED, motif: 0x1b191d, accent: 0xd9a441 } },
+    detail: { 'expression/units/caucasian/mouth-corner-puller': -0.25, 'nose/nose-scale-horiz-incr': 0.25, 'chin/chin-jaw-drop-incr': 0.2 },
+    garments: [
+      bottom({ to: 0.02, fit: 0.0165, fold: 0.004, fabric: { kind: 'plain', base: 0x2a272c }, tile: 0.12, shade: creases(0.35) }),
+      top({ sleeve: 0.04, hem: 0.01, collar: 0.0, fit: 0.0095, fabric: { kind: 'plain', base: 0x1b191d, weave: 0.25 }, tile: 0.1, shade: creases(0.25) }),
+      { cover: false, fit: 0.0215, fold: 0.003, fabric: { kind: 'bandhani', base: RED, motif: 0xf0c86a, accent: 0xf0c86a }, tile: 0.16, shade: creases(0.2), field: (p, r, t) => (arm.test(r) ? NO : 0.034 * t.H - Math.abs(p[1] - (t.waist - 0.004 * t.H))) },
+      shoes({ upper: 0x2a1c13, trim: 0x120c08, top: 0.03 }),
+    ] }),
+});

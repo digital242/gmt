@@ -27,10 +27,10 @@ export class Vehicle {
 
   /** How far a person is from the body, for the "get in" prompt. */
   near(p) { const dx = p.x - this.pos.x, dz = p.z - this.pos.z, s = Math.sin(this.yaw), c = Math.cos(this.yaw), a = Math.abs(dx * s + dz * c), l = Math.abs(dx * c - dz * s), [ra, rl] = this.spec.reach; return a < ra && l < rl && Math.abs(p.y - this.pos.y) < 1.2 ? Math.max(a / ra, l / rl) : Infinity; }
-  /** A clear place to stand beside it: driver's side first, then the other side, the back and the front. */
-  exit() {
+  /** A clear place to stand beside it: driver's side first, then the other side, the back and the front. `taken` is where somebody already stands. */
+  exit(taken) {
     const [side, end] = this.spec.exit; for (const [a, l] of [[0.1, -side], [0.1, side], [-0.9, -side], [-0.9, side], [1.2, -side], [1.2, side], [-end, 0], [end, 0]]) for (const k of [1, 1.25]) {
-      const q = this.at(a * (l ? 1 : k), l * k), m = this.at(a * (l ? 1 : 0.86), l * 0.72), y = this.col.floor(q.x, q.z, 0.2, this.pos.y + 0.5); if (Math.abs(y - this.pos.y) < 0.6 && !this.col.blocked(q.x, q.z, 0.32, y + 0.43, y + 1.76) && !this.col.blocked(m.x, m.z, 0.15, y + 0.5, y + 1.5)) return { ...q, y }; }
+      const q = this.at(a * (l ? 1 : k), l * k), m = this.at(a * (l ? 1 : 0.86), l * 0.72), y = this.col.floor(q.x, q.z, 0.2, this.pos.y + 0.5); if (Math.abs(y - this.pos.y) < 0.6 && !(taken && Math.hypot(taken.x - q.x, taken.z - q.z) < 0.95) && !this.col.blocked(q.x, q.z, 0.32, y + 0.43, y + 1.76) && !this.col.blocked(m.x, m.z, 0.15, y + 0.5, y + 1.5)) return { ...q, y }; }
     return null;
   }
 

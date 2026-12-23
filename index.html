@@ -3,19 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-  <meta name="claude:search" content="NEECHE: The City Below, a third-person open-world game set in the desert city of Suryapur, with climbing, swimming, a car and a motorbike. Phase 2.">
+  <meta name="claude:search" content="NEECHE: The City Below, a third-person open-world game set in the desert city of Suryapur, with climbing, swimming, a car, a motorbike, hand-to-hand combat and Tara at your side. Phase 3.">
   <title>NEECHE: The City Below</title>
 </head>
 <body>
   <canvas id="view" tabindex="0" aria-label="Game view"></canvas>
   <div id="ui">
     <header id="title"><h1>NEECHE</h1><p>The City Below</p><small id="begin">Move to begin</small></header>
-    <div id="caption" role="status"></div>
+    <div id="marks" aria-hidden="true"></div>
+    <div id="words"><div id="say" role="status"><b></b> <span></span></div><div id="caption" role="status"></div></div>
+    <div id="vitals"></div>
     <div id="goal" role="status"><b></b><span></span></div>
     <div id="prompt" role="status"></div>
     <div id="hint"></div>
     <div id="stick"><i></i></div>
-    <nav id="touch"><button id="tRun">Run</button><button id="tJump">Jump</button><button id="tDuck">Crouch</button><button id="tUse" hidden>Get in</button><button id="tPause" aria-label="Pause">II</button></nav>
+    <nav id="touch"><button id="tRun">Run</button><button id="tJump">Jump</button><button id="tDuck">Crouch</button><button id="tHit">Hit</button><button id="tHeavy">Heavy</button><button id="tGuard">Guard</button><button id="tUse" hidden>Get in</button><button id="tPause" aria-label="Pause">II</button></nav>
     <pre id="debug" hidden></pre>
   </div>
   <section id="menu" hidden aria-label="Paused">

@@ -9,7 +9,7 @@ const BLACK = 0x050506, GOLD = 0xd9a441, CHROME = 0xc4c4c0, TAN = 0x9a6338, DARK
 const curve = (p) => (x) => { let i = 0; while (i < p.length - 2 && p[i + 1][0] < x) i++; const s = (k) => (k <= 0 || k >= p.length - 1 ? 0 : (p[k + 1][1] - p[k - 1][1]) / (p[k + 1][0] - p[k - 1][0])), [a, y0] = p[i], [b, y1] = p[i + 1], h = b - a, t = clamp((x - a) / h, 0, 1), t2 = t * t, t3 = t2 * t; return y0 * (2 * t3 - 3 * t2 + 1) + s(i) * h * (t3 - 2 * t2 + t) + y1 * (3 * t2 - 2 * t3) + s(i + 1) * h * (t3 - t2); };
 const range = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
 
-class Sculpt extends Batch {
+export class Sculpt extends Batch {
   /** Smooth surface through rows of points. */
   grid(m, rows, hex, flip = false, shade = () => 1) {
     const w = rows[0].length, h = rows.length, pos = [], nor = [], col = new THREE.Color(hex), p = this.part(m), base = p.pos.length / 3, P = (j, i) => rows[clamp(j, 0, h - 1)][clamp(i, 0, w - 1)], k = flip ? -1 : 1;
@@ -40,14 +40,15 @@ export function vehicleMaterials() {
   };
   for (const [k, m] of Object.entries(mats)) { m.name = `vehicle ${k}`; m.envMapIntensity = { paint: 0.62, chrome: 0.95, glass: 1.4 }[k] ?? 0.4; } return mats;
 }
-function build(sculpt) { const g = new THREE.Group(), M = vehicleMaterials(); for (const [m, geo] of sculpt.geometries()) { const o = new THREE.Mesh(geo, M[m]); o.castShadow = m !== 'glass'; o.receiveShadow = m !== 'glass'; if (m === 'glass') o.renderOrder = 3; g.add(o); } return g; }
+export function build(sculpt) { const g = new THREE.Group(), M = vehicleMaterials(); for (const [m, geo] of sculpt.geometries()) { const o = new THREE.Mesh(geo, M[m]); o.castShadow = m !== 'glass'; o.receiveShadow = m !== 'glass'; if (m === 'glass') o.renderOrder = 3; g.add(o); } return g; }
 /** Lettering in the one typeface the game uses. */
-function lettering(text, w, h, fg, bg) {
+export function lettering(text, w, h, fg, bg) {
+  if (!document.fonts.check('700 40px Inter')) console.error(`${text} was lettered before the typeface arrived`);
   const c = document.createElement('canvas'); c.width = 512; c.height = Math.round((512 * h) / w); const x = c.getContext('2d'); if (bg) { x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height); x.strokeStyle = fg; x.lineWidth = 8; x.strokeRect(8, 8, c.width - 16, c.height - 16); }
   let size = c.height * (bg ? 0.66 : 0.92); do { x.font = `700 ${size}px Inter`; size -= 2; } while (x.measureText(text).width > c.width - (bg ? 50 : 8)); x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, c.width / 2, c.height * 0.54);
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map, roughness: 0.4, metalness: bg ? 0 : 0.5, transparent: !bg, polygonOffset: true, polygonOffsetFactor: -2 }));
 }
-const place = (o, x, y, z, ry = 0, rx = 0) => { o.position.set(x, y, z); o.rotation.set(rx, ry, 0, 'YXZ'); return o; };
+export const place = (o, x, y, z, ry = 0, rx = 0) => { o.position.set(x, y, z); o.rotation.set(rx, ry, 0, 'YXZ'); return o; };
 
 // ------------------------------------------------------------------ the car
 const AXLE = 1.48, R = 0.35, ARCH = 0.435;
@@ -164,4 +165,4 @@ export function makeBike() {
   return { root, body, fork, front, rear, stand };
 }
 /** Where a person sits and holds on, in each vehicle's own space. */
-export const SEATS = { car: { hip: [-0.36, 0.475, -0.17], helm: [-0.36, 0.86, 0.34], tilt: 0.46, feet: [0.33, 0.44] }, bike: { hip: [0, 0.905, -0.33], pegs: [0.21, 0.345, -0.02] } };
+export const SEATS = { car: { hip: [-0.36, 0.475, -0.17], helm: [-0.36, 0.86, 0.34], tilt: 0.46, feet: [0.33, 0.44] }, bike: { hip: [0, 0.905, -0.33], pegs: [0.21, 0.345, -0.02] }, beside: { hip: [0.36, 0.475, -0.17], feet: [0.33, 0.42] }, behind: { hip: [0, 0.965, -0.68], pegs: [0.22, 0.36, -0.36] } };

@@ -4,7 +4,7 @@ const SA = 220, R = [1, 16 / 15, 6 / 5, 4 / 3, 3 / 2, 8 / 5, 9 / 5, 2]; // Bhair
 const TUNE = [[4, 2], [5, 1], [4, 1], [3, 1], [2, 2], [3, 1], [4, 3], [null, 1], [3, 1.5], [2, 0.5], [1, 1], [0, 3], [null, 1], [2, 1], [3, 1], [4, 2], [7, 2], [6, 1], [5, 1], [4, 2], [3, 1], [2, 1], [1, 1], [0, 4], [null, 3]];
 
 export class Audio {
-  constructor() { this.volume = 0.8; this.era = 0; }
+  constructor() { this.volume = 0.8; this.era = 0; this.heat = 0; this.hot = 0; }
   start() {
     if (this.ctx) return; const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = (this.ctx = new C()); this.master = c.createGain(); this.master.gain.value = 0; this.master.gain.linearRampToValueAtTime(this.volume, c.currentTime + 2.5); const lim = c.createDynamicsCompressor(); this.master.connect(lim).connect(c.destination);
     const len = c.sampleRate * 2.6, ir = c.createBuffer(2, len, c.sampleRate); for (let h = 0; h < 2; h++) { const d = ir.getChannelData(h); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); } this.verb = c.createConvolver(); this.verb.buffer = ir; const vg = c.createGain(); vg.gain.value = 0.5; this.verb.connect(vg).connect(this.master);
@@ -31,16 +31,31 @@ export class Audio {
     }
     const m = this.motor, f = m.kind === 'car' ? 34 + rev * 82 : 27 + rev * 98; for (const [o, r] of m.osc) o.frequency.setTargetAtTime(f * r, t, 0.05); m.lp.frequency.setTargetAtTime(170 + rev * 620 + load * 520, t, 0.06); m.out.gain.setTargetAtTime(0.075 + rev * 0.05 + load * 0.07, t, 0.07); m.tyre.gain.setTargetAtTime(slip * 0.13, t, 0.05);
   }
+  #burst(type, f0, f1, q, peak, d, a = 0.004, wet = false) { if (!this.ctx) return; const c = this.ctx, t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + d); this.#env(g, t, a, peak, d); s.connect(f).connect(g).connect(this.master); if (wet) g.connect(this.verb); s.start(t, Math.random() * 2, d + 0.05); }
+  #tone(type, f0, f1, peak, d, wet = false, t = this.ctx.currentTime) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d * 0.8); this.#env(g, t, 0.004, peak, d); o.connect(g).connect(this.master); if (wet) g.connect(this.verb); o.start(t); o.stop(t + d + 0.02); }
+  // Blows. near is 1 beside you and fades with distance.
+  whoosh(near = 1, wood = false) { this.#burst('bandpass', wood ? 700 : 1100, wood ? 260 : 420, 1.4, 0.16 * near + 0.0002, wood ? 0.24 : 0.16, 0.05); }
+  thud(near = 1, force = 0.5, wood = false) { if (!this.ctx) return; this.#burst('lowpass', 900 + force * 900, 180, 0.7, (0.2 + force * 0.3) * near + 0.0002, 0.12 + force * 0.1); this.#tone('sine', 130 + force * 30, 46, (0.2 + force * 0.22) * near + 0.0002, 0.16 + force * 0.12); if (wood) this.clack(near * 0.6); }
+  clack(near = 1) { if (!this.ctx) return; this.#tone('triangle', 780 + Math.random() * 160, 520, 0.16 * near + 0.0002, 0.07); this.#burst('bandpass', 1900, 900, 3, 0.22 * near + 0.0002, 0.06); }
+  block(near = 1) { this.#burst('lowpass', 700, 240, 0.7, 0.22 * near + 0.0002, 0.1); }
+  parry() { if (!this.ctx) return; this.clack(1); const t = this.ctx.currentTime; for (const [m, p] of [[4, 0.1], [6.01, 0.06], [9.4, 0.03]]) this.#tone('sine', SA * m, SA * m * 0.998, p, 1.1, true, t); }
+  horn() { if (!this.ctx) return; const t = this.ctx.currentTime; for (const [d, l] of [[0, 0.16], [0.24, 0.6]]) for (const f of [392, 494]) this.#tone('sawtooth', f, f * 0.995, 0.055, l, true, t + d); }
+  skid() { this.#burst('bandpass', 1500, 800, 3, 0.16, 0.7, 0.03); }
+  spanner() { if (!this.ctx) return; const t = this.ctx.currentTime; for (let i = 0; i < 8; i++) this.#tone('triangle', 1500 + (i % 3) * 260, 1300, 0.04, 0.05, true, t + i * 0.36 + (i % 2) * 0.09); }
+  paper() { this.#burst('highpass', 2200, 4200, 0.8, 0.2, 0.55, 0.02); }
+  /** Tara, humming beside you: the same tune, with no door in the way. */
+  lullaby() { if (!this.ctx) return; const c = this.ctx, was = this.song, last = this.lastF, g = c.createGain(); g.gain.value = 0.34; g.connect(this.master); g.connect(this.verb); this.song = g; this.lastF = undefined; let t = c.currentTime + 0.2; for (const [n, d] of TUNE.slice(0, 12)) { if (n !== null) this.#hum(SA * 2 * R[n], t, d * 0.66); t += d * 0.66; } this.song = was; this.lastF = last; }
+  #dhol(t, low, k) { const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); if (low) this.#tone('sine', 118, 58, 0.26 * k, 0.24, false, t); s.buffer = this.noise; f.type = 'bandpass'; f.Q.value = low ? 0.8 : 3; f.frequency.value = low ? 260 : 1250; this.#env(g, t, 0.002, (low ? 0.1 : 0.13) * k, low ? 0.09 : 0.05); s.connect(f).connect(g).connect(this.master); s.start(t, Math.random() * 2, 0.12); }
   swell() { if (!this.ctx) return; const t = this.ctx.currentTime; [0.5, 0.75, 1, 1.5, 2].forEach((m, i) => this.#pluck(SA * m, t + i * 0.36, 0.13, 4)); }
   chime() { if (!this.ctx) return; const t = this.ctx.currentTime; [2, 3, 4].forEach((m, i) => this.#pluck(SA * m, t + i * 0.12, 0.05, 2)); }
   setVolume(v) { this.volume = v; this.master?.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
   pause(on) { if (this.ctx) on ? this.ctx.suspend() : this.ctx.resume(); }
   update(cam, dist) {
     const c = this.ctx; if (!c || c.state !== 'running') return; const p = cam.position, e = cam.matrixWorld.elements, l = c.listener; if (l.positionX) { l.positionX.value = p.x; l.positionY.value = p.y; l.positionZ.value = p.z; l.forwardX.value = -e[8]; l.forwardY.value = -e[9]; l.forwardZ.value = -e[10]; } else { l.setPosition(p.x, p.y, p.z); l.setOrientation(-e[8], -e[9], -e[10], 0, 1, 0); }
-    this.muffle.frequency.value = 500 + 2600 * Math.max(0, 1 - dist / 90); const now = c.currentTime, beat = 0.62;
+    this.muffle.frequency.value = 500 + 2600 * Math.max(0, 1 - dist / 90); this.hot += (this.heat - this.hot) * (this.heat > this.hot ? 0.06 : 0.012); const now = c.currentTime, beat = 0.62;
     if (this.nextNote < now - 1) this.nextNote = this.nextString = this.nextBeat = now;                                 // after a suspended tab
     while (this.nextNote < now + 0.25) { const [n, d] = TUNE[this.note]; if (n !== null) this.#hum(SA * R[n], this.nextNote, d * beat); else this.lastF = undefined; this.nextNote += d * beat; this.note = (this.note + 1) % TUNE.length; }
     while (this.nextString < now + 0.25) { this.#pluck(SA * [0.75, 1, 1, 0.5][this.string % 4] * 0.5, this.nextString, 0.05, 4.5); if (this.string % 8 === 6 && Math.random() < 0.6) this.#pluck(SA * R[[4, 2, 7, 3][(this.string >> 3) % 4]] * 1, this.nextString + 0.3, 0.035, 2.6); this.string++; this.nextString += beat * 1.5; }
-    while (this.nextBeat < now + 0.25) { if (this.era && this.beat % 8 !== 7) { const t = this.nextBeat, o = c.createOscillator(), g = c.createGain(), k = [1, 0, 0.6, 0, 1, 0.5, 0, 0][this.beat % 8]; if (k) { o.type = 'sine'; o.frequency.setValueAtTime(82, t); o.frequency.exponentialRampToValueAtTime(this.beat % 16 < 12 ? 55 : 49, t + 0.09); this.#env(g, t, 0.012, 0.17 * k, 0.55); o.connect(g).connect(this.master); o.start(t); o.stop(t + 0.6); } } this.beat++; this.nextBeat += beat / 2; }
+    while (this.nextBeat < now + 0.25) { if (this.era && this.beat % 8 !== 7) { const t = this.nextBeat, o = c.createOscillator(), g = c.createGain(), k = [1, 0, 0.6, 0, 1, 0.5, 0, 0][this.beat % 8]; if (k) { o.type = 'sine'; o.frequency.setValueAtTime(82, t); o.frequency.exponentialRampToValueAtTime(this.beat % 16 < 12 ? 55 : 49, t + 0.09); this.#env(g, t, 0.012, 0.17 * k, 0.55); o.connect(g).connect(this.master); o.start(t); o.stop(t + 0.6); } } if (this.hot > 0.06) { const t = this.nextBeat, i = this.beat % 8, k = this.hot; if ([1, 0, 0, 1, 1, 0, 1, 0][i]) this.#dhol(t, true, k); if ([0, 0, 1, 0, 0, 1, 0, 1][i]) this.#dhol(t, false, k); if (k > 0.5) this.#dhol(t + beat / 4, i % 4 === 3, k * 0.6); } this.beat++; this.nextBeat += beat / 2; }
   }
 }

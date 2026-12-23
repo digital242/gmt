@@ -6,6 +6,7 @@ export const BODY = {
   // A baby can manage a kerb, and can haul itself over a low sill when `clamber` is held. Nothing taller.
   baby:  { radius: 0.2, height: 0.5, step: 0.13, clamber: 0.24, walk: 0.5, run: 1.1, sprint: 1.5, accel: 7, stop: 11, turn: 6, jump: 0, airStep: 0.05 },
   adult: { radius: 0.3, height: 1.76, step: 0.42, clamber: 0.42, walk: 1.6, run: 3.9, sprint: 6.9, accel: 26, stop: 32, turn: 11, jump: 5.7, airStep: 0.58, crouch: 1.2, creep: 1.7, hands: true },
+  guard: { radius: 0.32, height: 1.78, step: 0.42, clamber: 0.42, walk: 1.25, run: 3.7, sprint: 5.7, accel: 22, stop: 30, turn: 9, jump: 0, airStep: 0.3 }, // Rane's men never learned to climb
 };
 const GRAVITY = 15.5, FALL_GRAVITY = 22, COYOTE = 0.13, BUFFER = 0.14;
 const HANG = 1.92, FLOAT = 1.42; // feet below the hands when hanging, and below the surface when swimming
@@ -30,7 +31,8 @@ export class Controller {
   }
   get speed() { return Math.hypot(this.vel.x, this.vel.z); }
 
-  /** wish: {x,z} world-space direction, length 0..1; buttons: {sprint, walk, jump (held), jumpPressed, duck (held), duckPressed} */
+  /** wish: {x,z} world-space direction, length 0..1; buttons: {sprint, walk, jump (held), jumpPressed, duck (held), duckPressed}
+   *  and, in a fight, face (an angle to keep looking at), cap (top speed) and force ({x,z} velocity that replaces walking). */
   update(dt, wish, buttons) {
     const b = this.body, baby = this.stage === 'baby';
     const len = Math.min(1, Math.hypot(wish.x, wish.z)); this.event = null; this.lock = Math.max(0, this.lock - dt); this.since += dt; this.jumped = false;
@@ -51,12 +53,14 @@ export class Controller {
     const fast = buttons.sprint && len > 0.1 && !this.crouching && (!baby || this.toddle > 0);
     this.toddling = baby && fast; this.sprinting = !baby && fast;
     let top = fast ? b.sprint : this.crouching ? Math.min(b.creep, buttons.walk ? 1 : 9) : buttons.walk ? b.walk : b.run; top *= 1 - 0.55 * clamp(this.depth / 1.2, 0, 1);  // wading is slow
-    if (baby && this.toddle < 0) top = 0;                                   // sat down with a bump
+    if (buttons.cap !== undefined) top = Math.min(top, buttons.cap); if (baby && this.toddle < 0) top = 0;                                   // sat down with a bump
     const tx = len ? (wish.x / Math.hypot(wish.x, wish.z)) * top * len : 0, tz = len ? (wish.z / Math.hypot(wish.x, wish.z)) * top * len : 0;
     const dvx = tx - this.vel.x, dvz = tz - this.vel.z, dv = Math.hypot(dvx, dvz);
     const rate = (len > 0.05 ? b.accel : b.stop) * (this.grounded ? 1 : 0.38) * dt;
-    if (dv > 0) { const k = Math.min(1, rate / dv); this.vel.x += dvx * k; this.vel.z += dvz * k; }
-    if (len > 0.05 && top > 0) this.yaw = wrapAngle(this.yaw + clamp(wrapAngle(Math.atan2(wish.x, wish.z) - this.yaw) * damp(b.turn, dt), -0.4, 0.4));
+    if (buttons.force && this.grounded) { this.vel.x = buttons.force.x; this.vel.z = buttons.force.z; }
+    else if (dv > 0) { const k = Math.min(1, rate / dv); this.vel.x += dvx * k; this.vel.z += dvz * k; }
+    if (buttons.face !== undefined) this.yaw = wrapAngle(this.yaw + wrapAngle(buttons.face - this.yaw) * damp(15, dt));
+    else if (len > 0.05 && top > 0) this.yaw = wrapAngle(this.yaw + clamp(wrapAngle(Math.atan2(wish.x, wish.z) - this.yaw) * damp(b.turn, dt), -0.4, 0.4));
 
     // Jump, with a short grace period after leaving a ledge and a short memory of an early press.
     this.coyote = this.grounded ? COYOTE : Math.max(0, this.coyote - dt);
