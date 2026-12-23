@@ -48,7 +48,7 @@ export function check(s) {
   try {
     if (!s || s.v !== VERSION || (s.era !== 0 && s.era !== 1) || !num(s.t) || !num(s.played)) return null; const p = s.hero.pos; if (![p.x, p.y, p.z, s.hero.yaw].every(num) || Math.abs(p.z) > 400 || p.x < -400 || p.x > 1200 || p.y < -90 || p.y > 80) return null;
     if (s.posts.length !== 5 || s.fans.list.length !== 3 || !num(s.works.money) || !Array.isArray(s.works.book) || s.estate.haveli < 0 || s.estate.haveli > 4 || !Array.isArray(s.story.told) || !Array.isArray(s.descent.said) || !s.training || !s.passage || !s.house) return null;
-    if (s.youth && (![null, 'boy', 'teen'].includes(s.youth.age) || !Array.isArray(s.youth.said) || s.youth.pals.length !== 2 || !num(s.youth.kite.s))) return null; if (s.feud && (typeof s.feud.stage !== 'string' || ![1, 2, 3].includes(s.feud.part) || !num(s.feud.hp))) return null; if (s.khar && (typeof s.khar.stage !== 'string' || !Array.isArray(s.khar.said) || ![null, 'press', 'throne'].includes(s.khar.end))) return null; /* both came later: a game saved before them is still a game */
+    if (s.youth && (![null, 'boy', 'teen'].includes(s.youth.age) || !Array.isArray(s.youth.said) || s.youth.pals.length !== 2 || !num(s.youth.kite.s))) return null; if (s.feud && (typeof s.feud.stage !== 'string' || ![1, 2, 3].includes(s.feud.part) || !num(s.feud.hp))) return null; if (s.khar && (typeof s.khar.stage !== 'string' || !Array.isArray(s.khar.said) || ![null, 'empire'].includes(s.khar.end))) return null; /* both came later: a game saved before them is still a game */
     return s;
   } catch { return null; }
 }

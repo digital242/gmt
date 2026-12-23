@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { lamplit } from '../world/lamplight.js';
+import { sew } from './badge.js';
 import { Cloth, clothsFor } from './cloth.js';
 import { Rig } from './rig.js';
 
@@ -15,7 +16,7 @@ export function load(name) {
       if (old.name === 'hair') { o.material = new THREE.MeshPhysicalMaterial(); THREE.MeshStandardMaterial.prototype.copy.call(o.material, old); Object.assign(o.material, { roughness: 0.6, specularIntensity: 0.12 }); if (old.map) { Object.assign(o.material, { roughness: 0.36, specularIntensity: 0.5 }); o.material.specularColor.setHex(0xffe0c4); o.material.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <aomap_fragment>', 'reflectedLight.indirectSpecular *= 0.05;\n#include <aomap_fragment>'); }; /* curls: the sun glints on them, the whole sky does not */ }; }
       if (old.map) old.map.anisotropy = 4; lamplit(o.material); o.material.defines = { ...o.material.defines, PERSON: '' }; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
     });
-    return g.scene;
+    return name.startsWith('suit_') ? sew(g.scene) : g.scene;
   }));
   return cache.get(name);
 }

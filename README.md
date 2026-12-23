@@ -12,7 +12,7 @@ A third-person, story-driven open world, built in phases on one persistent city.
 | 4 | The door at the bottom of the stepwell, the stair behind it, and Diya Ghat, the first district of Neeche, joined to the streets above without a break |
 | 5 | Iqbal & Son, a garage to win back and run; a ruined haveli to buy, rebuild and live in; and saving anywhere |
 | 6 | The years with Iqbal, played at nine and at fifteen in the old streets; Rane himself, who takes Tara and is fought where it all began |
-| 7 | The east gate, the road through the rock, and Kharghar: towers, crowds, traffic, robberies and accidents; and Hedzi's father, Devraj Kesari, at the top of his own tower |
+| 7 | The east gate, the road through the rock, and Kharghar: towers, crowds, traffic, robberies and accidents; and Hedzi's father, Devraj Kesari, at the top of his own tower, whom he beats, forgives, and builds an empire with |
 
 Phase 5 also brings lamps that light streets and rooms at night, sleeping to change the time of day, and a small marker over whatever you are asked to go to. Phase 4 also brought: the opening scene and the 24 years with Iqbal; Hedzi as the hero, at two, as a boy and as a grown man; three sets of clothes with cloaks that move; the gym, where his body changes; Meera, Zoya and Anaya; a new fighting style; five weapons with health and stamina bars; every vehicle in town to drive; and new lighting.
 
@@ -82,9 +82,9 @@ T, M, N and G are there for testing. The story change happens by itself at the s
 3. **The bank.** Ask at the door whose lion it is. Beat the three guards who answer.
 4. **Naaz Talkies.** Talk to Nargis outside her picture house. Take the black saloon out of Kesari's yard and bring it to her.
 5. **The robbery.** Find the cash van in the traffic and stand in front of it. Beat its guards, open the strongbox, and take the papers to Nargis.
-6. **The tower.** Get past the guards on the lion square and take the lift. It climbs the outside of the building with you in it.
+6. **The tower.** Get past the guards on the lion square, with the EPG tiger on their breasts and backs, and take the lift. It climbs the outside of the building with you in it.
 7. **Your father.** First his guards, then him, with bare hands, in two halves. A gold diamond means guard; a red triangle means dodge.
-8. **The choice.** On the left of the desk are his papers, on the right his chair. The bank and the tower carry the result on their signs.
+8. **Forgiveness.** He is on his knees. Go to him and give him your hand. From then on the tower and the bank carry both names, the guards greet you, and your father can be found on his roof.
 9. **City life.** Every minute or two somebody's bag is snatched or two cars meet. Run the thief down and take the bag back, or mend the engine. You can also walk on.
 10. **Save in the middle.** Press B on the roof or in a stolen taxi, reload, and go on.
 
@@ -145,7 +145,7 @@ npm test
 npm run build && npm run test:browser
 ```
 
-Plays the built game in Chromium, 23 checks: the story from the small child to the stepwell floor, the descent to Neeche and back in one visit, the scene with Iqbal, the childhood, Rane, the drive to Kharghar, the father's story with both of its endings, the clothes, the gym, every kind of vehicle, the garage, the haveli, saving and coming back after a reload, a street fight, a defeat, real key presses, no font except Inter Bold, and no levels or loading screens. It needs Playwright; if you do not have it, run `npm install --no-save playwright && npx playwright install chromium` first.
+Plays the built game in Chromium, 23 checks: the story from the small child to the stepwell floor, the descent to Neeche and back in one visit, the scene with Iqbal, the childhood, Rane, the drive to Kharghar, the father's story down to its ending, the clothes, the gym, every kind of vehicle, the garage, the haveli, saving and coming back after a reload, a street fight, a defeat, real key presses, no font except Inter Bold, and no levels or loading screens. It needs Playwright; if you do not have it, run `npm install --no-save playwright && npx playwright install chromium` first.
 
 ## How the world works
 

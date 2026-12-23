@@ -77,38 +77,35 @@ export const FATHERS = {
       cam: along([[0, 884.6, 88.5, -1.6, 880, 87.9, -14], [3.6, 882.6, 88.2, -7.6, 880, 88, -16.6], [7, 878.2, 88.1, -10.2, 880.1, 88.0, -6.6], [10.6, 882.0, 87.7, -7.2, 880.1, 88.15, -11.4], [14, 881.5, 88.0, -7.5, 880.1, 88.12, -9.8], [19.6, 881.0, 88.15, -8.0, 880.15, 88.16, -9.8], [22.6, 881.7, 88.2, -10.9, 880, 88.05, -6.5], [26, 881.8, 88.0, -7.7, 880.2, 88.12, -9.7], [30.8, 881.7, 88.2, -10.8, 880.0, 88.05, -6.5], [34.6, 881.8, 87.9, -7.0, 880.2, 88.1, -9.8], [40.6, 883.8, 88.8, -4.2, 879.8, 87.9, -11], [44.6, 879.0, 88.3, -5.0, 881.4, 88.0, -11], [47.6, 878.8, 88.1, -9.0, 880, 88.08, -6.5], [50, 881.0, 88.1, -8.0, 880.2, 88.15, -9.8], [53, 881.9, 88.2, -3.6, 880.4, 87.9, -11], [56, 881.2, 88.3, -2.6, 880.4, 87.6, -13]], t) };
   },
 };
+/** A camera that goes round somebody, whichever way he happens to be turned: [t, angle, distance, height, how far along dir it looks, how high]. */
+const around = (marks, t, r, dir) => { const [a, l, y, m, h] = along(marks, t); return [r.x + Math.sin(dir + a) * l, UP + y, r.z + Math.cos(dir + a) * l, r.x + Math.sin(dir) * m, UP + h, r.z + Math.cos(dir) * m]; };
 /** The same roof, afterwards. from.r: where he went down. */
 export const HUMBLED = {
   name: 'humbled', city: true, len: 25,
-  say: [[1.4, 'say', 'Kesari', 'That right hand. That is mine. You did not get that from her.'], [6, 'say', 'Hedzi', 'I got it from a man who mends bicycles.'], [9.2, 'say', 'Kesari', 'What do you want? Name it. Everybody has one.'], [13, 'say', 'Hedzi', 'I wanted to see what was so important.'], [16.2, 'say', 'Kesari', 'And?'], [17.6, 'say', 'Hedzi', 'It is a chair.'], [20, 'cap', 'His papers are on the desk. So is his chair. It is very quiet up here.', 5]],
+  say: [[1.4, 'say', 'Kesari', 'That right hand. That is mine. You did not get that from her.'], [6, 'say', 'Hedzi', 'I got it from a man who mends bicycles.'], [9.2, 'say', 'Kesari', 'What do you want? Name it. Everybody has one.'], [13, 'say', 'Hedzi', 'I wanted to see what was so important.'], [16.2, 'say', 'Kesari', 'And?'], [17.6, 'say', 'Hedzi', 'It is a chair.'], [20, 'cap', 'He does not get up. Nobody up here has ever had to help him.', 5]],
   sky: (t, from) => from,
   at(t, from) {
-    const r = from.r, out = Math.atan2(from.x - r.x, from.z - r.z), at = (a, d) => ({ x: r.x + Math.sin(out + a) * d, z: r.z + Math.cos(out + a) * d }), H = at(0, 2.1), hero = to(from, { ...H, yaw: face(H, r) }, t, 1.5), c = (a, d, y, q, ly) => { const p = at(a, d); return [p.x, UP + y, p.z, q.x, UP + ly, q.z]; };
+    const r = from.r, out = Math.atan2(from.x - r.x, from.z - r.z), at = (a, d) => ({ x: r.x + Math.sin(out + a) * d, z: r.z + Math.cos(out + a) * d }), H = at(0, 2.1), hero = to(from, { ...H, yaw: face(H, r) }, t, 1.5);
     return { actors: { hero: { ...hero, y: UP, look: 0 }, kesari: { ...r, y: UP, yaw: out, speed: 0, kneel: ease(t, 0, 0.5), bow: 0.4 - ease(t, 1, 2.6) * 0.4, gaze: t < 1 ? 0 : -0.4 * ease(t, 1, 2.6), look: 0 } }, spot: r,
-      cam: along([[0, ...c(1.1, 3.6, 1.8, r, 0.9)], [3.6, ...c(0.9, 2, 1.2, r, 1.05)], [6.6, ...c(2.3, 1.3, 1.45, H, 1.5)], [10, ...c(0.75, 1.7, 1.15, r, 1.05)], [14, ...c(2.2, 1.4, 1.5, H, 1.5)], [17.4, ...c(0.7, 2, 1.3, r, 1.05)], [21, ...c(1.0, 4, 2.0, r, 1.1)], [25, ...c(0.6, 4.6, 2.2, r, 1.2)]], t) };
+      cam: around([[0, 1.1, 3.6, 1.8, 0, 0.9], [3.6, 0.9, 2, 1.2, 0, 1.05], [6.6, 2.3, 1.3, 1.45, 2.1, 1.5], [10, 0.75, 1.7, 1.15, 0, 1.05], [14, 2.2, 1.4, 1.5, 2.1, 1.5], [17.4, 0.7, 2, 1.3, 0, 1.05], [21, 1.0, 4, 2.0, 0, 1.1], [25, 0.6, 4.6, 2.2, 0, 1.2]], t, r, out) };
   },
 };
-const SIDE = { x: 883.6, z: -19.9 }, TOP = 86.76, OUT = { x: 880, z: -0.6 };
-/** Every name, sent to be printed. */
-export const PRESS = {
-  name: 'press', city: true, len: 33,
-  say: [[1, 'say', 'Hedzi', 'Every name. Both ministers. The Herald prints at four.'], [5.2, 'say', 'Kesari', 'They will eat me alive.'], [7.6, 'say', 'Hedzi', 'No. They will write you down. Line by line. I know somebody who does that.'], [12.6, 'cap', 'By morning the lion is off the bank.', 4.6], [21.4, 'say', 'Kesari', 'She sang. That is all I kept. She sang.'], [22.4, 'cue', 'lullaby'], [27.4, 'cap', 'Nobody in the lift says anything all the way down.', 5]],
-  sky: (t, from) => from + ((from < 0.2 ? 0.2 : 2.16) - from) * ease(t, 9.6, 18), day: true,
+const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+/** He could have had anything up there. He puts out his hand. from.r: where his father is kneeling. */
+export const TOGETHER = {
+  name: 'together', city: true, len: 60,
+  say: [[0.8, 'say', 'Hedzi', 'Get up.'], [3, 'say', 'Kesari', 'You came up eighty-six metres to break me. So finish it. I would.'], [8, 'say', 'Hedzi', 'I know you would. I am not going to.'], [11.4, 'say', 'Hedzi', 'I was left on a heap in the street, and a man who mends bicycles put out his hand. It looked like this.'], [18, 'say', 'Kesari', 'And what does it cost?'], [20.2, 'say', 'Hedzi', 'Nothing. I forgive you. I am tired of carrying you.'], [26.6, 'say', 'Kesari', 'I never asked her name. I never asked you yours, either.'], [31.4, 'say', 'Hedzi', 'Hedzi.'], [33.2, 'say', 'Kesari', 'Hedzi. Then half of everything you can see is yours. Where do we begin, the two of us?'], [40, 'say', 'Hedzi', 'With the shops that pay you to be left alone. From today they keep it.'], [45.4, 'say', 'Kesari', 'That is not how an empire is made.'], [48.4, 'say', 'Hedzi', 'It is how this one is.'], [52, 'cap', 'Kesari and Mayabhai. Two names, one lift, and the whole city still to build.', 6]],
+  sky: (t, from) => from + ((from < 0.2 ? 0.2 : 2.16) - from) * ease(t, 35, 46.5), day: true,
   at(t, from) {
-    const r = from.r, k = walker([[0, r.x, r.z], [22.8, r.x, r.z], [29.4, OUT.x, OUT.z], [33, OUT.x, 2.6]], t, face(r, SIDE)), cop = (s, w) => walker([[0, OUT.x + s, 2.4], [13.4, OUT.x + s, 2.4], [18.8, r.x + s * 0.9, r.z + 1.1], [23.2, r.x + s * 0.9, r.z + 1.1], [29.8, OUT.x + s * 0.85, OUT.z + 0.3], [33, OUT.x + s * 0.7, 2.2]], t, face({ x: r.x + s, z: r.z + 1.1 }, r)), read = 1 - ease(t, 6, 7.4), up = ease(t, 16, 17.6);
-    return { actors: { hero: { ...to(from, { ...SIDE, yaw: face(SIDE, r) }, t, 1.6), y: TOP, look: 0, ...(read > 0 && { arms: { R: [-0.1, 1.18, 0.42], L: [0.12, 1.16, 0.4] }, hold: read }) }, kesari: { ...k, y: UP, kneel: 1 - up, look: t > 21 && t < 23 ? 0.4 : 0 }, ...(t > 13 && { cop1: { ...cop(-1), y: UP, look: 0 }, cop2: { ...cop(1), y: UP, look: 0 } }) }, paper: read > 0.3 ? 'hero' : null,
-      cam: along([[0, 881.4, 88.3, -16.4, 883.4, 88.0, -20], [4.4, 881.9, 88.3, -16.8, 883.5, 88.1, -20], [6.6, (r.x + 884) / 2, 88.2, r.z + 1.2, r.x, 87.4, r.z], [9, 885.4, 88.7, -17.2, r.x, 87.4, r.z], [13, 886.5, 90.6, -21.6, 878, 86.8, -6], [18, 886.2, 89.8, -19.4, 880, 87.2, -4], [21.6, r.x + 1.9, 88.15, r.z - 1.2, r.x, 88.05, r.z], [25.4, 884.4, 88.6, -15.4, 880, 87.7, -5], [33, 884.6, 89.2, -16.4, 880, 87.2, 1]], t) };
+    const r = from.r, dir = Math.atan2(from.x - r.x, from.z - r.z), H = { x: r.x + Math.sin(dir) * 1.18, z: r.z + Math.cos(dir) * 1.18 }, s = Math.sin(dir) >= 0 ? 1 : -1;
+    /* they cross the roof as a pair: what lies between them only turns and widens, so neither walks through the other */
+    const pair = (u) => { const g = ease(u, 36, 44.5), a = dir + turn(dir, (s * Math.PI) / 2) * ease(u, 36, 41), l = lerp(1.18, 1.24, g) / 2, x = lerp((r.x + H.x) / 2, 880, g), z = lerp((r.z + H.z) / 2, -14.6, g); return { x, z, hero: { x: x + Math.sin(a) * l, z: z + Math.cos(a) * l }, dad: { x: x - Math.sin(a) * l, z: z - Math.cos(a) * l } }; };
+    const now = pair(t), walk = (n, rest) => { const a = pair(t - 0.05)[n], b = pair(t + 0.05)[n], v = Math.hypot(b.x - a.x, b.z - a.z) / 0.1; return { ...now[n], yaw: v > 0.25 ? face(a, b) : rest, speed: v }; }, go = t > 36, done = t > 40, side = (x, x1) => { const g = ease(t, 40, 50); return { x: lerp(x, x1, g), z: lerp(-1.4, -16.4, g), yaw: g < 0.98 ? Math.PI : 0, speed: g > 0.01 && g < 0.98 ? 1.5 : 0 }; };
+    const give = ease(t, 10.6, 11.8) - ease(t, 29.4, 30.8), take = ease(t, 22.8, 24) - ease(t, 29.4, 30.8), up = ease(t, 24.2, 26.4), reach = lerp(0.98, 1.16, up), eyes = t > 45 && t < 51 ? s * 0.7 : 0;
+    const A = along([[0, 1.0, 3.8, 1.9, 0, 0.9], [3.6, 0.75, 2.1, 1.3, 0, 1.0], [8, 2.3, 1.5, 1.35, 1.18, 1.5], [11.4, 1.35, 2.0, 1.25, 0.6, 1.15], [18, 0.85, 1.9, 1.2, 0, 1.05], [21, 2.2, 1.6, 1.4, 1.18, 1.5], [25, 1.35, 2.5, 1.35, 0.5, 1.2], [28.4, 0.8, 2.1, 1.6, 0, 1.58], [32, 2.2, 1.9, 1.6, 1.18, 1.55], [35.6, 1.35, 3.4, 1.9, 0.5, 1.2]], t), B = along([[43.6, 0.06, 5.2, 1.9, 0, 1.5], [49, -0.12, 3.6, 1.7, 0, 1.6], [54, 0, 7.2, 2.3, 0, 2.0], [60, 0, 11.2, 3.1, 0, 2.3]], t), over = ease(t, 35.6, 44), a = dir + A[0] + turn(dir + A[0], B[0]) * over, [, l, y, m, h] = A.map((v, i) => lerp(v, B[i], over));
+    const c = { x: now.x - Math.sin(dir) * 0.59 * (1 - over), z: now.z - Math.cos(dir) * 0.59 * (1 - over) }; // round his father to begin with, and round the two of them at the end
+    return { actors: { hero: { ...(go ? walk('hero', done ? 0 : face(H, r)) : to(from, { ...H, yaw: face(H, r) }, t, 1.6)), y: UP, look: -eyes, gaze: go ? 0 : 0.35 * (1 - up), ...(give > 0 && { arms: { R: [-0.02, reach, 0.59] }, hold: give }) }, kesari: { ...walk('dad', done ? 0 : dir), y: UP, kneel: 1 - up, gaze: go ? 0 : -0.35 * (1 - up), look: eyes, ...(take > 0 && { arms: { R: [-0.02, reach, 0.59] }, hold: take }) }, ...(t > 40 && { door1: { ...side(873.4, 876.6), y: UP }, door2: { ...side(886.6, 883.4), y: UP } }) },
+      cam: [c.x + Math.sin(a) * l, UP + y, c.z + Math.cos(a) * l, c.x + Math.sin(dir) * m, UP + h, c.z + Math.cos(dir) * m] };
   },
 };
-/** The other thing you can do with a chair. */
-export const CROWNED = {
-  name: 'crowned', city: true, len: 30,
-  say: [[1, 'say', 'Kesari', 'There. It fits. It always fits.'], [4.6, 'say', 'Hedzi', 'The lion stays. The name comes down.'], [8.4, 'say', 'Kesari', 'You will sound like me by winter.'], [11.8, 'say', 'Hedzi', 'Then somebody will come up in that lift for me.'], [16, 'cap', 'In Kharghar they answer the telephone with a new name. Mayabhai.', 5.4], [23, 'cap', 'He leaves the way she did. By the lift, with nothing in his hands.', 5.4]],
-  sky: (t, from) => from + ((from < 0.2 ? 0.2 : 2.16) - from) * ease(t, 13, 22), day: true,
-  at(t, from) {
-    const r = from.r, C = { x: 880, z: -23.0 }, k = walker([[0, r.x, r.z], [17, r.x, r.z], [25.4, OUT.x, OUT.z], [30, OUT.x, 2.6]], t, face(r, { x: 880, z: -21 })), up = ease(t, 12.6, 14.4), D = { x: 883.2, z: -20.2 };
-    return { actors: { hero: { ...to(from, { ...D, yaw: face(D, { x: 880, z: -6 }) }, t, 1.6), y: TOP, look: 0, arms: { R: [-0.42, 1.0, 0.24] }, hold: ease(t, 1.6, 2.6) }, kesari: { ...k, y: UP, kneel: 1 - up, look: 0 } }, seat: C,
-      cam: along([[0, 881.6, 88.1, -15.8, 883, 88, -20.2], [4.2, 882.2, 88.2, -17.2, 883.1, 88.2, -20.2], [8.2, (r.x + 883) / 2, 88.2, r.z + 1.6, r.x, 87.4, r.z], [12, 881.9, 88.3, -17.4, 883.1, 88.25, -20.2], [17, 885.4, 89.4, -21.4, 879, 87.2, -8], [23.6, 885.0, 89.2, -21.0, 880, 87.3, -3], [30, 881.2, 88.7, -15.2, 882.6, 88.2, -20.2]], t) };
-  },
-};
-export const SCENES = { price: PRICE, taken: TAKEN, broken: BROKEN, lane: LANE, father: FATHERS, humbled: HUMBLED, press: PRESS, crowned: CROWNED };
+export const SCENES = { price: PRICE, taken: TAKEN, broken: BROKEN, lane: LANE, father: FATHERS, humbled: HUMBLED, together: TOGETHER };
