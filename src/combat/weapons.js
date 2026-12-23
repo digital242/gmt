@@ -6,5 +6,9 @@ export const WEAPONS = {
   bat:     { name: 'Cricket bat', long: 0.92, hands: 2, reach: -0.3, dmg: 1.05, effort: 0.95, uses: 16 },
   rod:     { name: 'Iron rod', long: 1.02, hands: 2, reach: -0.22, dmg: 1.2, effort: 1.15, uses: 24 },
   hammer:  { name: 'Sledgehammer', long: 1.08, hands: 2, reach: -0.18, dmg: 1.5, effort: 1.5, uses: 18 },
+  // Rane's: ebony with a silver head, and what is inside it. And what Iqbal teaches with.
+  cane:    { name: 'Silver cane', long: 0.94, hands: 1, reach: 0, dmg: 1, effort: 0.7, uses: 20 },
+  blade:   { name: 'Cane sword', long: 0.98, hands: 1, reach: 0.12, dmg: 1.25, effort: 0.7, uses: 20 },
+  paper:   { name: 'Yesterday’s news', long: 0.42, hands: 1, reach: 0.15, dmg: 0, effort: 0.2, uses: 99 },
   spanner: { name: 'Spanner', long: 0.46, hands: 1, reach: 0.2, dmg: 1.3, effort: 1.05, uses: 26 },
 };

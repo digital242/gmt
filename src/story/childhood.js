@@ -13,7 +13,7 @@ export function along(keys, t) {
 /** Straight from key to key: for clocks. */
 const steps = (keys, t) => { let i = 0; while (i < keys.length - 2 && keys[i + 1][0] <= t) i++; return lerp(keys[i][1], keys[i + 1][1], clamp((t - keys[i][0]) / (keys[i + 1][0] - keys[i][0]), 0, 1)); };
 /** Somebody walking a line of [t, x, z]: where, how fast, and which way they face while they move. */
-function walker(keys, t, rest) { const [x, z] = along(keys, t), [x1, z1] = along(keys, t + 0.05), [x0, z0] = along(keys, t - 0.05), dx = (x1 - x0) / 0.1, dz = (z1 - z0) / 0.1, speed = Math.hypot(dx, dz); return { x, z, speed, yaw: speed > 0.12 ? Math.atan2(dx, dz) : rest }; }
+export function walker(keys, t, rest) { const [x, z] = along(keys, t), [x1, z1] = along(keys, t + 0.05), [x0, z0] = along(keys, t - 0.05), dx = (x1 - x0) / 0.1, dz = (z1 - z0) / 0.1, speed = Math.hypot(dx, dz); return { x, z, speed, yaw: speed > 0.12 ? Math.atan2(dx, dz) : rest }; }
 
 /** The morning you were left. The bin stands where the city puts what it does not want. */
 export const LEFT = {

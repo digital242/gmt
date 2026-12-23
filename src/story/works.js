@@ -25,18 +25,18 @@ export const rupees = (n) => `Rs ${Math.round(n).toLocaleString('en-IN')}`;
 
 /** One engine on the bench: find the knock, then three bolts, each pulled until it is tight and no further. */
 export class Mending {
-  constructor(fault, tools = false) { this.fault = fault; this.at = 2; this.wrong = new Set(); this.phase = 'listen'; this.pull = 0; this.held = false; this.bolts = []; this.word = ''; this.zone = tools ? [0.62, 0.9] : [0.68, 0.86]; this.t = 0; }
+  constructor(fault, tools = false, need = 3) { this.fault = fault; this.need = need; this.names = PARTS; this.at = 2; this.wrong = new Set(); this.phase = 'listen'; this.pull = 0; this.held = false; this.bolts = []; this.word = ''; this.zone = tools ? [0.62, 0.9] : [0.68, 0.86]; this.t = 0; }
   /** How loud it knocks where the ear is now. */
   get knock() { return this.phase === 'listen' ? [1, 0.55, 0.3, 0.16, 0.08][Math.abs(this.at - this.fault)] : 0; }
   move(d) { if (this.phase !== 'listen' || !d) return false; const was = this.at; this.at = clamp(this.at + Math.sign(d), 0, PARTS.length - 1); if (this.at !== was) this.word = ''; return this.at !== was; }
   /** Put a hand on this part. */
-  choose() { if (this.phase !== 'listen') return null; if (this.at !== this.fault) { this.wrong.add(this.at); this.word = `Not the ${PARTS[this.at].toLowerCase()}. Listen again`; return false; } this.phase = 'tighten'; this.block = true; this.word = 'There it is'; return true; }
+  choose() { if (this.phase !== 'listen') return null; if (this.at !== this.fault) { this.wrong.add(this.at); this.word = `Not the ${this.names[this.at].toLowerCase()}. Listen again`; return false; } this.phase = 'tighten'; this.block = true; this.word = 'There it is'; return true; }
   /** held: is the button down. Returns 'bolt' when one is done, 'done' after the last. */
   update(dt, held) {
     this.t += dt; if (this.phase !== 'tighten') return null; if (held && !this.held && !this.block) { this.held = true; this.pull = 0; this.word = ''; } if (!held) this.block = false;
     if (this.held && held) { this.pull += dt * (0.34 + this.pull * 0.75); if (this.pull < 1.02) return null; } else if (!this.held) return null;
     const [a, b] = this.zone, mid = (a + b) / 2, p = this.pull, good = p >= a && p <= b, score = p > 1 ? 0.1 : good ? 1 - Math.abs(p - mid) / (b - a) * 0.4 : clamp(1 - Math.min(Math.abs(p - a), Math.abs(p - b)) * 3.2, 0.15, 0.7);
-    this.word = p > 1 ? 'Stripped it' : good ? 'Tight' : p < a ? 'Loose' : 'Too tight'; this.bolts.push(score); this.held = false; this.block = held; if (this.bolts.length === 3) { this.phase = 'done'; return 'done'; } this.pull = 0; return 'bolt';
+    this.word = p > 1 ? 'Stripped it' : good ? 'Tight' : p < a ? 'Loose' : 'Too tight'; this.bolts.push(score); this.held = false; this.block = held; if (this.bolts.length === this.need) { this.phase = 'done'; return 'done'; } this.pull = 0; return 'bolt';
   }
   get quality() { return 0.3 * [1, 0.6, 0.3][Math.min(2, this.wrong.size)] + (0.7 * this.bolts.reduce((a, b) => a + b, 0)) / Math.max(1, this.bolts.length); }
 }

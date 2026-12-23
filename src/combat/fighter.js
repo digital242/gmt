@@ -21,6 +21,13 @@ export const MOVES = {
   back:     { span: 0.54, hit: 0.2, reach: 1.8, dmg: 14, stun: 0.58, push: 2.4, step: 1.2, next: 0.34, wood: true },
   over:     { span: 0.76, hit: 0.3, reach: 1.85, dmg: 20, knock: 4.8, step: 1.2, next: 0.56, wood: true },
   smash:    { span: 1.0, hit: 0.5, reach: 1.9, dmg: 30, knock: 6, breaks: true, step: 1.9, next: 0.85, wood: true },
+  // Rane, who was taught by somebody expensive
+  thrust:   { span: 0.86, hit: 0.44, reach: 1.95, dmg: 12, stun: 0.5, push: 2.6, step: 1.7, next: 0.66, wood: true },
+  cut:      { span: 0.76, hit: 0.38, reach: 1.7, dmg: 10, stun: 0.45, push: 1.8, step: 1.3, next: 0.5, wood: true },
+  recut:    { span: 0.66, hit: 0.28, reach: 1.7, dmg: 10, stun: 0.45, push: 2, step: 1.1, next: 0.46, wood: true },
+  judge:    { span: 1.55, hit: 0.9, reach: 2.05, dmg: 24, knock: 6, crush: true, step: 2.9, next: 1.45, wood: true },
+  // Iqbal, with a newspaper
+  swat:     { span: 1.2, hit: 0.66, reach: 1.4, dmg: 0, stun: 0.3, push: 0.8, step: 1.0, next: 1.1 },
   // Rane's men, who let you see it coming
   swing:    { span: 1.05, hit: 0.54, reach: 1.3, dmg: 10, stun: 0.42, push: 1.8, step: 1.1, next: 0.8 },
   hook:     { span: 0.85, hit: 0.36, reach: 1.3, dmg: 9, stun: 0.42, push: 1.8, step: 0.9, next: 0.8 },
@@ -74,7 +81,7 @@ export class Fighter {
       if (this.guardT < PARRY) { by.#tire(22); by.#stagger(1.5, { x: -into.x * 1.4, z: -into.z * 1.4 }); by.open = true; this.calm = 0; return 'parry'; }
       if (!m.breaks && !this.spent) { this.#tire(dmg * BREATH.block); this.hp = Math.max(1, this.hp - dmg * 0.12); this.calm = 0; this.#to('block', 0.24); this.guarding = true; this.force = { x: into.x * 2.2, z: into.z * 2.2 }; return 'block'; }
     }
-    const open = this.state === 'stagger' && this.open; this.hp = Math.max(0, this.hp - dmg * (open ? 1.5 : 1)); this.#tire(dmg * BREATH.hurt); this.calm = 0; this.from = off < 1.7 ? 1 : -1;
+    const open = this.state === 'stagger' && this.open; this.hp = Math.max(this.floor ?? 0, this.hp - dmg * (open ? 1.5 : 1)); if (this.floor && this.hp <= this.floor && !this.broken) { this.broken = true; this.#to('down', 1.7); this.force = { x: into.x * 4, z: into.z * 4 }; this.from = off < 1.7 ? 1 : -1; this.calm = 0; return 'knock'; } this.#tire(dmg * BREATH.hurt); this.calm = 0; this.from = off < 1.7 ? 1 : -1;
     if (this.hp <= 0 || (m.knock && (!this.tough || open || m.breaks))) { const k = m.knock ?? 3.2; this.#to(this.hp > 0 ? 'down' : 'out', this.hp > 0 ? 1.7 : Infinity); this.force = { x: into.x * k, z: into.z * k }; return this.hp > 0 ? 'knock' : 'out'; }
     if (this.tough && !open && !m.breaks) return 'shrug';                                  // big men have to be opened up first
     const broke = this.guarding; this.#stagger(broke ? 1.1 : m.stun ?? 0.6, { x: into.x * (m.push ?? 2), z: into.z * (m.push ?? 2) }); this.open = broke; return broke ? 'break' : 'hit';

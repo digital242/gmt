@@ -13,7 +13,9 @@ export class Companion {
   constructor(col, arena) { this.col = col; this.arena = arena; this.ctrl = new Controller(col); this.ctrl.setStage('adult'); this.f = new Fighter(this.ctrl, { side: 'us', name: 'Tara', max: 90, power: 0.6, heal: 9 }); this.rng = makeRng(24, 7); this.here = false; this.mode = 'follow'; this.i = 0; this.stuck = 0; this.bend = 1; this.cool = 1; this.words = []; this.behind = 0; this.t = 0; this.acc = 0; this.going = false; }
   get pos() { return this.ctrl.pos; }
   join(p, trail) { if (p) this.ctrl.teleport(p.x, p.z, p.yaw ?? 0); if (p?.y !== undefined) this.ctrl.pos.y = p.y; this.f.hp = this.f.max; this.f.reset(); this.f.gone = false; this.here = true; this.mode = 'follow'; this.i = trail.end; this.arena.add(this.f); }
-  leave() { this.here = false; this.arena.remove(this.f); }
+  /** On an errand of their own: off to there, and out of the story for a while. */
+  send(to) { this.mode = 'away'; this.to = to; this.stuck = 0; this.f.reset(); this.ctrl.crouching = false; }
+  leave() { this.mode = 'follow'; this.here = false; this.arena.remove(this.f); }
   #seen(q, w) { const dx = q.x - w.cam.x, dz = q.z - w.cam.z, d = Math.hypot(dx, dz); return d < 70 && (d < 3 || (dx * w.cam.fx + dz * w.cam.fz) / d > 0.45); }
   #free(x, z, y) { const f = this.col.floor(x, z, 0.2, y + 0.45); return !inTank(x, z, y) && Math.abs(f - y) < 0.7 && !this.col.blocked(x, z, 0.32, f + 0.46, f + 1.7); }
 
@@ -21,6 +23,7 @@ export class Companion {
   update(dt, w) {
     if (!this.here) return; const f = this.f, c = this.ctrl; this.t += dt; this.cool -= dt; this.d = f.far(w.hero);
     if (this.mode === 'ride') { if (w.riding) { this.last = w.riding; Object.assign(c.pos, w.riding.pos); c.yaw = w.riding.yaw; c.vel.x = w.riding.vel.x; c.vel.z = w.riding.vel.z; this.i = w.trail.end; return; } this.#getOut(w); }
+    if (this.mode === 'away') { this.i = w.trail.end; if (this.#move(dt, this.to, 'run') < 2.3 || (this.d > 14 && !this.#seen(this.pos, w)) || this.d > 55) this.leave(); return; }
     if (this.mode === 'replay') return this.#replay(dt, w);
     if (f.state === 'out') { this.mode = 'follow'; f.update(dt, STILL, NO); if (f.t > 6) { f.revive(f.max * 0.5); this.words.push(VOICE[f.name].up); } return; }
     if (!f.free) return f.update(dt, STILL, NO, { watch: this.foe ? f.angle(this.foe.f) : undefined, target: this.foe?.f, light: this.more > 0 && this.more-- > 0 });

@@ -1,0 +1,88 @@
+// Rane himself. He fences, he reads your name out of his book until your breath is gone, and he does not come alone. The feud
+// is the story round the fight: he takes Tara, waits at the well, loses, and tells you something. Pure logic: no rendering, no DOM.
+import { clamp, wrapAngle } from '../core/math.js';
+import { Controller } from '../player/controller.js';
+import { WELLSIDE } from '../story/scenes.js';
+import { groundHeight, isBelow } from '../world/layout.js';
+import { Fighter, MOVES } from './fighter.js';
+
+const STILL = { x: 0, z: 0 }, NO = { sprint: false, walk: false, jump: false }, RING = { x: 0, z: 27, r: 14 };
+export const LIFE = 240, PARTS = [160, 80, 1];
+/** What he strings together, by how far the fight has got. */
+const LINES = [[['thrust'], ['cut', 'recut'], ['cut', 'thrust']], [['cut', 'recut', 'thrust'], ['thrust'], ['judge']], [['cut', 'recut', 'cut', 'thrust'], ['judge'], ['thrust', 'recut'], ['recut', 'judge']]];
+const TAUNT = ['You fight like a man who was taught with a newspaper.', 'Every blow, I write it down.', 'Iqbal guarded his left side too.', 'Is that all he bought with my money?'];
+
+export class Rane {
+  constructor(col, arena, crew) {
+    this.col = col; this.arena = arena; this.crew = crew; this.boss = true; this.kind = 'rane'; this.spec = { model: 'rane', weapon: 'cane', cover: 0, big: false, moves: [] }; this.ctrl = new Controller(col); this.ctrl.setStage('guard');
+    this.f = new Fighter(this.ctrl, { side: 'rane', name: 'Rane', max: LIFE, power: 0.72, armed: 999, weapon: 'cane', lungs: 6, style: 'fencer' }); this.words = []; this.cues = []; this.reset();
+  }
+  get pos() { return this.ctrl.pos; }
+  get reading() { return this.f.state === 'busy' && this.f.pose === 'read'; }
+  reset() { Object.assign(this, { part: 1, next: 1.6, chain: [], struck: 0, cover: 0, read: 7, mind: 'post', out: false, away: false, beaten: 0, foe: null, alarm: 1, spin: 1, said: 0, over: false, shown: 0 }); this.f.reset(); Object.assign(this.f, { hp: LIFE, floor: PARTS[0], broken: false, wind: 100, spent: false, gone: false, armed: 999, weapon: 'cane' }); }
+  /** Into the street. at: where, or by the well, waiting. */
+  enter(part = 1, hp = LIFE, at = WELLSIDE.rane) { this.leave(); this.reset(); this.ctrl.teleport(at.x, at.z, at.yaw ?? 0); this.part = part; this.f.hp = hp; this.f.floor = PARTS[part - 1]; if (part === 3) this.f.weapon = 'blade'; this.crew.extra.push(this); this.arena.add(this.f); }
+  leave() { this.crew.extra = this.crew.extra.filter((m) => m !== this); this.arena.remove(this.f); }
+  fight() { this.mind = 'fight'; this.next = 1.2; }
+  #say(t) { this.words.push(['Rane', t]); }
+  /** Something was done to him, or by him. */
+  feel(e) { if (e.on === this.f && ['hit', 'break', 'knock', 'shrug', 'parry'].includes(e.type)) { this.struck++; this.calm = 0; if (this.was === 'read') { this.f.span = 1.8; this.f.open = true; this.read = 11; this.cues.push('shut'); this.was = ''; } } if (e.on === this.f && e.type === 'block') { this.cover = Math.max(this.cover, 0.25); if (this.crew.rng() < 0.45) { this.cover = 0; this.next = 0; } } }
+
+  think(dt, w) {
+    const f = this.f, h = w.hero, p = this.pos, o = w.mate && !w.mate.down && this.part === 3 && (h.down || (this.turnTo === 'mate' && f.far(w.mate) < 5)) ? w.mate : h, a = f.angle(o), d = f.far(o); this.next -= dt; this.cover = Math.max(0, this.cover - dt); this.read -= dt; this.calm = (this.calm ?? 9) + dt; if (this.calm > 1.6) this.struck = 0; f.armed = 999; this.foe = o;
+    if (this.mind !== 'fight') return f.update(dt, STILL, NO, { watch: a });
+    if (f.broken && !this.over) { f.broken = false; this.#turn(); } if (this.over) return f.update(dt, STILL, NO, { watch: a });
+    if (w.riding) { this.chain = []; return this.#go(dt, { x: 0.2, z: 21.8 }, a, 2); }
+    if (h.state === 'out') { // he does not kick a man who is down. He waits, and gets his own breath back
+      if (!this.gloat) { this.gloat = true; this.#say(['Get up. You are not worth anything to me asleep.', 'Write that down too.'][this.said++ % 2]); } f.hp = Math.min([LIFE, PARTS[0], PARTS[1]][this.part - 1], f.hp + dt * 1.5); this.next = 3; this.chain = []; return f.free ? this.#go(dt, { x: RING.x, z: 21.5 }, a, 1.6) : f.update(dt, STILL, NO, { watch: a }); } this.gloat = false;
+    if (this.reading) { this.was = 'read'; if (d < 14) { h.wind = Math.max(0, h.wind - dt * 34); h.breath = 0; if (h.wind <= 0) h.spent = true; } } else if (f.free) this.was = '';
+    if (!f.free) return f.update(dt, STILL, NO, { watch: a, guard: this.cover > 0 });
+    if (Math.hypot(h.pos.x - RING.x, h.pos.z - RING.z) > 34) { this.chain = []; if (this.calm > 5 && !this.left) { this.left = true; this.#say('Run. She stays here.'); } return this.#go(dt, { x: 0.2, z: 21.8 }, a, 2); } this.left = false;
+    if (Math.abs(h.pos.y - p.y) > 1.4) { this.chain = []; this.high = (this.high ?? 0) + dt; if (this.high > 4) { this.high = -14; this.#say(h.pos.y < p.y ? 'Climb out. I have all evening.' : 'Come down. I do not argue with roofs.'); } return this.#go(dt, { x: 1.6, z: 23.4 }, a, 2); } this.high = Math.min(0, this.high ?? 0);
+    if (this.struck >= 3) { this.struck = 0; this.next = 0.35; f.wind = 100; const home = Math.atan2(RING.x - p.x, RING.z - p.z), back = a + Math.PI, side = Math.hypot(p.x - RING.x, p.z - RING.z) > RING.r - 3 ? home : back + (this.crew.rng() - 0.5) * 1.2; return f.dodge(side); } // nobody hits him four times running
+    if (this.chain.length) { const n = this.chain[0], m = MOVES[n]; if (d < m.reach + m.step * 0.85) { this.chain.shift(); f.start(n, o); if (!this.chain.length) this.next = [1.9, 2.0, 1.25][this.part - 1] + this.crew.rng() * 0.8; return f.update(dt, STILL, NO, { watch: a }); } return this.#go(dt, o.pos, a, this.part === 3 ? 4.4 : 3.6); }
+    if (this.part > 1 && this.read <= 0 && d > 3 && !h.down) { this.read = this.part === 2 ? 12 : 15; this.cues.push('read'); this.#say(['Hedzi. Found at the gate. No name, no price.', 'Hedzi. Owing since birth.', 'Hedzi. Nine years old. One breakfast, daily.'][this.said++ % 3]); f.busy('read', 4.2, () => { this.cues.push('shut'); this.next = 0.2; }); return f.update(dt, STILL, NO, { watch: a }); }
+    // Your blow is coming: he sees it as often as not.
+    if (h.state !== 'attack') this.eyed = false; else if (!this.eyed && !h.landed && h.target === f && d < 2.4 && this.cover <= 0) { this.eyed = true; if (this.crew.rng() < [0.3, 0.38, 0.45][this.part - 1] && !h.move.breaks) this.cover = 0.5; } if (this.cover > 0 && d < 3) return f.update(dt, STILL, NO, { watch: a, guard: true });
+    if (this.next <= 0 && this.crew.men.some((m) => m !== this && !m.out && m.f.state === 'attack' && m.f.target === o)) this.next = 0.7; // he waits for his men to finish: it is a matter of manners
+    if (this.next <= 0) { const L = LINES[this.part - 1]; this.chain = [...L[Math.floor(this.crew.rng() * L.length)]]; this.turnTo = this.crew.rng() < 0.4 ? 'mate' : 'hero'; if (this.crew.rng() < 0.16) this.#say(TAUNT[this.said++ % TAUNT.length]); }
+    // Between lines he keeps his distance and walks round you.
+    const R = this.part > 1 && this.read < 2 ? 4.6 : 2.7, s = Math.sin(a), c = Math.cos(a), k = clamp((d - R) * 1.4, -1, 1); if (this.crew.rng() < dt * 0.3) this.spin = -this.spin; let x = s * k + c * this.spin * 0.5, z = c * k - s * this.spin * 0.5; const off = Math.hypot(p.x - RING.x, p.z - RING.z); if (off > RING.r - 2) { x += ((RING.x - p.x) / off) * 0.9; z += ((RING.z - p.z) / off) * 0.9; } const l = Math.max(1, Math.hypot(x, z)); f.update(dt, { x: x / l, z: z / l }, NO, { watch: a, cap: 2.2 });
+  }
+  #go(dt, to, watch, cap) { const p = this.pos, d = Math.hypot(to.x - p.x, to.z - p.z), k = Math.min(1, d); this.f.update(dt, d > 0.3 ? { x: ((to.x - p.x) / d) * k, z: ((to.z - p.z) / d) * k } : STILL, NO, { watch, cap }); }
+  /** A third of him is gone. Something changes. */
+  #turn() {
+    const f = this.f; this.chain = []; this.next = 2.4; this.cover = 0; this.struck = 0; if (this.part === 3) { this.over = true; this.cues.push('over'); return; } this.part++; f.floor = PARTS[this.part - 1]; this.cues.push(['part', this.part]); this.read = this.part === 2 ? 5 : 8;
+    if (this.part === 2) { this.#say('Enough manners. You two, earn something.'); for (const m of this.crew.extra) if (m.mind === 'stand' && m.home.x > 0) { m.mind = 'fight'; m.alarm = 1; } }
+    else { this.#say('You have no idea what you are breaking.'); f.weapon = 'blade'; }
+  }
+}
+
+/** When it begins, where everybody is, and what is left to say afterwards. */
+export class Feud {
+  constructor(rane, crew) { this.rane = rane; this.crew = crew; this.stage = 'quiet'; this.t = 0; this.calm = 0; this.words = []; this.cues = []; this.asked = false; }
+  get busy() { return this.stage === 'scene' || this.stage === 'fight' || this.stage === 'fallen'; }
+  get missing() { return ['gone', 'waits', 'scene', 'fight', 'fallen'].includes(this.stage); }
+  /** w: { hero, who, torn, hired, with (is she here), riding, fighting, busy } */
+  update(dt, w) {
+    this.t += dt; const h = w.hero, p = h.pos, low = isBelow(p.x, p.z, p.y), street = !low && Math.abs(p.y - groundHeight(p.x, p.z, p.y)) < 1.2;
+    if (this.stage === 'quiet') { this.calm = w.torn === 5 && w.hired && w.who === 'veer' && street && !w.riding && !w.fighting && !w.busy && h.free ? this.calm + dt : 0; if (this.calm > 9) { this.stage = 'leaves'; this.t = 0; this.words.push(['Tara', 'Five books, and nobody has come to complain. I do not like it.'], ['Tara', 'Stay here. I will fetch the car. If it starts, we are celebrating.']); } }
+    else if (this.stage === 'leaves' && this.t > 7.5 && !w.riding) { this.stage = 'gone'; this.t = 0; this.cues.push('leave'); }
+    else if (this.stage === 'gone' && this.t > 13 && !w.riding && !w.with) { this.stage = 'waits'; this.t = 0; this.cues.push('car', 'call'); }
+    else if (this.stage === 'waits') { if (this.t > 24) { this.t = 0; this.cues.push('call'); } if (street && !w.riding && w.who === 'veer' && h.free && h.ctrl.grounded && p.z > 18 && Math.hypot(p.x - 0.4, p.z - 27) < 9) { this.stage = 'scene'; this.t = 0; this.cues.push('scene'); } }
+  }
+  /** The scene is over and he has lifted the stick. */
+  begin() { this.stage = 'fight'; this.t = 0; this.rane.fight(); this.crew.truce = 0; }
+  won() { this.stage = 'fallen'; this.t = 0; }
+  ended() { this.stage = 'after'; this.t = 0; }
+  /** Iqbal, when he is asked. */
+  ask() { this.stage = 'done'; this.asked = true; this.words.push(['Hedzi', 'What did I cost?'], ['Iqbal', 'Everything I had. It was cheap.'], ['Iqbal', 'He came when you were nine. I signed what he put in front of me. I would have signed the sky.'], ['Hedzi', 'He says I have a father. In the city.'], ['Iqbal', 'I found you with a brass ring on your foot and nobody’s coat round you. That is all I know about your father.'], ['Hedzi', 'I am going to find him.'], ['Iqbal', 'I know. Not angry, Hedzi. Angry men owe everybody. Go when you are ready, and go in a good shirt.']); }
+  goal(w) {
+    const s = this.stage; if (s === 'gone') return { head: 'Tara has gone for the car', sub: 'She said to stay here' }; if (s === 'waits') return { head: 'That is her horn', sub: 'It does not stop', at: { x: 0.4, z: 27 } }; if (s === 'fight') { const r = this.rane; return { head: ['Rane', 'Rane, and two of his', 'Rane has drawn a blade'][r.part - 1], sub: r.reading ? 'He is reading your breath away. Hit him' : r.part === 1 ? 'Gold: guard. Heavy blows go through his' : r.part === 2 ? 'When he opens the book, get to him' : 'Red: get out of the way' }; } if (s === 'after') return { head: 'What did you cost?', sub: 'Ask Iqbal', at: w.iqbal }; return null;
+  }
+  /** Half way to him is not remembered as a place, only as a fact: she is gone, and in a moment you hear the horn. */
+  load(q) { Object.assign(this, { stage: 'quiet', asked: false, t: 0, calm: 0, words: [], cues: [] }); this.rane.leave(); if (!q) return; this.asked = !!q.asked; this.stage = q.stage; if (q.stage === 'leaves') this.stage = 'quiet'; if (q.stage === 'waits') this.again(); }
+  /** Put back to the moment before the horn. */
+  again() { this.stage = 'gone'; this.t = 11; }
+  save() { const r = this.rane; return { stage: this.stage, asked: this.asked, part: r.part, hp: r.f.hp, pos: { ...r.pos } }; }
+}

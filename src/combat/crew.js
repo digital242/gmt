@@ -33,22 +33,30 @@ class Man {
 }
 
 export class Crew {
-  constructor(col, arena, seed = 5) { this.col = col; this.arena = arena; this.rng = makeRng(seed, 3); this.here = null; this.truce = 0; this.turns = new Map(); this.drops = []; this.words = []; this.hush = 0; this.posts = POSTS.map((p) => ({ ...p, y: groundHeight(p.x, p.z), men: p.men.map((m) => new Man(col, p, m, this.rng)), torn: false, cleared: false, away: 0 })); this.on = false; }
-  get men() { return this.here?.men ?? []; }
+  constructor(col, arena, seed = 5) { this.col = col; this.arena = arena; this.rng = makeRng(seed, 3); this.here = null; this.truce = 0; this.turns = new Map(); this.drops = []; this.extra = []; this.words = []; this.hush = 0; this.posts = POSTS.map((p) => ({ ...p, y: groundHeight(p.x, p.z), men: p.men.map((m) => new Man(col, p, m, this.rng)), torn: false, cleared: false, away: 0 })); this.on = false; }
+  get men() { return this.extra.length ? [...(this.here?.men ?? []), ...this.extra] : this.here?.men ?? []; }
   get fighting() { return this.men.filter((m) => m.mind === 'fight' && !m.out); }
   say(text) { if (this.hush > 0) return; this.hush = 3.2; this.words.push(text); }
-  era(on) { this.on = on; if (!on) this.#leave(); for (const [i, p] of this.posts.entries()) { this.col.remove(`post${i}`); if (on) this.#trunk(p, i); } }
+  era(on) { this.on = on; if (!on) { this.#leave(); this.dismiss(); } for (const [i, p] of this.posts.entries()) { this.col.remove(`post${i}`); if (on) this.#trunk(p, i); } }
   #trunk(p, i) { const [x, z] = p.book, y = groundHeight(x, z); this.col.add(`post${i}`, [{ x0: x - 0.42, x1: x + 0.42, z0: z - 0.42, z1: z + 0.42, y0: y - 0.2, y1: y + 0.62, soft: true, sheer: true }]); }
-  #leave() { for (const m of this.men) this.arena.remove(m.f); this.here = null; this.turns.clear(); }
+  #leave() { for (const m of this.here?.men ?? []) this.arena.remove(m.f); this.here = null; this.turns.clear(); }
+  /** Two or three more of them, out of a side street, for somebody who has called. */
+  call(post, list, mind = 'fight') { for (const q of list) { const m = new Man(this.col, post, q, this.rng); m.mind = mind; m.alarm = 1; m.called = true; m.gaze = q[5] ?? 0; m.ctrl.yaw = m.gaze; m.f.gone = mind === 'stand' && m.home.x < post.x; /* the ones holding somebody are not in it */ this.extra.push(m); this.arena.add(m.f); } }
+  /** Nobody else is about just now. */
+  clear() { if (this.here) this.#leave(); }
+  /** It is over, and they have seen how. They pick themselves up and go. */
+  scatter() { for (const m of this.extra) if (!m.boss && !m.out) { m.out = true; m.f.gone = true; m.f.reset(); m.idle = 0; m.flee = null; } this.turns.clear(); }
+  /** Whoever came along goes again. */
+  dismiss() { for (const m of this.extra) this.arena.remove(m.f); this.extra = []; this.turns.clear(); }
 
   /** w: { hero, mate, riding, trail, cam: {x, z, fx, fz} } */
   update(dt, w) {
     if (!this.on) return; const h = w.hero.pos; if (isBelow(h.x, h.z, h.y)) { if (this.here) this.#leave(); return; } this.truce = Math.max(0, this.truce - dt); this.hush = Math.max(0, this.hush - dt);
     if (this.here && Math.hypot(this.here.x - h.x, this.here.z - h.z) > SLEEP) this.#leave();
-    if (!this.here) for (const p of this.posts) if (Math.hypot(p.x - h.x, p.z - h.z) < WAKE) { if (p.away > (p.cleared ? 300 : 15)) { p.men.forEach((m) => m.settle()); p.cleared = false; } this.here = p; for (const m of p.men) { if (!m.away) this.arena.add(m.f); } break; }
+    if (!this.here && !this.hold) for (const p of this.posts) if (Math.hypot(p.x - h.x, p.z - h.z) < WAKE) { if (p.away > (p.cleared ? 300 : 15)) { p.men.forEach((m) => m.settle()); p.cleared = false; } this.here = p; for (const m of p.men) { if (!m.away) this.arena.add(m.f); } break; }
     for (const p of this.posts) p.away = p === this.here ? 0 : p.away + dt;
-    if (w.hero.state === 'out') { this.spared = (this.spared ?? 0) + dt; if (this.spared > 2.4 && this.truce <= 0) { this.say('Leave it. The dead pay nothing.'); this.truce = 14; for (const m of this.men) if (!m.out) { m.mind = 'home'; m.alarm = 0; } } } else this.spared = 0;
-    this.#order(dt, w); for (const m of this.men) this.#one(m, dt, w);
+    if (w.hero.state === 'out' && !this.hold) { this.spared = (this.spared ?? 0) + dt; if (this.spared > 2.4 && this.truce <= 0) { this.say('Leave it. The dead pay nothing.'); this.truce = 14; for (const m of this.men) if (!m.out) { m.mind = 'home'; m.alarm = 0; } } } else this.spared = 0;
+    this.#order(dt, w); for (const m of this.men) m.boss ? m.think(dt, w) : this.#one(m, dt, w); if (this.extra.some((m) => m.away && !m.boss)) this.extra = this.extra.filter((m) => !m.away || m.boss);
     const p = this.here; if (p && !p.cleared && p.men.every((m) => m.out)) { p.cleared = true; this.won = p; }
   }
 
@@ -58,7 +66,7 @@ export class Crew {
       if (!o) continue; let t = this.turns.get(o); if (!t) this.turns.set(o, (t = { m: null, gap: 0.8, held: 0 })); t.gap -= dt; t.held += dt;
       if (t.m && (t.m.out || t.m.mind !== 'fight' || t.m.foe !== o || t.held > 4 || (t.went && t.m.f.state !== 'attack') || t.m.f.state === 'stagger' || t.m.f.down)) { t.m = null; t.gap = lerp(0.35, 1.05, this.rng()); }
       if (t.m || t.gap > 0 || o.down || this.truce > 0) continue; let best = null, cost = Infinity;
-      for (const m of this.men) { if (m.mind !== 'fight' || m.out || m.foe !== o || !m.f.free || m.cover > 0 || m.f.spent) continue; const d = m.f.far(o); if (d > 5.5 || Math.abs(m.pos.y - o.pos.y) > 1.2) continue; const back = o === w.hero && (m.pos.x - w.cam.x) * w.cam.fx + (m.pos.z - w.cam.z) * w.cam.fz < 0.5, c = d + (back ? 4 : 0) + this.rng() * 2; if (c < cost) { cost = c; best = m; } }
+      for (const m of this.men) { if (m.boss || m.mind !== 'fight' || m.out || m.foe !== o || !m.f.free || m.cover > 0 || m.f.spent) continue; const d = m.f.far(o); if (d > 5.5 || Math.abs(m.pos.y - o.pos.y) > 1.2) continue; const back = o === w.hero && (m.pos.x - w.cam.x) * w.cam.fx + (m.pos.z - w.cam.z) * w.cam.fz < 0.5, c = d + (back ? 4 : 0) + this.rng() * 2; if (c < cost) { cost = c; best = m; } }
       if (best) Object.assign(t, { m: best, held: 0, went: false });
     }
   }
@@ -66,23 +74,24 @@ export class Crew {
   react(events) {
     for (const e of events) {
       const m = e.on && this.men.find((q) => q.f === e.on), by = this.men.find((q) => q.f === e.by);
+      if (m?.boss) { m.feel(e); continue; }
       if (e.type === 'swing' && m && m.f.free && !m.f.spent && m.mind === 'fight' && this.rng() < m.spec.cover + m.beaten * 0.16) { m.cover = 0.75; }
-      if (m && ['hit', 'break', 'knock', 'shrug', 'parry', 'block'].includes(e.type) && e.by.side !== 'rane') { m.beaten = e.type === 'block' ? 0 : m.beaten + 1; if (e.type === 'block' && this.rng() < 0.4) m.cover = 0.05; this.#rouse(m, e.by); if (e.by.power < 1 && this.rng() < 0.4) m.foe = e.by; }
-      if (e.type === 'knock' || e.type === 'out' || e.type === 'hit') for (const q of this.men) if (!q.out && q.mind !== 'fight' && Math.hypot(q.pos.x - e.by.pos.x, q.pos.z - e.by.pos.z) < 18) this.#rouse(q, e.by.side === 'rane' ? null : e.by);
+      if (m && ['hit', 'break', 'knock', 'shrug', 'parry', 'block'].includes(e.type) && e.by.side !== 'rane') { if (m.mind === 'stand' && this.hold) { m.mind = 'fight'; m.alarm = 1; m.foe = e.by; } m.beaten = e.type === 'block' ? 0 : m.beaten + 1; if (e.type === 'block' && this.rng() < 0.4) m.cover = 0.05; this.#rouse(m, e.by); if (e.by.power < 1 && this.rng() < 0.4) m.foe = e.by; }
+      if (e.type === 'knock' || e.type === 'out' || e.type === 'hit') for (const q of this.men) if (!q.boss && !q.out && q.mind !== 'fight' && Math.hypot(q.pos.x - e.by.pos.x, q.pos.z - e.by.pos.z) < 18) this.#rouse(q, e.by.side === 'rane' ? null : e.by);
       if (m && (e.type === 'out' || e.type === 'quiet')) this.#beat(m); if (by && e.type === 'hit') by.beaten = 0;
     }
   }
-  #rouse(m, foe) { if (m.out || this.truce > 0) return; if (m.mind !== 'fight') { m.mind = 'fight'; m.lost = 0; m.apart = 0; } m.alarm = 1; if (foe && !m.foe) m.foe = foe; }
+  #rouse(m, foe) { if (m.boss || m.mind === 'stand' || m.out || this.truce > 0) return; if (m.mind !== 'fight') { m.mind = 'fight'; m.lost = 0; m.apart = 0; } m.alarm = 1; if (foe && !m.foe) m.foe = foe; }
   #beat(m) { if (m.out) return; m.out = true; m.f.gone = true; m.idle = 0; this.drops.push({ kind: m.spec.weapon, x: m.pos.x + 0.5, y: m.pos.y, z: m.pos.z + 0.3, yaw: m.ctrl.yaw + 0.8, uses: WEAPONS[m.spec.weapon].uses }); m.f.armed = 0; }
   /** Someone who has no idea you are there, close enough to be taken from behind. */
-  unaware(f) { return f.ctrl.crouching ? this.men.find((m) => !m.out && m.mind !== 'fight' && m.f.free && m.f.far(f) < 1.7 && Math.abs(m.pos.y - f.pos.y) < 0.8 && Math.abs(wrapAngle(m.f.angle(f) - m.ctrl.yaw)) > 1.7) : undefined; }
+  unaware(f) { return f.ctrl.crouching ? this.men.find((m) => !m.boss && !m.out && m.mind !== 'fight' && m.f.free && m.f.far(f) < 1.7 && Math.abs(m.pos.y - f.pos.y) < 0.8 && Math.abs(wrapAngle(m.f.angle(f) - m.ctrl.yaw)) > 1.7) : undefined; }
 
   // ------------------------------------------------------------------ one man
   #sense(m, dt, w) {
     const o = w.hero, c = o.ctrl, d = m.f.far(o), low = c.crouching && !w.riding, a = Math.abs(wrapAngle(m.f.angle(o) - m.ctrl.yaw)); if (this.truce > 0 || o.state === 'out') return void (m.alarm = 0);
     const eyes = d < (low ? 9 : 17) && (a < 1.05 || (d < 1.5 && !low)) && Math.abs(o.pos.y - m.pos.y) < 7 && this.arena.clear(m.pos, o.pos, low ? 0.9 : 1.4), noise = w.riding ? 13 : c.crouching || c.mode !== 'ground' ? 0.7 : c.speed < 0.3 ? 0 : c.speed < 2 ? 2.4 : c.speed < 4.5 ? 6 : 10.5;
     if (eyes) { m.alarm += dt * lerp(3.4, 0.5, clamp(d / 17, 0, 1)) * (low ? 0.5 : 1); m.last = { ...o.pos }; if (w.riding) m.alarm = Math.min(m.alarm, 0.6); } else if (d < noise) { m.alarm = Math.max(m.alarm, Math.min(0.7, m.alarm + dt * 1.3)); m.last = { ...o.pos }; } else m.alarm = Math.max(0, m.alarm - dt * 0.2);
-    if (m.alarm >= 1) { m.foe = o; this.say(this.here.torn ? 'You again!' : this.rng.pick([w.hero.name === 'Tara' ? 'There! The driver!' : 'There! Iqbal’s boy!', 'You. You owe.', 'That one is in the book. Take them!'])); for (const q of this.men) if (!q.out && Math.hypot(q.pos.x - m.pos.x, q.pos.z - m.pos.z) < 20) this.#rouse(q, null); }
+    if (m.alarm >= 1) { m.foe = o; this.say(this.here?.torn ? 'You again!' : this.rng.pick([w.hero.name === 'Tara' ? 'There! The driver!' : 'There! Iqbal’s boy!', 'You. You owe.', 'That one is in the book. Take them!'])); for (const q of this.men) if (!q.out && Math.hypot(q.pos.x - m.pos.x, q.pos.z - m.pos.z) < 20) this.#rouse(q, null); }
   }
   #walk(m, dt, to, how, ask = {}, watch) { // how: 'walk', 'run' or 'sprint'
     const p = m.pos, d = Math.hypot(to.x - p.x, to.z - p.z), dir = steer(this.col, m, p, to), was = { ...p }; const k = how === 'walk' ? clamp(d / 0.6, 0.25, 1) : clamp(d / 1.2, 0.35, 1);
@@ -94,7 +103,7 @@ export class Crew {
     const f = m.f, p = m.pos; if (m.away) return; m.cover = Math.max(0, m.cover - dt); m.idle += dt; m.wayT -= dt;
     if (m.out) return this.#beaten(m, dt, w);
     if (!f.free) return this.#stand(m, dt, m.foe ? f.angle(m.foe) : undefined, { guard: m.cover > 0 });
-    if (m.mind !== 'fight') this.#sense(m, dt, w);
+    if (m.mind === 'stand') return this.#stand(m, dt, m.gaze); if (m.mind !== 'fight') this.#sense(m, dt, w);
     if (m.mind === 'post') {
       if (m.alarm > 0.3) { m.mind = 'notice'; m.idle = 0; return this.#stand(m, dt); }
       if (m.wait > 0) { m.wait -= dt; return this.#stand(m, dt, m.gaze); }

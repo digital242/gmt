@@ -2,7 +2,7 @@
 
 A third-person, story-driven open world, built in phases on one persistent city. The city under the city is called Neeche.
 
-**This is phase 5.**
+**This is phase 6.**
 
 | Phase | What it added |
 | --- | --- |
@@ -11,10 +11,11 @@ A third-person, story-driven open world, built in phases on one persistent city.
 | 3 | Fighting, Rane's men at five street posts, and Tara, who hires you and fights beside you |
 | 4 | The door at the bottom of the stepwell, the stair behind it, and Diya Ghat, the first district of Neeche, joined to the streets above without a break |
 | 5 | Iqbal & Son, a garage to win back and run; a ruined haveli to buy, rebuild and live in; and saving anywhere |
+| 6 | The years with Iqbal, played at nine and at fifteen in the old streets; Rane himself, who takes Tara and is fought where it all began |
 
 Phase 5 also brings lamps that light streets and rooms at night, sleeping to change the time of day, and a small marker over whatever you are asked to go to. Phase 4 also brought: the opening scene and the 24 years with Iqbal; Hedzi as the hero, at two, as a boy and as a grown man; three sets of clothes with cloaks that move; the gym, where his body changes; Meera, Zoya and Anaya; a new fighting style; five weapons with health and stamina bars; every vehicle in town to drive; and new lighting.
 
-Still to come, each only after approval: the childhood story and the first fight with Rane; the remaining districts, stories and endings; and a proposed chapter in a crowded big city among its gangsters. None of these has been started.
+Still to come, each only after approval: the remaining districts, stories and endings; and a chapter in a crowded big city among its gangsters, where Hedzi goes looking for his father, one of the most powerful criminals in the country, with ministers for friends. Phase 6 only leaves the first trace of him: a brass coin with a lion on it. None of these has been started.
 
 ## Engine
 
@@ -64,11 +65,25 @@ Open the address it prints. `npm run build` writes the finished game to `dist`, 
 | Save on the spot | B | in the menu | in the menu |
 | Switch between Hedzi and Tara, once she has hired you | V | D-pad up | |
 | Change age, child or grown (preview) | T | | |
+| As a boy or a teenager: let the years go on | T | | |
+| Tear all five ledgers, so that Rane comes (preview) | N | | |
 | Rs 1,000 and the key to the garage (preview) | M | | |
 | Show world streaming | F3 or ` | | |
 | Pause, controls and settings | Esc, P, H or F1 | Start | II |
 
-T and M are there for testing. The story change happens by itself at the stepwell gate.
+T, M and N are there for testing. The story change happens by itself at the stepwell gate.
+
+## Play test of phase 6, about twenty minutes
+
+1. **From the beginning.** Choose "Start again from the first morning" in the menu, or open the page for the first time. Walk the small child to the stepwell gate. Iqbal carries him home, and then the scene lets go of him at nine.
+2. **The bicycle.** Press E beside it, listen along it with A and D, press E over the click, and pull one bolt tight with Space.
+3. **The kite.** Kabir and Munni are at the gate. Chase the kite through the streets and up the stairs to the roof it catches on. Listen up there. Take the kite down and give it back.
+4. **Men at home.** The light goes while you run back. Get behind the onion cart and press E. Then say goodnight.
+5. **Fifteen.** Hit the tyre four times, guard twice, dodge twice, and parry once. It is a newspaper: nobody is hurt.
+6. **Rane.** He comes once all five ledgers are torn, Iqbal's garage is open and nothing else is going on. To see it at once, be grown (T), stand in the street and press N. Tara goes for the car. When the horn sounds, walk to the stepwell gate.
+7. **The fight.** Three parts, marked on his bar. A gold diamond means guard, a red triangle means dodge, and heavy blows (F) go through his cover. In the second part, reach him when he opens his book. In the third, Tara is beside you. If you fall, you get up in the same place, and he has won back only a little.
+8. **Afterwards.** Hear him out, then ask Iqbal what you cost.
+9. **Save in the middle.** Press B during any of it, reload the page, and go on from there.
 
 ## Play test of phase 5, about twenty minutes
 
@@ -88,7 +103,7 @@ To skip ahead, press T to grow up and M for money: the first press of M also fre
 
 1. **Start.** The title sits over the live city. Press W. A woman whose face you never see leaves a small child in a dustbin and walks away, and then he is yours. Space hurries the scene.
 2. **At two.** Walk with W and hold Shift to run: after a few steps he sits down with a bump. Follow the lullaby to the stepwell gate.
-3. **Twenty-four years.** Iqbal finds him, carries him home and raises him, in the same street. You get control back as a grown man.
+3. **Twenty-four years.** Iqbal finds him, carries him home and raises him, in the same street. You are him at nine and at fifteen on the way (T lets the years go on), and then a grown man.
 4. **Clothes.** Press O for the crimson cloak, the hooded stepwell guard and the black shirt. Run and turn to see the cloaks move.
 5. **Climb, crouch, swim.** Face a house, press Space and keep W held. The low stone gates in the narrow lanes need C. The bathing tank west of the stepwell has a drowned arch in its north wall.
 6. **Tara.** Walk towards the car outside Iqbal's garage, south-east of the stepwell, coming from the north. She brakes short. Press E to mend the engine, and she hires you.
@@ -109,13 +124,13 @@ To skip ahead, press T to grow up and M for money: the first press of M also fre
 npm test
 ```
 
-93 checks on the city above and below, movement, driving, fighting, training, story, the garage, the haveli and saving.
+109 checks on the city above and below, movement, driving, fighting, training, story, the childhood, Rane, the garage, the haveli and saving.
 
 ```bash
 npm run build && npm run test:browser
 ```
 
-Plays the built game in Chromium, 18 checks: the story from the small child to the stepwell floor, the descent to Neeche and back in one visit, the scene with Iqbal, the clothes, the gym, every kind of vehicle, the garage, the haveli, saving and coming back after a reload, a street fight, a defeat, real key presses, no font except Inter Bold, and no levels or loading screens. It needs Playwright; if you do not have it, run `npm install --no-save playwright && npx playwright install chromium` first.
+Plays the built game in Chromium, 21 checks: the story from the small child to the stepwell floor, the descent to Neeche and back in one visit, the scene with Iqbal, the childhood, Rane, the clothes, the gym, every kind of vehicle, the garage, the haveli, saving and coming back after a reload, a street fight, a defeat, real key presses, no font except Inter Bold, and no levels or loading screens. It needs Playwright; if you do not have it, run `npm install --no-save playwright && npx playwright install chromium` first.
 
 ## How the world works
 
@@ -131,8 +146,8 @@ Plays the built game in Chromium, 18 checks: the story from the small child to t
 | --- | --- |
 | `src/world` | the two plans, chunk builder, streaming, collision, sky, lamps, lens, the gym room, the workshop and the haveli, townsfolk |
 | `src/player` | movement, procedural animation, fight poses, cloth, the companion, camera |
-| `src/combat` | blows and guards, weapons, Rane's men and how they think |
-| `src/story` | the opening, Iqbal, Tara, the ledgers, training, admirers, the way down, the garage, the house |
+| `src/combat` | blows and guards, weapons, Rane, his men and how they think |
+| `src/story` | the opening, the childhood, Iqbal, Tara, the ledgers, training, admirers, the way down, the garage, the house |
 | `src/vehicles` | driving, the vehicle models, getting in and out |
 | `src/core`, `src/ui` | input, sound, saving, interface |
 | `scripts` | the character builder ([how to use it](assets-src/README.md)) |

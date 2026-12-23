@@ -14,11 +14,11 @@ export const body = (c) => ({ pos: { ...c.pos }, vel: { ...c.vel }, hold: c.hold
 export function setBody(c, q) { Object.assign(c.pos, q.pos); Object.assign(c.vel, q.vel); Object.assign(c.lastSafe, q.pos); c.hold = q.hold ? { ...q.hold } : null; c.from = q.from ? { ...q.from } : { ...q.pos }; Object.assign(c, pick(q, BODY)); c.coyote = c.buffer = c.lock = c.landed = 0; }
 const FIGHTER = ['hp', 'wind', 'spent', 'armed', 'weapon'];
 
-/** w: { crew, story, descent, passage, training, fans, mate, works, house } */
+/** w: { crew, story, descent, passage, training, fans, mate, works, house, youth, feud } */
 export function capture(w) {
-  const { crew, story, descent, passage, training, fans, mate, works, house } = w;
+  const { crew, story, descent, passage, training, fans, mate, works, house, youth, feud } = w;
   return {
-    estate: { ...ESTATE }, works: works.save(), house: house.save(), training: pick(training, ['strength', 'stamina', 'sets', 'last']),
+    ...(youth && { youth: youth.save() }), ...(feud && { feud: feud.save() }), estate: { ...ESTATE }, works: works.save(), house: house.save(), training: pick(training, ['strength', 'stamina', 'sets', 'last']),
     story: { ...pick(story, ['stage', 'sung', 'big']), told: [...story.told] }, descent: { ...pick(descent, ['stage', 'next']), said: [...descent.said] }, passage: pick(passage, ['doorOpen', 'gateOpen']),
     posts: crew.posts.map((p) => ({ torn: p.torn, cleared: p.cleared, away: p.away, men: p === crew.here || p.men.some((m) => m.out) ? p.men.map((m) => ({ body: body(m.ctrl), hp: m.f.hp, armed: m.f.armed, mind: m.mind, out: m.out, away: m.away })) : null })), here: crew.here ? crew.posts.indexOf(crew.here) : -1, truce: crew.truce, drops: crew.drops.map((d) => ({ ...d })),
     mate: mate.here ? { body: body(mate.ctrl), riding: mate.mode === 'ride', ...pick(mate.f, FIGHTER) } : null,
@@ -27,7 +27,7 @@ export function capture(w) {
 }
 /** Put it all back. The caller has already made it the right year, and hands in the hero's fighter. */
 export function apply(w, s) {
-  const { crew, story, descent, passage, training, fans, mate, works, house, arena, trail } = w; Object.assign(ESTATE, s.estate); works.load(s.works); house.load(s.house); Object.assign(training, s.training); training.set = null;
+  const { crew, story, descent, passage, training, fans, mate, works, house, arena, trail, youth, feud } = w; crew.dismiss(); youth?.load(s.youth); feud?.load(s.feud); Object.assign(ESTATE, s.estate); works.load(s.works); house.load(s.house); Object.assign(training, s.training); training.set = null;
   Object.assign(story, s.story, { told: new Set(s.story.told), queue: [], words: [], cues: [], calm: 0, page: null, t: 0 }); if (story.stage === 'dash') story.stage = 'wait'; Object.assign(descent, s.descent, { said: new Set(s.descent.said), lines: [], words: [], cues: [], hush: 6, arrive: -9, t: 0 });
   Object.assign(passage, s.passage, { door: s.passage.doorOpen ? 1 : 0, gate: s.passage.gateOpen ? 1 : 0 }); passage.set(s.era);
   if (crew.here) for (const m of crew.men) arena.remove(m.f); crew.turns.clear(); crew.here = s.era && s.here >= 0 ? crew.posts[s.here] : null; crew.truce = s.truce; crew.words = []; crew.drops = s.drops.map((d) => ({ ...d })); crew.won = null;
@@ -47,7 +47,9 @@ export function placeName(p, era = 1) {
 export function check(s) {
   try {
     if (!s || s.v !== VERSION || (s.era !== 0 && s.era !== 1) || !num(s.t) || !num(s.played)) return null; const p = s.hero.pos; if (![p.x, p.y, p.z, s.hero.yaw].every(num) || Math.max(Math.abs(p.x), Math.abs(p.z)) > 400 || p.y < -90 || p.y > 80) return null;
-    if (s.posts.length !== 5 || s.fans.list.length !== 3 || !num(s.works.money) || !Array.isArray(s.works.book) || s.estate.haveli < 0 || s.estate.haveli > 4 || !Array.isArray(s.story.told) || !Array.isArray(s.descent.said) || !s.training || !s.passage || !s.house) return null; return s;
+    if (s.posts.length !== 5 || s.fans.list.length !== 3 || !num(s.works.money) || !Array.isArray(s.works.book) || s.estate.haveli < 0 || s.estate.haveli > 4 || !Array.isArray(s.story.told) || !Array.isArray(s.descent.said) || !s.training || !s.passage || !s.house) return null;
+    if (s.youth && (![null, 'boy', 'teen'].includes(s.youth.age) || !Array.isArray(s.youth.said) || s.youth.pals.length !== 2 || !num(s.youth.kite.s))) return null; if (s.feud && (typeof s.feud.stage !== 'string' || ![1, 2, 3].includes(s.feud.part) || !num(s.feud.hp))) return null; /* both came later: a game saved before them is still a game */
+    return s;
   } catch { return null; }
 }
 const tidy = (k, v) => (typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1e4) / 1e4 : v), sum = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };

@@ -39,11 +39,13 @@ export class UI {
   /** An engine on the bench: { name, part count, at, wrong, fault (once found), knock 0..1, t, bolts, pull, zone, word }, or null. */
   bench(q) {
     const e = $('#bench'); e.classList.toggle('on', !!q); $('#ui').classList.toggle('benching', !!q); if (!q) return; const [head, parts, wave, beat, word] = e.children, put = (o, t) => { if (o.textContent !== t) o.textContent = t; };
-    if (!parts.children.length) { parts.innerHTML = q.parts.map((p) => `<span>${p}</span>`).join(''); wave.innerHTML = '<i></i>'.repeat(31); } put(head.children[0], q.name); put(head.children[1], q.phase === 'listen' ? 'Where does it knock?' : `Bolt ${Math.min(3, q.bolts + 1)} of 3`);
+    if (this.shown !== q.parts) { this.shown = q.parts; parts.innerHTML = q.parts.map((p) => `<span>${p}</span>`).join(''); wave.innerHTML = '<i></i>'.repeat(31); } put(head.children[0], q.name); put(head.children[1], q.phase === 'listen' ? 'Where does it knock?' : `Bolt ${Math.min(q.need, q.bolts + 1)} of ${q.need}`);
     [...parts.children].forEach((s, i) => { s.className = q.phase !== 'listen' ? (i === q.fault ? 'yes' : 'no') : i === q.at ? 'at' : q.wrong.has(i) ? 'no' : ''; }); wave.hidden = q.phase !== 'listen'; beat.hidden = q.phase === 'listen';
     if (!wave.hidden) [...wave.children].forEach((b, i) => { const d = Math.abs(i - 15), beatT = (q.t * 2.2) % 1, hit = Math.exp(-((beatT - d * 0.02) ** 2) * 90); b.style.transform = `scaleY(${Math.min(1, 0.08 + 0.05 * Math.abs(Math.sin(q.t * 9 + i)) + q.knock * hit * (1 - d / 22)).toFixed(3)})`; });
     else { beat.children[0].style.left = `${q.zone[0] * 100}%`; beat.children[0].style.width = `${(q.zone[1] - q.zone[0]) * 100}%`; beat.children[1].style.transform = `scaleX(${Math.min(1, q.pull).toFixed(3)})`; } put(word, q.word);
   }
+  /** The one man who has a bar of his own: { name, hp (0..1), part, note }, or null. */
+  boss(q) { const e = $('#boss'); e.classList.toggle('on', !!q); if (!q) return; const [name, bar, note] = e.children; if (name.textContent !== q.name) name.textContent = q.name; bar.firstElementChild.style.transform = `scaleX(${q.hp.toFixed(3)})`; if (note.textContent !== q.note) note.textContent = q.note; e.classList.toggle('reading', !!q.reading); }
   /** What he has in his pocket. step: what just came or went. */
   purse(text, step = 0) { const p = $('#purse'); if (p.textContent !== text) p.textContent = text; if (step) { p.className = step > 0 ? 'up' : 'down'; clearTimeout(this.timers.p); this.timers.p = setTimeout(() => { p.className = ''; }, 1600); } }
   fighting(on) { document.body.classList.toggle('fight', on); }

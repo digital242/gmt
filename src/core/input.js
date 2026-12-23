@@ -1,6 +1,6 @@
 // Keyboard and mouse, gamepad and touch, folded into one small state object.
 const MOVE = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
-const PRESS = { Space: 'jump', KeyQ: 'pace', KeyT: 'age', KeyV: 'swap', KeyO: 'outfit', KeyB: 'save', KeyM: 'gift', KeyE: 'use', KeyF: 'heavy', KeyK: 'heavy', KeyJ: 'light', KeyR: 'lock', Tab: 'lock', KeyC: 'duck', Escape: 'pause', KeyP: 'pause', F1: 'help', KeyH: 'help', F3: 'debug', Backquote: 'debug' };
+const PRESS = { Space: 'jump', KeyQ: 'pace', KeyT: 'age', KeyV: 'swap', KeyO: 'outfit', KeyB: 'save', KeyM: 'gift', KeyN: 'summon', KeyE: 'use', KeyF: 'heavy', KeyK: 'heavy', KeyJ: 'light', KeyR: 'lock', Tab: 'lock', KeyC: 'duck', Escape: 'pause', KeyP: 'pause', F1: 'help', KeyH: 'help', F3: 'debug', Backquote: 'debug' };
 
 export class Input {
   constructor(el) {
