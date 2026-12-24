@@ -2,7 +2,7 @@
 // villages, the jungle, the mountain and the city. Pure data and functions: no rendering, no DOM.
 import { clamp, lerp, noise2, smooth } from '../core/math.js';
 import { DATA } from './atlas-data.js';
-import { SEA_ROAD, SITES, into, siteAt } from './sites.js';
+import { SEA_ROAD, SITES, into, out as siteOut, siteAt } from './sites.js';
 
 export const SEA = -1.6, POND = -0.45, PLAIN = 0.14, BOUNDS = { x0: -1300, x1: 5460, z0: -5240, z1: 960 };
 /** Kinds of road: a lane, a main road, a highway, an avenue of downtown, the road through the desert. Half the tar, and the pavement beside it. */
@@ -94,6 +94,9 @@ function wet(x, z, h) {
 }
 /** The ground outside the walls of the old town, roads and all. */
 export function country(x, z) {
+  if (x < 2000) { const s = siteAt(x, z, 5); if (s) { s.level ??= bare(...Object.values(siteOut(s, 0, s.d / 2 + 1.6))); const p = into(s, x, z), d = Math.max(Math.abs(p.x) - s.w / 2, Math.abs(p.z) - s.d / 2); return d <= 0 ? s.level : lerp(s.level, bare(x, z), smooth(0, d === Math.abs(p.z) - s.d / 2 && p.z > 0 ? 1.8 : 5, d)); } } return bare(x, z);
+}
+function bare(x, z) {
   const k = cityAt(x, z); if (k >= 1 && shore(x, z) > 8 && lake(x, z) < -8 && hill(x, z) <= 0) return PLAIN; let h = wet(x, z, open(x, z)); const q = roadAt(x, z); if (q.e && q.gap < 14) { const y = level(q.e, q.s, q.x, q.z); h = lerp(q.up < 0.3 ? y : Math.min(h, y), h, smooth(4.4, 14, q.gap)); } if (k < 1) { const d = dirtAt(x, z); if (d && d.gap < 8 && !(q.e && q.gap < 3)) { const on = graded(d.x, d.z) + (d.lap ? humps(d.s) : 0); h = lerp(on - 0.06 * smooth(0, -2, d.gap), h, smooth(0.4, 8, d.gap)); } } return h;
 }
 /** The top of a road where it has been lifted off the ground, or -Infinity. */

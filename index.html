@@ -9,7 +9,7 @@
 <body>
   <canvas id="view" tabindex="0" aria-label="Game view"></canvas>
   <div id="ui">
-    <header id="title"><h1>MAYABHAI</h1><p>The Redemption of Childhood</p><small id="begin">Move to begin</small></header>
+    <header id="title"><h1>MAYABHAI</h1><p>The Redemption of Childhood</p><small id="begin">Move to begin</small><button id="roam" type="button">Free play, no story</button></header>
     <div id="marks" aria-hidden="true"></div>
     <div id="words"><div id="prompt" role="status"></div><div id="say" role="status"><b></b> <span></span></div><div id="caption" role="status"></div></div>
     <canvas id="mini" aria-hidden="true"></canvas>
@@ -40,6 +40,7 @@
           <label>Look speed <input type="range" name="sens" min="0.3" max="2.5" step="0.1"></label>
           <label>Invert vertical look <input type="checkbox" name="invert"></label>
           <label>Clothes <select name="outfit"><option value="veer_cloak">Crimson cloak</option><option value="veer_guard">Stepwell guard</option><option value="veer">Black shirt</option></select></label>
+          <label>Story <select name="pace"><option value="breaks">Ten-minute breaks</option><option value="on">Straight on</option><option value="free">Free play, no story</option></select></label>
           <label>Picture <select name="quality"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
         </form>
       </div>

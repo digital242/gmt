@@ -19,7 +19,7 @@ export class Debt {
   /** w: { hero, car, riding, folk, camera: {fx, fz}, still } */
   update(dt, w) {
     this.t += dt; for (const q of this.queue) q.t -= dt; while (this.queue.length && this.queue[0].t <= 0) { const q = this.queue.shift(); this.words.push([q.name, q.text]); }
-    if (this.stage === 'wait') this.#wait(w); else if (this.stage === 'dash') this.#dash(dt, w); else if (this.hired) this.#together(dt, w);
+    if (this.stage === 'wait') { if (!w.rest) this.#wait(w); } else if (this.stage === 'dash') this.#dash(dt, w); else if (this.hired) this.#together(dt, w);
   }
 
   // ------------------------------------------------------------------ outside the garage

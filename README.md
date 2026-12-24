@@ -2,7 +2,7 @@
 
 A third-person, story-driven open world, built in phases on one persistent city. The city under the city is called Neeche.
 
-**This is phase 10, the big map.** The town is Dheradhun. The city across the water is Kharghar.
+**This is phase 11, famous places and the people who live there.** The town is Dheradhun. The city across the water is Kharghar.
 
 | Phase | What it added |
 | --- | --- |
@@ -16,6 +16,7 @@ A third-person, story-driven open world, built in phases on one persistent city.
 | 8 | The river gate, and four districts of Neeche behind it: Rang Bazaar, Jhoola, the black docks and the palace moat, with three seals to win; a map of the whole game with every side mission; a phone for cabs, deliveries and backup; two showrooms and a helmet shop; twelve more vehicles to own, six of them super bikes; ten commuter bikes and scooters in the traffic, which can be stolen; traffic police; and beaten enemies who drop money, weapons, car keys and odds and ends |
 | 9 | The inside of the palace: five rooms behind the door, the last line of the song to collect and to sing, a clerk, a flooded room, a stair that climbs out of the floor, a watchman, and Hedzi's mother; a clothes shop with fifteen outfits and five pieces of gear; a phone that looks and unlocks like one |
 | 10 | One big country, about 6.5 by 6 km, drawn after a street map: Kharghar in 21 districts on curved streets, with a coast, a round bay, a sea link, lakes, hills, an airport, an airfield, a port and an island; Dheradhun grown out through its four gates to a beach; jungle, a mountain with a road over the top, three villages and a dirt track; more than 9,700 houses; traffic, people and cabs on every street; a black map with white roads, a mark you can set anywhere, and a blue line to follow; Thermodrain covers, gratings and billboards |
+| 11 | A life for the city: 45 kinds of people with jobs, hours and homes; days that go by, rain; the sea gate with its pigeons and ferries, a grand hotel, a railway station, a promenade by the sea and a beach; three temples, three mosques and three churches to sit in; two clubs and three bars; ten free minutes between missions, or no story at all |
 
 Phase 5 also brings lamps that light streets and rooms at night, sleeping to change the time of day, and a small marker over whatever you are asked to go to. Phase 4 also brought: the opening scene and the 24 years with Iqbal; Hedzi as the hero, at two, as a boy and as a grown man; three sets of clothes with cloaks that move; the gym, where his body changes; Meera, Zoya and Anaya; a new fighting style; five weapons with health and stamina bars; every vehicle in town to drive; and new lighting.
 
@@ -23,7 +24,6 @@ The story ends when Hedzi forgives his father and the two of them start the empi
 
 Still to come, each only after approval:
 
-- **Phase 11:** the famous places (beach, grand hotel, sea gate, station, sea road), a richer crowd, and temples, mosques and churches to visit.
 - **Phase 12:** a metro, trains, farms and animals.
 - **Phase 13:** bikes with real physics, first person, fuel, the rider group on the mountain, an off-road tournament, ziplining, bungee jumping and paragliding.
 - **Phase 14:** planes, helicopters, parachutes and the military base.
@@ -64,7 +64,7 @@ Open the address it prints. `npm run build` writes the finished game to `dist`, 
 | While hanging: shuffle, let go, leap away | A and D, C or S, S with Space | Left stick, B, back with A | Push sideways, Crouch, back with Jump |
 | Crouch, on or off | C | B | Crouch |
 | Dive while swimming | Hold C | Hold B | Hold Crouch |
-| Use: vehicle, somebody else's car, engine, lift, ledger, dropped weapon, door, wheel, gym machine, desk, bed; talk | E | X | the gold button |
+| Use: vehicle, somebody else's car, engine, lift, ledger, dropped weapon, door, wheel, gym machine, desk, bed; talk, sit quietly, dance, order | E | X | the gold button |
 | At an engine: listen along it, choose a part, tighten, leave | A and D, E, hold Space and let go in the green, C | Left stick, X, A, B | Push sideways, the gold button, hold Jump, Crouch |
 | Strike, three in a row; at a sprint, a running strike | Left click or J | X | Hit |
 | Heavy blow, goes through a guard | F or K | Y | Heavy |
@@ -80,7 +80,7 @@ Open the address it prints. `npm run build` writes the finished game to `dist`, 
 | Walk or run | Q | R3 | |
 | Change clothes, and put gear on or off | O or the phone, the wardrobe, or in settings | in settings | in settings |
 | The map: the whole country, Neeche, the story and every side mission; click one to follow it, or click any place to be shown the way there | M | Back or D-pad down | Map |
-| The phone: cab, a vehicle brought to you, backup, clothes and gear | P | | Phone |
+| The phone: cab, a vehicle brought to you, backup, clothes and gear, how fast the story goes | P | | Phone |
 | In a cab: hurry the driver, stop here | hold Space, E | A, X | hold Brake, the gold button |
 | In a boat: go, slow, steer, cut the engine | W, S, A and D, Space | as in a car | as in a car |
 | Save on the spot | B | in the menu | in the menu |
@@ -95,6 +95,18 @@ Open the address it prints. `npm run build` writes the finished game to `dist`, 
 | Pause, controls and settings | Esc, H or F1 | Start | II |
 
 T, Y, N, G and U are there for testing. The story change happens by itself at the stepwell gate.
+
+## Play test of phase 11, about twenty-five minutes
+
+Press T to be grown, or choose "Free play, no story" on the first screen.
+
+1. **Free time.** Finish any mission, for example fix Tara's car. The corner says how long the next ten minutes still last. Nobody ambushes you. Press P and choose "Go on with the story" to end it early, or "The story" to change it: with breaks, straight on, or free play.
+2. **The sea gate.** Press M, open "Famous places" in the legend and follow the line. Run at the pigeons. Walk out on the landing stage and watch the ferries. Stand still in front of anybody and press E to talk.
+3. **The sea road and the beach at sunset.** The hours go by themselves: a day takes about forty minutes. Couples sit on the wall in the evening, runners come in the morning.
+4. **A quiet place.** Walk into a temple, a mosque or a church. Fists stay down in there. Press E to sit. You come out healed, and stronger for ten minutes. All three give exactly the same.
+5. **Work and home.** Stand outside a school at eight in the morning, a dairy at five, a fire brigade, a police station or the gate of the military base. At the end of their hours they walk home along the pavement and go in at a door.
+6. **Night.** The clubs open at eight in the evening, the bars at four in the afternoon. Dance on the floor. Order a drink, then try to drive: he will not. Call a cab, or have a lime soda.
+7. **Rain.** Wait for it. Umbrellas go up, the road shines, and the beach empties.
 
 ## Play test of phase 10, about twenty-five minutes
 

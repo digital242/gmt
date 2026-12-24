@@ -2,13 +2,14 @@
 // own front doors in the morning, walk to work along the pavements, stand at it, and go home again. Pure logic, no rendering.
 import { clamp, damp, hash2, wrapAngle } from '../core/math.js';
 import { plotsIn, roadAt } from './atlas.js';
+import { PLOTS } from './metro-plan.js';
 import { WALKS, corners } from './net.js';
 import { ROLES, about, known } from './roles.js';
 
 const FAR = 86, far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 /** The front doors within r metres: { x, y, z, nx, nz }. */
-export function doorsNear(p, r = 60) { const out = []; for (let i = Math.floor((p.x - r) / 40); i <= Math.floor((p.x + r) / 40); i++) for (let j = Math.floor((p.z - r) / 40); j <= Math.floor((p.z + r) / 40); j++) for (const q of plotsIn(i, j)) { if (q.civic || q.zone === 'port') continue; const d = door(q); if (d && far(d, p) < r) out.push(d); } return out; }
-const doors = new Map();
+export function doorsNear(p, r = 60) { const out = []; for (let i = Math.floor((p.x - r) / 40); i <= Math.floor((p.x + r) / 40); i++) for (let j = Math.floor((p.z - r) / 40); j <= Math.floor((p.z + r) / 40); j++) for (const q of plotsIn(i, j)) { if (q.civic || q.zone === 'port') continue; const d = door(q); if (d && far(d, p) < r) out.push(d); } if (p.x > 2350 && p.z > -260) for (const d of TOWN) if (far(d, p) < r) out.push(d); return out; }
+const doors = new Map(), TOWN = PLOTS.filter((q) => q.floors && q.faces?.length).flatMap((q) => q.faces.flatMap((f) => [0.3, 0.7].map((t) => { const x = q.x0 + (q.x1 - q.x0) * t, z = q.z0 + (q.z1 - q.z0) * t; return { id: `${q.i},${q.j}${f}${t}`, ...{ N: { x, z: q.z0 - 0.2, nx: 0, nz: -1 }, S: { x, z: q.z1 + 0.2, nx: 0, nz: 1 }, E: { x: q.x1 + 0.2, z, nx: 1, nz: 0 }, W: { x: q.x0 - 0.2, z, nx: -1, nz: 0 } }[f] }; })));
 function door(q) { if (!doors.has(q.id)) { const f = q.faces[0], s = Math.sin(q.yaw), c = Math.cos(q.yaw), n = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] }[f]; if (!n) return doors.set(q.id, null).get(q.id); const o = (n[0] ? q.w : q.d) / 2 + 0.2, nx = n[0] * c + n[1] * s, nz = -n[0] * s + n[1] * c; doors.set(q.id, { id: q.id, x: q.x + nx * o, z: q.z + nz * o, nx, nz }); } return doors.get(q.id); }
 /** Along the pavements from here to there: a list of places to walk to, one after the other. */
 export function footway(a, b, most = 500) {
@@ -27,7 +28,7 @@ export class Citizens {
   /** Who should be here at this hour, and who should not any more. */
   #roll(w) {
     const h = w.hour, p = w.pos, seen = new Set(); let n = 0; for (const [key, P] of w.posts()) { const d = far(P, p); if (d > FAR || (P.extra && hash2(key.length * 7 + Math.round(P.x), Math.round(P.z), 5) > this.scale)) continue; seen.add(key); const on = about(P.hours[0], P.hours[1], h) && !(P.dry && w.wet > 0.35), q = this.by.get(key); if (q) { if (!on && q.step !== 'leave' && !q.fear) this.#home(q); continue; } if (!on || n > 24) continue; n++;
-      const fresh = this.known?.has(key), ahead = (P.x - w.cam.x) * w.cam.fx + (P.z - w.cam.z) * w.cam.fz > 0; const role = ROLES[P.role], q2 = { ...known(role, hash2(Math.round(P.x * 10), Math.round(P.z * 10), 77) * 1e4), key, post: P, id: Math.round(P.x + P.z * 3), pos: { x: P.x, y: P.y, z: P.z }, yaw: P.yaw, v: 0, pace: 1.15 + 0.4 * hash2(P.x, P.z, 3), phase: hash2(P.x, P.z, 4), tone: 0.86 + 0.22 * hash2(P.x, P.z, 6), tall: P.tall ?? 0.96 + 0.08 * hash2(P.x, P.z, 8), fear: 0, step: 'work', path: null, line: 0 }; if (P.pose !== undefined) q2.pose = P.pose; if (P.seat) q2.seat = true; if (P.bare) q2.hand = q2.back = null; if (P.look) Object.assign(q2, P.look);
+      const fresh = this.known?.has(key), ahead = (P.x - w.cam.x) * w.cam.fx + (P.z - w.cam.z) * w.cam.fz > 0; if (!P.seat && !P.set) { P.set = true; const f = this.col.floor(P.x, P.z, 0.15, P.y + 0.5); if (f > P.y - 1.4) P.y = f; } const role = ROLES[P.role], q2 = { ...known(role, hash2(Math.round(P.x * 10), Math.round(P.z * 10), 77) * 1e4), key, post: P, id: Math.round(P.x + P.z * 3), pos: { x: P.x, y: P.y, z: P.z }, yaw: P.yaw, v: 0, pace: 1.15 + 0.4 * hash2(P.x, P.z, 3), phase: hash2(P.x, P.z, 4), tone: 0.86 + 0.22 * hash2(P.x, P.z, 6), tall: P.tall ?? 0.96 + 0.08 * hash2(P.x, P.z, 8), fear: 0, step: 'work', path: null, line: 0 }; if (P.pose !== undefined) q2.pose = P.pose; if (P.seat) q2.seat = true; if (P.bare) q2.hand = q2.back = null; if (P.look) Object.assign(q2, P.look);
       if (fresh && ahead && d > 6) { const D = this.#door(P); if (D) { Object.assign(q2.pos, { x: D.x, z: D.z, y: P.y }); q2.seat = false; q2.step = 'come'; q2.path = [{ x: D.x + D.nx * 2, z: D.z + D.nz * 2 }, ...footway(D, P.exit ?? P), ...(P.way ?? []), { x: P.x, y: P.y, z: P.z }]; } }
       this.list.push(q2); this.by.set(key, q2); }
     this.known = seen;
