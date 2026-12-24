@@ -20,6 +20,8 @@ export function load(name) {
   }));
   return cache.get(name);
 }
+/** A file as it is, for whoever wants only its shapes. */
+export const raw = (name) => loader.loadAsync(`${import.meta.env.BASE_URL}models/${name}.glb`);
 /** His own head and hands on one body, and the clothes from the shop on the same bones. */
 const SHAPE = /(_fit|_buff)?$/;
 export async function dressed(name) {
