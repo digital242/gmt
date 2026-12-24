@@ -9,7 +9,7 @@ import { AVES_X, AVES_Z, METRO, PLOTS, ROAD, roadZ } from '../world/metro-plan.j
 
 const $ = (q) => document.querySelector(q), INK = '#17100c', SAND = '#f6e6c6', GOLD = '#f0b64c', TEAL = '#43cdbb', PALE = '#cfae7c';
 const BOUNDS = [{ x0: -196, x1: 1048, z0: -196, z1: 248 }, { x0: -200, x1: 226, z0: -514, z1: 58 }], NAMES = [
-  [['DHERADHUN', 0, -196, 2], ['KHARGHAR', 840, -172, 2], ['The stepwell', 0, 6, 0], ['The haveli', (HAVELI.x0 + HAVELI.x1) / 2, (HAVELI.z0 + HAVELI.z1) / 2, 0], ['Iqbal & Son', 26, 50, 0], ['The road', 410, 20, 1], ['Kesari Tower', 880, -14, 0], ['The lion square', 860, 22, 0], ['The bank', 814, 14, 0], ['Shehzada Motors', 706, 66, 0], ['Toofani', 706, 14, 0], ['Helmets', 734, 14, 0], ['Naaz Talkies', 742, 92, 0], ['The Herald', 820, 140, 0]],
+  [['DHERADHUN', 0, -196, 2], ['KHARGHAR', 840, -172, 2], ['The stepwell', 0, 6, 0], ['The haveli', (HAVELI.x0 + HAVELI.x1) / 2, (HAVELI.z0 + HAVELI.z1) / 2, 0], ['Iqbal & Son', 26, 50, 0], ['The road', 410, 20, 1], ['Kesari Tower', 880, -14, 0], ['The lion square', 860, 22, 0], ['The bank', 814, 14, 0], ['Shehzada Motors', 702, 74, 0], ['Toofani', 706, 14, 0], ['Helmets', 734, 14, 0], ['Raat Tailors', 738, 62, 0], ['Billu’s corner', 930, 218, 0], ['Naaz Talkies', 742, 92, 0], ['The Herald', 820, 140, 0]],
   [['NEECHE', 150, -40, 2], ['Diya Ghat', 0, 10, 1], ['The tower', 0, C.z, 0], ['The river gate', -24, -140, 0], ['Rang Bazaar', -52, -228, 1], ['The Exchange', HALL2.x, HALL2.z, 0], ['The dark quarter', 62, -300, 0], ['Jhoola', J.x, J.z - 42, 1], ['The black docks', 158, -196, 1], ['The lamp', LIGHT.x, LIGHT.z - 10, 0], ['The palace', 0, -501, 1]]];
 export class WorldMap {
   constructor() {
