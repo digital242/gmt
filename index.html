@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-  <meta name="claude:search" content="Mayabhai: The Redemption of Childhood, a third-person open-world game set in the town of Dheradhun, the great city of Kharghar across the water, the jungle and the mountain behind them, and Neeche, the city of lanterns under it all. Climb, swim, drive, fight, run a garage, rebuild a haveli, go down the stepwell without a cut, live through a childhood, face Rane, take the bridge to the crowded city of Kharghar and the father at the top of its tower, open the river gate to the districts of Neeche, finish a song at the palace door and meet whoever has been singing it, buy scooters, super bikes, super cars and vintage cars, call a cab or backup on the phone, wear a helmet or be fined, dress in fifteen outfits, and save anywhere. Phase 10.">
-  <title>Mayabhai: The Redemption of Childhood</title>
+  <meta name="claude:search" content="Varis: The Redemption of Childhood, a third-person open-world game set in the town of Dheradhun, the great city of Kharghar across the water, the jungle and the mountain behind them, and Neeche, the city of lanterns under it all. Climb, swim, drive, fight, run a garage, rebuild a haveli, go down the stepwell without a cut, live through a childhood, face Rane, take the bridge to the crowded city of Kharghar and the father at the top of its tower, open the river gate to the districts of Neeche, finish a song at the palace door and meet whoever has been singing it, buy scooters, super bikes, super cars and vintage cars, call a cab or backup on the phone, wear a helmet or be fined, dress in fifteen outfits, and save anywhere. Phase 10.">
+  <title>Varis: The Redemption of Childhood</title>
 </head>
 <body>
   <canvas id="view" tabindex="0" aria-label="Game view"></canvas>
   <div id="ui">
-    <header id="title"><h1>MAYABHAI</h1><p>The Redemption of Childhood</p><small id="begin">Move to begin</small><button id="roam" type="button">Free play, no story</button></header>
+    <header id="title"><h1>VARIS</h1><p>The Redemption of Childhood</p><small id="begin">Move to begin</small><button id="roam" type="button">Free play, no story</button></header>
     <div id="marks" aria-hidden="true"></div>
     <div id="words"><div id="prompt" role="status"></div><div id="say" role="status"><b></b> <span></span></div><div id="caption" role="status"></div></div>
     <canvas id="mini" aria-hidden="true"></canvas>
@@ -25,7 +25,16 @@
     <div id="boss"><b></b><i><span></span></i><small></small></div>
     <div id="hint"></div>
     <div id="stick"><i></i></div>
-    <nav id="touch"><button id="tRun">Run</button><button id="tJump">Jump</button><button id="tDuck">Crouch</button><button id="tHit">Hit</button><button id="tHeavy">Heavy</button><button id="tThrow" hidden>Star</button><button id="tGuard">Guard</button><button id="tGun" hidden>Weapon</button><button id="tUse" hidden>Get in</button><button id="tMap">Map</button><button id="tPhone">Phone</button><button id="tPause" aria-label="Pause">II</button></nav>
+    <nav id="touch"><button id="tRun">Run</button><button id="tJump">Jump</button><button id="tDuck">Crouch</button><button id="tHit" aria-label="Fight"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 22 V15 a4 4 0 0 1 7.6-1.6 A4 4 0 0 1 25 12.6 A4 4 0 0 1 32.4 13.4 A4 4 0 0 1 40 15.4 V27 C40 36 34 42 25.5 42 C17 42 12 37.5 9.4 31 L7.2 26.2 C5.8 22.6 9 20.4 11.6 22.4 L16 26 H25 a3.4 3.4 0 0 0 0-6.8 H17.6 V15 M25 12.8 V19 M32.4 13.6 V21.5"/></svg></button><button id="tHeavy">Heavy</button><button id="tThrow" hidden>Star</button><button id="tGuard">Guard</button><button id="tGun" hidden>Weapon</button><button id="tUse" hidden>Get in</button><button id="tMap">Map</button><button id="tPhone">Phone</button><button id="tPause" aria-label="Pause">II</button></nav>
+    <section id="drive" aria-label="Driving">
+      <button id="dLeft" type="button" aria-label="Steer left"><svg viewBox="0 0 60 40" aria-hidden="true"><path d="M6 6 L20 20 L6 34 H16 L30 20 L16 6 Z"/><path d="M30 6 L44 20 L30 34 H40 L54 20 L40 6 Z"/></svg></button><button id="dRight" type="button" aria-label="Steer right"><svg viewBox="0 0 60 40" aria-hidden="true"><path d="M6 6 L20 20 L6 34 H16 L30 20 L16 6 Z"/><path d="M30 6 L44 20 L30 34 H40 L54 20 L40 6 Z"/></svg></button>
+      <button id="dCam" type="button" aria-label="Camera"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 12 h16 a4 4 0 0 1 4 4 v8 a4 4 0 0 1 -4 4 h-16 a3 3 0 0 1 -3 -3 v-10 a3 3 0 0 1 3 -3 Z M29 18 L36 13 V27 L29 22 Z"/></svg></button>
+      <button id="dBoost" type="button" aria-label="Boost"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M23 4 L10 22 h8 l-3 14 L30 16 h-9 Z"/></svg></button>
+      <button id="dHand" type="button" aria-label="Handbrake"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 25 L28 7 a3.4 3.4 0 0 1 5 4.6 L18 29 Z M5 35 a11 8 0 0 1 22 0 Z"/></svg></button>
+      <button id="dStop" type="button" aria-label="Stop"><svg viewBox="0 0 40 40" aria-hidden="true"><path fill-rule="evenodd" d="M20 3 a17 17 0 1 0 .01 0 Z M20 7 l3 9 h-6 Z M32.4 16 l-7.7 5.5 -1.8-5.7 Z M27.7 30.5 l-7.7-5.5 4.8-3.5 Z M12.3 30.5 l2.9-9 4.8 3.5 Z M7.6 16 h9.5 l-1.8 5.7 Z"/></svg></button>
+      <button id="dGas" type="button" aria-label="Go"><svg viewBox="0 0 60 40" aria-hidden="true"><path d="M6 6 L20 20 L6 34 H16 L30 20 L16 6 Z"/><path d="M30 6 L44 20 L30 34 H40 L54 20 L40 6 Z"/></svg></button><button id="dBack" type="button" aria-label="Brake and reverse"><svg viewBox="0 0 60 40" aria-hidden="true"><path d="M6 6 L20 20 L6 34 H16 L30 20 L16 6 Z"/><path d="M30 6 L44 20 L30 34 H40 L54 20 L40 6 Z"/></svg></button>
+      <div id="dash" aria-hidden="true"><i class="turn l"></i><div class="top"><svg class="lamp" viewBox="0 0 40 40"><path d="M22 8 h4 a12 12 0 0 1 0 24 h-4 Z M4 10 h14 v3 H4 Z M4 18.5 h14 v3 H4 Z M4 27 h14 v3 H4 Z"/></svg><span class="unit">KM/H</span><b class="gear"></b><span class="revs"></span><strong></strong><svg class="fire" viewBox="0 0 40 40"><path d="M21 3 C23 12 32 15 32 25 a12 12 0 0 1 -24 0 C8 19 12 17 13 11 C16 13 17 15 17 18 C21 15 22 9 21 3 Z"/></svg></div><div class="low"><svg class="warn" viewBox="0 0 40 40"><path fill-rule="evenodd" d="M20 7 a13 13 0 1 0 .01 0 Z M18.4 13 h3.2 v9 h-3.2 Z M18.4 24.6 h3.2 v3.2 h-3.2 Z"/></svg><span class="odo"></span><svg class="lock" viewBox="0 0 40 40"><path d="M12 17 v-4 a8 8 0 0 1 16 0 v4 h3 v17 H9 V17 Z M16 17 h8 v-4 a4 4 0 0 0 -8 0 Z"/></svg></div><i class="turn r"></i></div>
+    </section>
     <pre id="debug" hidden></pre>
   </div>
   <section id="menu" hidden aria-label="Paused">

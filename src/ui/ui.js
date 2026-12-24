@@ -62,6 +62,12 @@ export class UI {
   /** His eyes close, and open somewhere else. */
   blink(on) { $('#blink').classList.toggle('on', on); }
   fighting(on) { document.body.classList.toggle('fight', on); }
+  /** The dashboard. q: { v: km/h, gear, rev: 0..1, steer: -1..1 (left is less), lamps, hot, dent, hand, far: metres driven } */
+  dash(q) {
+    const e = this.dial ??= (() => { const D = $('#dash'), R = D.querySelector('.revs'), O = D.querySelector('.odo'); R.innerHTML = '<i></i>'.repeat(9); O.innerHTML = '<i>0</i>'.repeat(7); return { D, revs: [...R.children].reverse(), odo: [...O.children], v: D.querySelector('strong'), gear: D.querySelector('.gear'), was: {} }; })(), W = e.was, on = (s, k, v) => { if (W[k] !== v) { W[k] = v; e.D.querySelector(s).classList.toggle('on', v); } }, put = (n, k, t) => { if (W[k] !== t) { W[k] = t; n.textContent = t; } };
+    put(e.v, 'v', String(Math.round(q.v))); put(e.gear, 'g', String(q.gear)); const n = Math.round(q.rev * 9); if (W.n !== n) { W.n = n; e.revs.forEach((r, i) => r.classList.toggle('on', i < n)); } const o = String(Math.floor(q.far / 100)).padStart(7, '0').slice(-7); if (W.o !== o) { W.o = o; const f = o.search(/[1-9]/); e.odo.forEach((d, i) => { d.textContent = o[i]; d.classList.toggle('on', f >= 0 && i >= f); }); }
+    const tick = Math.floor(performance.now() / 330) % 2 === 0; on('.turn.l', 'l', q.steer < -0.4 && tick); on('.turn.r', 'r', q.steer > 0.4 && tick); on('.lamp', 'h', q.lamps); on('.fire', 'f', q.hot); on('.warn', 'w', q.dent && tick); on('.lock', 'k', q.hand);
+  }
   riding(on) { document.body.classList.toggle('riding', on); }
   jumpLabel(t) { $('#tJump').textContent = t; }
   menu(on) { $('#menu').hidden = !on; if (on) $('#resume').focus(); }

@@ -25,7 +25,7 @@ export function makeCar(id, coat, { lo = null, plate = null, name = '' } = {}) {
   if (plate && D.plate) for (const [q, w, h, turn] of [[D.plate, 0.42, 0.1, Math.PI], [D.fplate, 0.42, 0.1, 0]]) if (q) body.add(place(lettering(plate, w, h, '#17120c', '#e9e4d4'), 0, q[0], q[1] + (turn ? -0.004 : 0.004), turn, q[2] ?? 0));
   const q = shapeOf(file(id)); if (q) fill(q); else fetchCar(id).then(fill).catch(() => {}); return model;
 }
-for (const [id, D] of Object.entries(CARS)) { const [x, y, z] = D.hip; SEATS[id] = { hip: D.hip, helm: D.helm, tilt: D.high < 1.3 ? 0.36 : 0.5, feet: D.feet }; SEATS[`${id} beside`] = { hip: [-x, y, z], feet: D.feet }; }
+for (const [id, D] of Object.entries(CARS)) { const [x, y0, z] = D.hip, y = D.high < 1.2 && D.high > 1.05 ? y0 - 0.13 : y0; SEATS[id] = { hip: [x, y, z], helm: D.helm, tilt: D.high < 1.3 ? 0.36 : 0.5, feet: D.feet }; SEATS[`${id} beside`] = { hip: [-x, y, z], feet: D.feet }; }
 for (const [kind, { car }] of Object.entries(BODIES)) { SEATS[kind] = SEATS[car]; SEATS[`${kind} beside`] = SEATS[`${car} beside`]; }
 const number = (kind, k) => `KH ${1000 + ((k * 137 + kind.length * 911) % 8999)}`, glow = (c) => new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.18), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
 /** What makes a car a taxi, or the police. */

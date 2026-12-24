@@ -1,4 +1,4 @@
-# Mayabhai: The Redemption of Childhood
+# Varis: The Redemption of Childhood
 
 A third-person, story-driven open world, built in phases on one persistent city. The city under the city is called Neeche.
 
