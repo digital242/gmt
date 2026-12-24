@@ -2,16 +2,17 @@
 // and then run into each other. Pure logic: no rendering, no DOM.
 import { clamp, damp, lerp, makeRng, wrapAngle } from '../core/math.js';
 import { AVES_X, AVES_Z, CROSS, HUB, KERB, LANES, inMetro, light } from '../world/metro-plan.js';
+import { COMMUTERS } from './commuters.js';
 import { SPEC } from './vehicle.js';
 
-const DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]], STOP = 13.6, MIX = [['taxi', 0.27], ['hatch', 0.49], ['rickshaw', 0.68], ['saloon', 0.79], ['jeep', 0.88], ['van', 0.94], ['bus', 1]], PACE = { taxi: 10.5, hatch: 9.5, rickshaw: 7.5, saloon: 10.5, jeep: 10, van: 8.5, bus: 8 };
+const DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]], STOP = 13.6, MIX = [['taxi', 0.14], ['hatch', 0.27], ['rickshaw', 0.38], ['saloon', 0.44], ['jeep', 0.49], ['van', 0.52], ['bus', 0.55], ...COMMUTERS.map((c, i) => [c.id, 0.55 + (i + 1) * 0.0451])], PACE = { taxi: 10.5, hatch: 9.5, rickshaw: 7.5, saloon: 10.5, jeep: 10, van: 8.5, bus: 8 }; for (const c of COMMUTERS) PACE[c.id] = c.scooter ? 9 : c.sport ? 11.5 : 10;
 const cross = (a, b) => (a < 0 || b < 0 || a > 4 || b > 4 ? null : CROSS[a * 5 + b]), main = (c, d) => (d % 2 ? c.x === HUB.x : c.z === HUB.z), nextTo = (c, d) => cross(c.a + DIR[d][0], c.b + DIR[d][1]);
 /** A point on the way from crossing c in direction d, s metres past the middle of it. The left-hand side of the road. */
 const lanePt = (c, d, lane, s) => { const [fx, fz] = DIR[d], o = LANES[lane]; return { x: c.x + fx * s + fz * o, z: c.z + fz * s - fx * o }; };
 export class Traffic {
   constructor(count = 22, seed = 4) { this.count = count; this.rng = makeRng(seed, 61); this.list = []; this.cues = []; this.t = 0; this.id = 0; this.calm = 0; }
   clear() { this.list.length = 0; }
-  #make(c, d, lane, s) { const r = this.rng(), kind = MIX.find((m) => r < m[1])[0], q = lanePt(c, d, lane, s); return { id: this.id++, kind, k: Math.floor(this.rng() * 12), spec: SPEC[kind], who: Math.floor(this.rng() * 6), tone: this.rng.range(0.85, 1.08), pos: { x: q.x, y: KERB, z: q.z }, yaw: Math.atan2(DIR[d][0], DIR[d][1]), v: 4, c, d, lane, s, turn: null, held: 0, spin: 0, steer: 0, hoot: 1 + this.rng() * 5, state: 'go', dive: 0 }; }
+  #make(c, d, lane, s) { const r = this.rng(), kind = MIX.find((m) => r < m[1])[0], q = lanePt(c, d, lane, s); return { id: this.id++, kind, k: Math.floor(this.rng() * 12), spec: SPEC[kind], who: Math.floor(this.rng() * 6), hat: this.rng() < 0.8, tone: this.rng.range(0.85, 1.08), pos: { x: q.x, y: KERB, z: q.z }, yaw: Math.atan2(DIR[d][0], DIR[d][1]), v: 4, c, d, lane, s, turn: null, held: 0, spin: 0, steer: 0, hoot: 1 + this.rng() * 5, state: 'go', dive: 0 }; }
   #place(p, cam, first) {
     for (let k = 0; k < 16; k++) { const c = this.rng.pick(CROSS), d = Math.floor(this.rng() * 4), n = nextTo(c, d); if (!n) continue; const lane = main(c, d) && this.rng.chance(0.5) ? 1 : 0, s = this.rng.range(16, 62), q = lanePt(c, d, lane, s), dist = Math.hypot(q.x - p.x, q.z - p.z), seen = cam && (q.x - cam.x) * cam.fx + (q.z - cam.z) * cam.fz > 0; if (dist > 125 || dist < (first ? 14 : seen ? 92 : 30) || this.list.some((o) => Math.hypot(o.pos.x - q.x, o.pos.z - q.z) < 12)) continue; return this.#make(c, d, lane, s); } return null;
   }
@@ -28,7 +29,7 @@ export class Traffic {
   }
   #one(q, dt, w) {
     if (q.state === 'wreck' || q.state === 'left') { q.v = 0; return; } const [far, by] = this.#clear(q, w); let want = PACE[q.kind]; if (q.state === 'stunned') { want = 0; if ((q.stun -= dt) <= 0) q.state = 'go'; }
-    const len = 80, end = len - STOP - (q.spec.discs[0][0] + q.spec.discs[0][1]) + 4; if (!q.turn && !q.free) { const n = nextTo(q.c, q.d), l = light(n, w.t)[q.d % 2 ? 'z' : 'x'], room = end - q.s; if (l !== 'green' && room > -1.5 && !(l === 'amber' && room < q.v * 0.7)) want = Math.min(want, Math.sqrt(Math.max(0, 6.4 * (room - 0.2)))); }
+    const len = 80, end = len - STOP - Math.max(2, q.spec.discs[0][0] + q.spec.discs[0][1]) + 4; if (!q.turn && !q.free) { const n = nextTo(q.c, q.d), l = light(n, w.t)[q.d % 2 ? 'z' : 'x'], room = end - q.s; if (l !== 'green' && room > -1.5 && !(l === 'amber' && room < q.v * 0.7)) want = Math.min(want, Math.sqrt(Math.max(0, 6.4 * (room - 0.2)))); }
     if (q.turn) want = Math.min(want, q.turn.d === q.d ? want : q.turn.sharp ? 4.6 : 5.6); const gap = far - 1.6, ghost = q.held > 9 && by && by.kind && !by.driven; if (!ghost) want = Math.min(want, Math.sqrt(Math.max(0, 9 * gap))); else want = Math.min(want, 2.2);
     const was = q.v; q.v += clamp(want - q.v, -13 * dt, 3.4 * dt); if (q.v < 0.05 && want < 0.05) q.v = 0; q.held = q.v < 0.3 && gap < 2 ? q.held + dt : Math.max(0, q.held - dt * 3); q.dive += (clamp((was - q.v) / Math.max(dt, 1e-3), -5, 9) * 0.0042 - q.dive) * damp(7, dt);
     if (q.held > 1.6 && (q.hoot -= dt) <= 0) { q.hoot = 2.5 + this.rng() * 7; this.cues.push(['hoot', q]); }
@@ -43,7 +44,7 @@ export class Traffic {
   }
   /** Two of them meet where they should not. Nobody is hurt; everybody shouts. */
   crash(p, cam) {
-    let best = null; for (const a of this.list) { if (a.state !== 'go' || a.kind === 'bus') continue; const d = Math.hypot(a.pos.x - p.x, a.pos.z - p.z); if (d < 20 || d > 78 || a.v < 2) continue; for (const b of this.list) { if (b === a || b.state !== 'go' || b.kind === 'bus') continue; const g = Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z), s = (b.pos.x - a.pos.x) * Math.sin(a.yaw) + (b.pos.z - a.pos.z) * Math.cos(a.yaw); if (g < 15 && s > 0 && (!best || g < best.g)) best = { a, b, g }; } } if (!best) return null;
+    let best = null; for (const a of this.list) { if (a.state !== 'go' || a.kind === 'bus' || a.spec.wheels === 2) continue; /* nobody falls off anything */ const d = Math.hypot(a.pos.x - p.x, a.pos.z - p.z); if (d < 20 || d > 78 || a.v < 2) continue; for (const b of this.list) { if (b === a || b.state !== 'go' || b.kind === 'bus' || b.spec.wheels === 2) continue; const g = Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z), s = (b.pos.x - a.pos.x) * Math.sin(a.yaw) + (b.pos.z - a.pos.z) * Math.cos(a.yaw); if (g < 15 && s > 0 && (!best || g < best.g)) best = { a, b, g }; } } if (!best) return null;
     const { a, b } = best, s = Math.sin(b.yaw), k = Math.cos(b.yaw), back = b.spec.discs.at(-1), nose = a.spec.discs[0]; if (Math.cos(a.yaw - b.yaw) > 0.7) { const g = back[1] + nose[1] - 0.25 + nose[0] - back[0]; a.pos.x = b.pos.x - s * g; a.pos.z = b.pos.z - k * g; a.yaw = b.yaw + 0.22; } else { const y = Math.atan2(b.pos.x - a.pos.x, b.pos.z - a.pos.z), g = nose[0] + nose[1] + 0.7; a.yaw = y; a.pos.x = b.pos.x - Math.sin(y) * g; a.pos.z = b.pos.z - Math.cos(y) * g; } a.state = b.state = 'wreck'; a.v = b.v = 0; a.kept = b.kept = true; return { a, b, x: (a.pos.x + b.pos.x) / 2, z: (a.pos.z + b.pos.z) / 2 };
   }
   mend(q) { if (q.state === 'wreck') { q.state = 'go'; q.kept = false; q.held = 0; } }
@@ -52,6 +53,6 @@ export class Traffic {
   /** Somebody else is driving it from now on. */
   take(q) { const i = this.list.indexOf(q); if (i >= 0) this.list.splice(i, 1); return q; }
   /** The nearest one that stands still and could be got into. */
-  near(p, r = 2.4) { let best = null, d = r; for (const q of this.list) { if (q.v > 1.2 || q.state === 'wreck') continue; const dx = p.x - q.pos.x, dz = p.z - q.pos.z, s = Math.sin(q.yaw), k = Math.cos(q.yaw), a = Math.abs(dx * s + dz * k), l = Math.abs(dx * k - dz * s), [ra, rl] = q.spec.reach; if (a < ra && l < rl && l < d) { d = l; best = q; } } return best; }
+  near(p, r = 2.4) { let best = null, d = r; for (const q of this.list) { if (q.v > (q.spec.wheels === 2 ? 5 : 1.2) || q.state === 'wreck') continue; /* a rider can be stopped with a hand on the bars */ const dx = p.x - q.pos.x, dz = p.z - q.pos.z, s = Math.sin(q.yaw), k = Math.cos(q.yaw), a = Math.abs(dx * s + dz * k), l = Math.abs(dx * k - dz * s), [ra, rl] = q.spec.reach; if (a < ra && l < rl && l < d) { d = l; best = q; } } return best; }
 }
 export { AVES_X, AVES_Z, lerp };

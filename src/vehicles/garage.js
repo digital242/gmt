@@ -18,11 +18,11 @@ export class Garage {
   }
   /** Bring the ones near here to life, one or two a frame, and put far ones away. A moved one is remembered. */
   around(p, near = 95) {
-    if (!this.out) return; let made = 0; for (const s of [...this.street, ...this.fine]) {
+    this.eye = p; if (!this.out) return; let made = 0; for (const s of [...this.street, ...this.fine]) {
       const v = s.v, d = Math.hypot((v?.pos.x ?? s.x) - p.x, (v?.pos.z ?? s.z) - p.z);
       if (!v && d < near && made < (d < 30 ? 9 : 1)) { made++; const q = (s.v = new (s.kind === 'boat' ? Launch : Vehicle)(s.kind, this.col, s.x, s.z, s.yaw, `${s.kind}:${s.i}`)); q.home = s; q.model = this.#model(s); q.model.root.visible = true; this.list.push(q); }
       else if (v && d > near + 25 && v !== this.ride && !v.moving) { Object.assign(s, { x: v.pos.x, z: v.pos.z, yaw: v.yaw, v: null }); v.block(false); v.model.root.visible = false; this.spare.push([s.kind, s.k, v.model]); this.list.splice(this.list.indexOf(v), 1); }
-      else if (v && !v.driven && d < 40 && !v.set) { v.set = true; v.settle(); }
+      else if (v && !v.driven && d < 40 && !v.set) { v.set = true; v.settle(0.45); }
     }
   }
   /** Bring one to life now, wherever it was left. */
@@ -51,14 +51,14 @@ export class Garage {
   /** One step of whichever vehicle is being driven. */
   drive(dt, inp, limit) {
     const v = this.ride, hold = this.leaving; this.t += dt; v.update(dt, { gas: hold ? 0 : clamp((inp.ay ?? inp.y) + (inp.gas ?? 0), -1, 1), steer: inp.ax ?? inp.x, hand: hold || inp.jump, limit });
-    const s = Math.abs(v.v), g = GEARS[v.kind]; let i = 1; while (i < g.length - 1 && s > g[i] * 0.96) i++; const want = s < 0.5 ? 0.04 + v.gas * 0.4 : 0.22 + 0.72 * clamp((s - g[i - 1] * 0.55) / (g[i] - g[i - 1] * 0.55), 0, 1); this.rev += (want - this.rev) * damp(9, dt); this.slip = v.air > 0 ? 0 : smooth(0.8, 3.5, Math.abs(v.vel.x * Math.cos(v.yaw) - v.vel.z * Math.sin(v.yaw))) + (inp.jump && s > 5 ? 0.35 : 0);
+    const s = Math.abs(v.v), g = GEARS[v.kind] ?? [0, 0.24, 0.45, 0.68, 0.85, 1].map((k) => k * v.spec.top); let i = 1; while (i < g.length - 1 && s > g[i] * 0.96) i++; const want = s < 0.5 ? 0.04 + v.gas * 0.4 : 0.22 + 0.72 * clamp((s - g[i - 1] * 0.55) / (g[i] - g[i - 1] * 0.55), 0, 1); this.rev += (want - this.rev) * damp(9, dt); this.slip = v.air > 0 ? 0 : smooth(0.8, 3.5, Math.abs(v.vel.x * Math.cos(v.yaw) - v.vel.z * Math.sin(v.yaw))) + (inp.jump && s > 5 ? 0.35 : 0);
     return v;
   }
   /** Put the models where the vehicles are. */
   pose(dt) {
     if (!this.out) return;
     for (const v of this.list) {
-      const { root, body, wheels, helm, fork, front, rear } = v.model; root.position.set(v.pos.x, v.pos.y, v.pos.z); const stand = v.spec.wheels === 2 ? (v.stand = (v.stand ?? 0.12) + ((v === this.ride || v.moving ? (Math.abs(v.v) < 0.8 ? 0.05 : 0) : 0.16) - (v.stand ?? 0.12)) * damp(8, dt)) : 0;
+      const { root, body, wheels, helm, fork, front, rear } = v.model; if (v.home?.stock) { const near = !this.eye || Math.hypot(v.pos.x - this.eye.x, v.pos.z - this.eye.z) < 46; root.visible = near; if (!near) continue; } root.position.set(v.pos.x, v.pos.y, v.pos.z); const stand = v.spec.wheels === 2 ? (v.stand = (v.stand ?? 0.12) + ((v === this.ride || v.moving ? (Math.abs(v.v) < 0.8 ? 0.05 : 0) : 0.16) - (v.stand ?? 0.12)) * damp(8, dt)) : 0;
       if (wheels) { root.rotation.set(-v.pitch, v.yaw, v.roll); body.rotation.set(v.dive, 0, -v.lean); body.position.y = Math.min(0, v.air ? 0 : v.dive * -0.05); for (const h of wheels) { h.rotation.y = h.userData.front ? -v.steer : 0; h.userData.tyre.rotation.x = v.spin * h.userData.side; } helm.rotation.z = v.steer * v.model.turnSteer; }
       else { root.rotation.set(-v.pitch + v.dive * 0.7, v.yaw, -v.lean - stand); v.model.stand.rotation.x = v === this.ride || v.moving ? 1.25 : 0; fork.rotation.y = -v.steer * 0.8 + (v === this.ride || v.moving ? 0 : 0.5); front.rotation.x = rear.rotation.x = v.spin; }
       if (v.spec.boat && v !== this.ride && !v.moving) v.rock(dt); root.updateMatrixWorld();

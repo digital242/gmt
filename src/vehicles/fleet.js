@@ -3,7 +3,9 @@ import * as THREE from 'three';
 import { CHUNK, HALF, propsIn } from '../world/layout.js';
 import { LAUNCHES } from '../world/deep-plan.js';
 import { KERBSIDE } from '../world/metro-plan.js';
+import { COMMUTE, COMMUTERS } from './commuters.js';
 import { DREAM } from './dream.js';
+import { LEFT } from '../world/showroom-plan.js';
 import { MOTORS } from './motors.js';
 import { Sculpt, build, lettering, place } from './models.js';
 
@@ -65,6 +67,6 @@ function makeBoat(k = 0) {
   b.rod('leather', [0, -0.1, -0.72], [0, 0.42, -0.62], 0.04, 0x5a3a24, 8); b.rod('chrome', [0, 0.5, 2.3], [0, 1.15, 2.28], 0.018, STEEL, 7); b.rod('lamp', [0, 1.12, 2.28], [0, 1.3, 2.28], 0.085, dark ? 0xff3a20 : 0xffd9a0, 12); b.turn('chrome', [[0.1, 1.3], [0.05, 1.38], [0, 1.4]].map(([r, y]) => [r, y]), STEEL, 10); body.add(build(b));
   const helm = new THREE.Group(), h = new Sculpt(); h.ring('leather', [0, 0, 0], 0.17, 0.016, 0x5a3a24, 22); for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; h.rod('leather', [0, 0, 0], [Math.cos(a) * 0.17, Math.sin(a) * 0.17, 0], 0.01, 0x7a5236, 5); } helm.add(build(h)); const tilt = new THREE.Group(); tilt.position.set(0, 0.5, -0.64); tilt.rotation.x = -0.5; tilt.add(helm); body.add(tilt); if (!dark) for (const s of [-1, 1]) body.add(place(lettering('MACHHLI', 0.72, 0.16, '#f4e3bd'), s * 0.905, 0.33, -0.4, (s * Math.PI) / 2)); return { root, body, wheels: [], helm, turnSteer: 2.4 };
 }
-export const MAKE = { ...DREAM, boat: makeBoat,  ...MOTORS, rickshaw: makeAuto, wagon: (k) => makeTempo(false, k), van: (k) => makeTempo(true, k) };
+export const MAKE = { ...DREAM, ...COMMUTE, boat: makeBoat,  ...MOTORS, rickshaw: makeAuto, wagon: (k) => makeTempo(false, k), van: (k) => makeTempo(true, k) };
 /** Where each of them stands when the years have passed. */
-export function parked() { const out = [], R = Math.ceil((HALF + 20) / CHUNK); for (let i = -R; i < R; i++) for (let j = -R; j < R; j++) for (const p of propsIn(i, j, 1)) if (MAKE[p.type]) out.push({ kind: p.type, x: p.x, z: p.z, yaw: p.yaw, k: Math.abs(p.seed ?? 0) }); return [...out, ...KERBSIDE.map((q) => ({ kind: q.kind, x: q.x, z: q.z, yaw: q.yaw, k: q.k })), ...LAUNCHES.map((q) => ({ kind: 'boat', x: q.x, z: q.z, yaw: q.yaw, k: q.id }))]; } // the city's come last, so that older saved games still count the others the same way
+export function parked() { const out = [], R = Math.ceil((HALF + 20) / CHUNK); for (let i = -R; i < R; i++) for (let j = -R; j < R; j++) for (const p of propsIn(i, j, 1)) if (MAKE[p.type]) out.push({ kind: p.type, x: p.x, z: p.z, yaw: p.yaw, k: Math.abs(p.seed ?? 0) }); return [...out, ...KERBSIDE.map((q) => ({ kind: q.kind, x: q.x, z: q.z, yaw: q.yaw, k: q.k })), ...LAUNCHES.map((q) => ({ kind: 'boat', x: q.x, z: q.z, yaw: q.yaw, k: q.id })), ...LEFT.map((q) => ({ kind: COMMUTERS[q.i].id, x: q.x, z: q.z, yaw: q.yaw, k: q.k }))]; } // the city's come last, so that older saved games still count the others the same way

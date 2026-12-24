@@ -41,7 +41,7 @@ export function vehicleMaterials() {
   };
   for (const [k, m] of Object.entries(mats)) { m.name = `vehicle ${k}`; m.envMapIntensity = { paint: 0.62, chrome: 0.95, glass: 1.4 }[k] ?? 0.4; lamplit(m); } return mats;
 }
-export function build(sculpt) { const g = new THREE.Group(), M = vehicleMaterials(); for (const [m, geo] of sculpt.geometries()) { const o = new THREE.Mesh(geo, M[m]); o.castShadow = m !== 'glass'; o.receiveShadow = m !== 'glass'; if (m === 'glass') o.renderOrder = 3; g.add(o); } return g; }
+export function build(sculpt) { const g = new THREE.Group(), M = vehicleMaterials(); for (const [m, geo] of sculpt.geometries()) { const o = new THREE.Mesh(geo, M[m]); o.castShadow = !/glass|visor|lamp|red|chrome/.test(m); o.receiveShadow = m !== 'glass'; if (m === 'glass') o.renderOrder = 3; g.add(o); } return g; }
 /** Lettering in the one typeface the game uses. */
 export function lettering(text, w, h, fg, bg) {
   if (!document.fonts.check('700 40px Inter')) console.error(`${text} was lettered before the typeface arrived`);

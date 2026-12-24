@@ -13,7 +13,7 @@ A third-person, story-driven open world, built in phases on one persistent city.
 | 5 | Iqbal & Son, a garage to win back and run; a ruined haveli to buy, rebuild and live in; and saving anywhere |
 | 6 | The years with Iqbal, played at nine and at fifteen in the old streets; Rane himself, who takes Tara and is fought where it all began |
 | 7 | The east gate, the road through the rock, and Kharghar: towers, crowds, traffic, robberies and accidents; and Hedzi's father, Devraj Kesari, at the top of his own tower, whom he beats, forgives, and builds an empire with |
-| 8 | The river gate, and four districts of Neeche behind it: Rang Bazaar, Jhoola, the black docks and the palace moat, with three seals to win; a map of the whole game with every side mission; a phone for cabs, deliveries and backup; two showrooms and a helmet shop; eight more vehicles to own; and traffic police |
+| 8 | The river gate, and four districts of Neeche behind it: Rang Bazaar, Jhoola, the black docks and the palace moat, with three seals to win; a map of the whole game with every side mission; a phone for cabs, deliveries and backup; two showrooms and a helmet shop; twelve more vehicles to own, six of them super bikes; ten commuter bikes and scooters in the traffic, which can be stolen; traffic police; and beaten enemies who drop money, weapons, car keys and odds and ends |
 
 Phase 5 also brings lamps that light streets and rooms at night, sleeping to change the time of day, and a small marker over whatever you are asked to go to. Phase 4 also brought: the opening scene and the 24 years with Iqbal; Hedzi as the hero, at two, as a boy and as a grown man; three sets of clothes with cloaks that move; the gym, where his body changes; Meera, Zoya and Anaya; a new fighting style; five weapons with health and stamina bars; every vehicle in town to drive; and new lighting.
 
@@ -88,8 +88,10 @@ Press T to be grown. Y gives you Rs 1,000 a press.
 1. **The map.** Press M. Drag it, turn the wheel, and switch between above and below. Click "A helmet" and close the map: the goal in the corner now leads there.
 2. **The phone.** Press P. Call a cab, choose "The showrooms", and get in with E when it stops beside you. It drives the whole way. Hold Space to hurry the driver.
 3. **A helmet.** In Head Office, press E at one of the three helmets on the counter. From then on he puts it on by himself whenever he rides, and takes it off afterwards.
-4. **A bike or a car.** Toofani sells the Toofan and the Chameli. Shehzada Motors, across the road, sells the Rudra, the Aandhi and the Maharaja. Walk up to one and press E. It is waiting outside.
+4. **A bike or a car.** Toofani sells five super bikes, the Cheetah, Toofan, Baaz, Shola and Vajra, and the Chameli scooter. Shehzada Motors, across the road, sells the Rudra, the Aandhi and the Maharaja. Walk up to one and press E. It is waiting outside.
 5. **The police.** Ride a scooter or a motorbike past an officer without a helmet. Stop beside him and press E to pay Rs 200. Riding away costs Rs 400, to be paid to any officer.
+   **Stealing.** Step in front of anybody on a bike or a scooter in Kharghar, or walk up while they wait at the lights, and press E. The owner shouts, and an officer who sees you on it will stop you.
+   **What people drop.** Beat Rane's men, your father's guards, the masks of Neeche, or a policeman (strike one and two come for you). Walk over the money, keys and bags they leave. E picks up their weapon. Keys appear on the phone under "Have a vehicle brought". Billu and the sellers buy the rest.
 6. **Won, not bought.** Beat Billu's clock once round Kharghar on two wheels (south side of the city) for the Naagin. Mend three faults in Begum Sahiba's old car, in the lane south of the haveli, for the Nawab. Mend three engines for Iqbal and he takes the sheet off the Titli.
 7. **Brought to you.** Press P and choose any vehicle you own. Chhotu drives it to where you stand.
 8. **Backup.** Near one of Rane's street posts, press P and call Kabir. Three friends arrive in a jeep and fight with you. Once you and your father have made peace, his guards come instead.
@@ -163,13 +165,13 @@ To skip ahead, press T to grow up and Y for money: the first press of Y also fre
 npm test
 ```
 
-187 checks on the town, the city and what lies below, the districts and the map, movement, driving, the roads a cab takes, shops, helmets and fines, fighting, training, story, the childhood, Rane, Kharghar's crowds, traffic and story, the garage, the haveli and saving.
+191 checks on the town, the city and what lies below, the districts and the map, movement, driving, the roads a cab takes, shops, helmets, fines, theft and what people drop, fighting, training, story, the childhood, Rane, Kharghar's crowds, traffic and story, the garage, the haveli and saving.
 
 ```bash
 npm run build && npm run test:browser
 ```
 
-Plays the built game in Chromium, 30 checks: the story from the small child to the stepwell floor, the descent to Neeche and back in one visit, the scene with Iqbal, the childhood, Rane, the drive to Kharghar, the father's story down to its ending, the clothes, the gym, every kind of vehicle, the garage, the haveli, the bazaar and the river, the map, the phone, a cab, backup, buying a helmet and a bike, saving and coming back after a reload, a street fight, a defeat, real key presses, no font except Inter Bold, and no levels or loading screens. It needs Playwright; if you do not have it, run `npm install --no-save playwright && npx playwright install chromium` first.
+Plays the built game in Chromium, 31 checks: the story from the small child to the stepwell floor, the descent to Neeche and back in one visit, the scene with Iqbal, the childhood, Rane, the drive to Kharghar, the father's story down to its ending, the clothes, the gym, every kind of vehicle, the garage, the haveli, the bazaar and the river, the map, the phone, a cab, backup, buying a helmet and a bike, stealing one, a fight with the police, saving and coming back after a reload, a street fight, a defeat, real key presses, no font except Inter Bold, and no levels or loading screens. It needs Playwright; if you do not have it, run `npm install --no-save playwright && npx playwright install chromium` first.
 
 ## How the world works
 
@@ -178,7 +180,7 @@ Plays the built game in Chromium, 30 checks: the story from the small child to t
 - Growing up changes the year. Chunks are replaced in place, nearest first. No scene is swapped.
 - Dheradhun and Kharghar share one map. The road between them runs in a cutting through the rock, and houses close the city's edge on every side. Below, it ends at rock, water and the shut door of the palace. Nothing invisible stops the player.
 - Fights happen in the street you are standing in. Losing one never reloads or fades.
-- The crowd of Kharghar is drawn as copies: each of six people is walked once through their own steps, the bones are kept in a small table, and the graphics card moves the rest. Traffic is drawn the same way.
+- The crowd of Kharghar, riders included, is drawn as copies: each of six people is walked once through their own steps, the bones are kept in a small table, and the graphics card moves the rest. Traffic is drawn the same way.
 - Whoever you call on the phone drives to you along the same roads (`src/vehicles/ways.js`). They start out of sight, slow down for people and cars, and go home again.
 - What is saved is a few kilobytes of numbers: where everybody is and what has happened (`src/core/chronicle.js`). The city itself is made again from its plan. Saves stay in the browser that made them; the code in the menu carries one elsewhere.
 - Building work changes a piece of the city where it stands. The old piece stays until the new one is ready.
@@ -187,7 +189,7 @@ Plays the built game in Chromium, 30 checks: the story from the small child to t
 | --- | --- |
 | `src/world` | the plans of the town, the city and Neeche, chunk builder, crowd, signals, lift, streaming, collision, sky, lamps, lens, the gym room, the workshop and the haveli, townsfolk |
 | `src/player` | movement, procedural animation, fight poses, cloth, the companion, camera |
-| `src/combat` | blows and guards, weapons, Rane, his men and how they think |
+| `src/combat` | blows and guards, weapons, Rane, his men and how they think, what they drop |
 | `src/story` | the opening, the childhood, Kharghar and street life, Iqbal, Tara, the ledgers, training, admirers, the way down, the districts of Neeche, the garage, the house, the missions, and what he owns |
 | `src/vehicles` | driving, boats, traffic, the vehicle models, getting in and out, and whoever comes when you call |
 | `src/core`, `src/ui` | input, sound, saving, interface, the map, the phone |

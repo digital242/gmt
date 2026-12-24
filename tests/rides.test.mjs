@@ -2,15 +2,20 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { check } from '../src/core/chronicle.js';
-import { Collection, FINE, FLED } from '../src/story/collection.js';
+import { Collection, FINE, FLED, THEFT } from '../src/story/collection.js';
 import { Works } from '../src/story/works.js';
 import { Driver, WEB, nearest, on, reach, route, start } from '../src/vehicles/ways.js';
+import { KIND } from '../src/combat/crew.js';
+import { Loot, THINGS, say } from '../src/combat/loot.js';
+import { COMMUTERS } from '../src/vehicles/commuters.js';
 import '../src/vehicles/dream.js';
+import { SUPERS } from '../src/vehicles/superbikes.js';
+import { Traffic } from '../src/vehicles/traffic.js';
 import { SPEC, Vehicle } from '../src/vehicles/vehicle.js';
 import { CollisionWorld } from '../src/world/collision.js';
 import { buildMetro } from '../src/world/metro-build.js';
 import { AVES_X, AVES_Z, KERB, plot } from '../src/world/metro-plan.js';
-import { FLEET, HELMETS, OFFICERS, RACE, ROOMS, inRoom } from '../src/world/showroom-plan.js';
+import { FLEET, HELMETS, LEFT, OFFICERS, RACE, ROOMS, inRoom } from '../src/world/showroom-plan.js';
 
 const run = (g) => { let r; do r = g.next(); while (!r.done); return r.value; }, col = new CollisionWorld(); for (const [i, j] of [[16, 0], [16, 1], [17, 0], [17, 1], [18, 0], [18, 1], [23, 5], [23, 4]]) col.add(`m:${i},${j}`, run(buildMetro(i, j, 1)).boxes);
 const rich = (n = 50000) => { const w = new Works(); w.money = n; return w; }, W = (o = {}) => ({ pos: { x: 0, y: 0, z: 0 }, two: false, riding: null, v: 0, works: rich(), jobs: 0, open: false, busy: false, ...o }), words = (c) => c.words.splice(0).map((q) => q[1]).join(' ');
@@ -18,10 +23,10 @@ const rich = (n = 50000) => { const w = new Works(); w.money = n; return w; }, W
 test('three open shops on the first avenue: walk in, everything for sale stands inside, and a car can drive out of the door', () => {
   for (const r of Object.values(ROOMS)) { const mid = (r.x0 + r.x1) / 2; for (let k = 0; k < 40; k++) { const z = r.front - r.dir * 3 + (r.dir * k) / 5, y = col.floor(mid, z, 0.25, 0.7); if (Math.abs(z - r.front) > 6 || (r.id === 'helmets' && z < 25)) break; assert.ok(y < 0.4 && !col.blocked(mid, z, 0.35, y + 0.45, y + 1.7), `${r.name} is shut at ${z.toFixed(1)}`); } assert.equal(plot(Math.floor(r.x0 / 40), Math.floor(r.front / 40 - (r.dir < 0 ? 0.01 : 0))).kind, r.id); assert.ok(inRoom({ ...r.seller, y: r.y }, r)); assert.ok(col.blocked(r.x0 + 0.1, (r.z0 + r.z1) / 2, 0.3, 1, 2), 'it has side walls'); }
   for (const q of FLEET) if (ROOMS[q.from]) { const r = ROOMS[q.from], v = new Vehicle(q.kind, col, q.x, q.z, q.yaw, q.id); assert.ok(inRoom({ ...v.pos }, r), `${q.name} is in the shop`); assert.ok(Math.abs(v.pitch) < 0.03 && Math.abs(v.roll) < 0.03 && Math.abs(v.pos.y - r.y - 0.07) < 0.03, `${q.name} stands level, ${v.pitch.toFixed(2)}`); const again = v.pos.y; v.settle(); assert.equal(v.pos.y, again, 'and does not climb on to itself'); v.block(false); assert.ok(q.price > 0); }
-  const v = new Vehicle('racer', col, 705.7, 60, Math.PI, 'out'); v.block(false); for (let i = 0; i < 240; i++) v.update(1 / 60, { gas: 0.5, steer: 0, hand: false }); assert.ok(v.pos.z < 47, `the widest car gets out of the door: ${v.pos.z.toFixed(1)}`); for (const h of HELMETS) assert.ok(inRoom(h, ROOMS.helmets)); });
+  const v = new Vehicle('racer', col, 705.7, 57, Math.PI, 'out'); v.block(false); for (let i = 0; i < 240; i++) v.update(1 / 60, { gas: 0.5, steer: 0, hand: false }); assert.ok(v.pos.z < 47, `the widest car gets out of the door: ${v.pos.z.toFixed(1)}`); for (const h of HELMETS) assert.ok(inRoom(h, ROOMS.helmets)); });
 
-test('eight vehicles in four kinds, two of each: scooters, super bikes, super cars and vintage cars, each with its own way of going', () => {
-  assert.equal(FLEET.length, 8); for (const [k, wheels] of [['scooter', 2], ['super', 2], ['racer', 4], ['vintage', 4]]) { assert.equal(FLEET.filter((q) => q.kind === k).length, 2); assert.equal(SPEC[k].wheels, wheels); } assert.ok(SPEC.super.top > SPEC.bike.top && SPEC.racer.top > SPEC.saloon.top && SPEC.vintage.top < SPEC.hatch.top && SPEC.scooter.top < SPEC.bike.top); assert.equal(FLEET.filter((q) => !ROOMS[q.from]).length, 3, 'three are won, not bought');
+test('twelve vehicles in four kinds: scooters, six super bikes with five of them for sale, super cars and vintage cars, each with its own way of going', () => {
+  assert.equal(FLEET.length, 12); assert.equal(new Set(FLEET.map((q) => q.id)).size, 12); assert.equal(FLEET.filter((q) => q.kind === 'super' && q.from === 'cycles').length, 5); assert.equal(new Set(FLEET.filter((q) => q.kind === 'super').map((q) => q.k)).size, 6, 'six different ones'); for (const q of FLEET.filter((o) => o.kind === 'super')) assert.equal(SUPERS[q.k].name, q.name); for (const [k, wheels, n] of [['scooter', 2, 2], ['super', 2, 6], ['racer', 4, 2], ['vintage', 4, 2]]) { assert.equal(FLEET.filter((q) => q.kind === k).length, n); assert.equal(SPEC[k].wheels, wheels); } assert.ok(SPEC.super.top > SPEC.bike.top && SPEC.racer.top > SPEC.saloon.top && SPEC.vintage.top < SPEC.hatch.top && SPEC.scooter.top < SPEC.bike.top); assert.equal(FLEET.filter((q) => !ROOMS[q.from]).length, 3, 'three are won, not bought');
   const flat = { floor: () => 0, resolve: () => false, add() {}, remove() {} }; for (const k of ['scooter', 'super', 'racer', 'vintage']) { const v = new Vehicle(k, flat, 0, 0, 0); for (let i = 0; i < 900; i++) v.update(1 / 60, { gas: 1, steer: 0, hand: false }); assert.ok(v.v > SPEC[k].top * 0.8 && v.v <= SPEC[k].top + 0.1, `${k} reaches ${v.v.toFixed(1)}`); for (let i = 0; i < 600; i++) v.update(1 / 60, { gas: -1, steer: 0, hand: false }); assert.ok(v.v <= 0.1, `${k} stops`); } });
 
 test('a helmet is bought once, and buying needs the money', () => {
@@ -48,3 +53,19 @@ test('whoever drives for you waits for people, goes round whatever will not move
 
 test('what he owns is remembered, and a spoiled save is refused', () => {
   const c = new Collection(); c.gain('rudra', 'bought'); c.helmets.add('tiger'); c.style = 'tiger'; c.dues = 400; c.nawab = 2; const s = JSON.parse(JSON.stringify(c.save())), d = new Collection(); d.load(s); assert.deepEqual(d.save(), c.save()); assert.ok(Collection.good(s)); for (const bad of [{ owned: ['tank'] }, { style: 'plain' }, { nawab: 9 }, { dues: -5 }, { best: null }]) assert.ok(!Collection.good({ ...s, ...bad }), JSON.stringify(bad)); const e = new Collection(); e.load(undefined); assert.equal(e.owned.size, 0, 'an older save has none of it'); assert.equal(check(null), null); });
+
+test('ten different commuters: five motorbikes and five scooters, none of them alike, ridden in the traffic and left at the kerb', () => {
+  assert.equal(COMMUTERS.length, 10); assert.equal(COMMUTERS.filter((c) => c.scooter).length, 5); assert.equal(new Set(COMMUTERS.map((c) => c.name)).size, 10); for (const c of COMMUTERS) { assert.equal(SPEC[c.id].wheels, 2); assert.equal(new Set(c.coats).size, 4); assert.ok(SPEC[c.id].top < SPEC.super.top - 8); }
+  const T = new Traffic(46), w = { pos: { x: 760, y: KERB, z: 40 }, t: 0, cam: { x: 760, z: 40, fx: 0, fz: 1 }, others: [], crowd: [] }, seen = new Set(); let two = 0, all = 0; for (let i = 0; i < 6000; i++) { w.t += 1 / 30; w.pos.x = 760 + Math.sin(i / 900) * 80; T.update(1 / 30, w); if (i % 60 === 0) for (const q of T.list) { all++; if (q.spec.wheels === 2) { two++; seen.add(q.kind); } } } assert.ok(two / all > 0.3 && two / all < 0.65, `${((two / all) * 100).toFixed(0)}% on two wheels`); assert.ok(seen.size >= 9, `${seen.size} kinds met`); assert.equal(new Set(LEFT.map((q) => q.i)).size, 10, 'every kind can be found parked');
+  const q = T.list.find((o) => o.spec.wheels === 2); q.v = 3; assert.equal(T.near({ x: q.pos.x + 0.6, y: KERB, z: q.pos.z + 0.4 })?.spec.wheels, 2, 'a slow rider can be stopped by hand'); q.v = 9; assert.notEqual(T.near({ x: q.pos.x, y: KERB, z: q.pos.z }), q, 'a fast one cannot'); });
+
+test('riding off on somebody else’s machine is remembered for a while, and costs more than a bare head', () => {
+  const o = OFFICERS[2], c = new Collection(), ride = (more) => W({ pos: { x: o.x - 7, y: KERB, z: o.z - 6 }, two: true, riding: {}, v: 9, stolen: true, ...more }); c.style = 'plain'; c.update(0.1, ride()); assert.equal(c.stop, null, 'nobody has said anything yet'); c.stole(); c.update(0.1, ride()); assert.ok(c.stop.thief); assert.equal(c.stop.sum, THEFT); c.update(0.1, ride({ v: 0 })); const w = ride({ v: 0 }); c.offer(w).go(); assert.equal(w.works.money, 50000 - THEFT); assert.equal(c.hot, 0);
+  c.grace = 0; c.stole(); for (let i = 0; i < 1100; i++) c.update(0.1, W()); c.update(0.1, ride()); assert.equal(c.stop, null, 'after a time it is forgotten'); });
+
+test('goons, guards, masks and policemen leave money and what was in their pockets; it is picked up by walking over it, and can be sold', () => {
+  for (const kind of ['collector', 'suit', 'mask', 'cop']) { assert.ok(KIND[kind], kind); const L = new Loot(3), types = new Set(); let money = 0; for (let i = 0; i < 40; i++) { const out = L.drop(kind, { x: 0, y: 0, z: 0 }); assert.equal(out[0].type, 'money'); assert.ok(out[0].sum >= 30 && out[0].sum <= 520); money += out[0].sum; for (const q of out) { types.add(q.type); assert.ok(say(q).length > 3); if (q.type === 'thing') assert.ok(THINGS[q.id]); if (q.type === 'keys') assert.ok(SPEC[q.kind]); } } assert.ok(money > 1000); assert.ok(types.has('thing') && types.has('tea')); assert.equal(types.has('keys'), kind !== 'mask'); assert.ok(L.list.length <= 28); }
+  const L = new Loot(5), c = new Collection(); L.drop('cop', { x: 0, y: 0, z: 0 }); const all = L.list.length; assert.equal(L.update(0.1, { x: 0, y: 0, z: 0 }).length, 0, 'not before it has landed'); assert.equal(L.update(1, { x: 9, y: 0, z: 0 }).length, 0); const got = L.update(0.1, { x: 0, y: 0, z: 0 }); assert.equal(got.length, all); for (const q of got) c.pick(q); assert.ok(c.things.length >= 1);
+  c.pick({ type: 'keys', kind: 'saloon', k: 0, name: 'Black saloon' }); const sum = c.worth, w = W({ pos: { x: ROOMS.motors.seller.x, y: 0.2, z: ROOMS.motors.seller.z - 2 } }), sell = c.offer(w); assert.match(sell.text, /Sell what you have picked up/); sell.go(); assert.deepEqual(c.cues.find((q) => q[0] === 'pay'), ['pay', sum]); assert.equal(c.things.length, 0); const s = JSON.parse(JSON.stringify(c.save())), d = new Collection(); assert.ok(Collection.good(s)); d.load(s); assert.equal(d.keys.at(-1).name, 'Black saloon'); assert.ok(!Collection.good({ ...s, keys: [{ kind: 'tank', k: 0, name: 'x' }] })); });
+
+test('an officer who has been struck is off his corner for a while', () => { const c = new Collection(), o = OFFICERS[3]; c.struck(3); const ride = W({ pos: { x: o.x - 6, y: KERB, z: o.z + 6 }, two: true, riding: {}, v: 9 }); c.update(0.1, ride); assert.equal(c.stop, null); for (let i = 0; i < 2420; i++) c.update(0.1, W()); c.update(0.1, ride); assert.ok(c.stop, 'and then he is back'); });

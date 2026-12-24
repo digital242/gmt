@@ -12,7 +12,7 @@ export class FollowCamera {
   kick(n) { if (!this.calm) this.shake = Math.max(this.shake, n); }
   /** You are somebody else, somewhere else: let the camera travel there instead of jumping. */
   glide(from, to) { this.slip.set(from.x - to.x, from.y - to.y, from.z - to.z); this.y = to.y; }
-  stage(s) { if (this.want === VIEW[s]) return; this.want = VIEW[s]; this.zoom = 1; }
+  stage(s) { VIEW[s] ??= VIEW.bike; if (this.want === VIEW[s]) return; this.want = VIEW[s]; this.zoom = 1; }
   snap(p, yaw) { this.y = p.y; this.yaw = yaw; this.clear = this.want.dist; }
   get dir() { return { fx: -Math.sin(this.yaw), fz: -Math.cos(this.yaw) }; }
 

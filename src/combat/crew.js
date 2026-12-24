@@ -21,6 +21,8 @@ Object.assign(KIND, {
   // The palace's people. They do not speak, and they do not hurry.
   mask:   { model: 'keeper', max: 54, power: 0.75, moves: ['lathi', 'sweep2', 'lathi'], cover: 0.28, weapon: 'lathi', lungs: 0.6 },
   warden: { model: 'warden', max: 118, power: 0.95, moves: ['pound'], cover: 0, tough: true, big: true, weapon: 'hammer', lungs: 0.65 },
+  // The traffic police. They would much rather write than fight.
+  cop:   { model: 'cop', max: 56, power: 0.75, moves: ['lathi', 'sweep2', 'lathi'], cover: 0.24, weapon: 'lathi', lungs: 0.55 },
   bull:  { model: 'suit_b', max: 105, power: 0.9, moves: ['pound'], cover: 0, tough: true, big: true, weapon: 'hammer', lungs: 0.6 },
 });
 export const POSTS = [
@@ -42,7 +44,7 @@ class Man {
 }
 
 export class Crew {
-  constructor(col, arena, seed = 5) { this.col = col; this.arena = arena; this.rng = makeRng(seed, 3); this.here = null; this.truce = 0; this.turns = new Map(); this.drops = []; this.extra = []; this.words = []; this.hush = 0; this.posts = POSTS.map((p) => ({ ...p, y: groundHeight(p.x, p.z), men: p.men.map((m) => new Man(col, p, m, this.rng)), torn: false, cleared: false, away: 0 })); this.on = false; }
+  constructor(col, arena, seed = 5) { this.col = col; this.arena = arena; this.rng = makeRng(seed, 3); this.here = null; this.truce = 0; this.turns = new Map(); this.drops = []; this.extra = []; this.fallen = []; this.words = []; this.hush = 0; this.posts = POSTS.map((p) => ({ ...p, y: groundHeight(p.x, p.z), men: p.men.map((m) => new Man(col, p, m, this.rng)), torn: false, cleared: false, away: 0 })); this.on = false; }
   get men() { return this.extra.length ? [...(this.here?.men ?? []), ...this.extra] : this.here?.men ?? []; }
   get fighting() { return this.men.filter((m) => m.mind === 'fight' && !m.out); }
   say(text) { if (this.hush > 0) return; this.hush = 3.2; this.words.push(text); }
@@ -91,7 +93,7 @@ export class Crew {
     }
   }
   #rouse(m, foe) { if (m.boss || m.mind === 'stand' || m.out || this.truce > 0) return; if (m.mind !== 'fight') { m.mind = 'fight'; m.lost = 0; m.apart = 0; } m.alarm = 1; if (foe && !m.foe) m.foe = foe; }
-  #beat(m) { if (m.out) return; m.out = true; m.f.gone = true; m.idle = 0; this.drops.push({ kind: m.spec.weapon, x: m.pos.x + 0.5, y: m.pos.y, z: m.pos.z + 0.3, yaw: m.ctrl.yaw + 0.8, uses: WEAPONS[m.spec.weapon].uses }); m.f.armed = 0; }
+  #beat(m) { if (m.out) return; m.out = true; m.f.gone = true; m.idle = 0; this.fallen.push({ kind: m.kind, x: m.pos.x, y: m.pos.y, z: m.pos.z }); this.drops.push({ kind: m.spec.weapon, x: m.pos.x + 0.5, y: m.pos.y, z: m.pos.z + 0.3, yaw: m.ctrl.yaw + 0.8, uses: WEAPONS[m.spec.weapon].uses }); m.f.armed = 0; }
   /** Someone who has no idea you are there, close enough to be taken from behind. */
   unaware(f) { return f.ctrl.crouching ? this.men.find((m) => !m.boss && !m.out && m.mind !== 'fight' && m.f.free && m.f.far(f) < 1.7 && Math.abs(m.pos.y - f.pos.y) < 0.8 && Math.abs(wrapAngle(m.f.angle(f) - m.ctrl.yaw)) > 1.7) : undefined; }
 

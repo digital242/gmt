@@ -19,6 +19,8 @@ export class Gang {
   suits() { this.dressed ??= Promise.all(['suit_a', 'suit_a', 'suit_b', 'suit_a', 'suit_a', 'suit_a', 'suit_b'].map(async (n) => { const p = await person(n); p.model = n; p.root.visible = false; this.scene.add(p.root); this.pool.push(p); })).catch((e) => console.error('The guards could not be fetched.', e)); return this.dressed; }
   /** And the masks of the palace. */
   masks() { this.masked ??= Promise.all(['keeper', 'keeper', 'keeper', 'warden'].map(async (n) => { const p = await person(n); p.model = n; p.root.visible = false; this.scene.add(p.root); this.pool.push(p); })).catch((e) => console.error('The masks could not be fetched.', e)); return this.masked; }
+  /** Two officers, for whoever strikes one. */
+  cops() { this.drilled ??= Promise.all(['cop', 'cop'].map(async (n) => { const p = await person(n); p.model = n; p.root.visible = false; this.scene.add(p.root); this.pool.push(p); })).catch((e) => console.error('The police could not be fetched.', e)); return this.drilled; }
   /** Somebody who is only ever himself. */
   hire(p, model) { p.model = model; this.pool.push(p); }
   #trunk(p) {

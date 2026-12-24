@@ -1,5 +1,6 @@
 // One car and one motorbike. Forgiving arcade handling on the real collision world. Pure logic: no rendering, no DOM.
 import { clamp, damp, wrapAngle } from '../core/math.js';
+import { groundHeight } from '../world/layout.js';
 
 export const SPEC = {
   // discs: [distance ahead of the middle, radius] of the circles that stand in for the body.
@@ -23,8 +24,8 @@ export const CENTRE = 9.8;
 
 export class Vehicle {
   constructor(kind, col, x, z, yaw, key = kind) {
-    this.kind = kind; this.key = key; this.spec = SPEC[kind]; this.col = col; this.pos = { x, y: 0, z }; this.vel = { x: 0, z: 0 }; this.yaw = yaw; this.vy = 0; this.steer = 0; this.lean = 0; this.pitch = 0; this.roll = 0; this.dive = 0; this.spin = 0; this.v = 0; this.turn = 0; this.gas = 0; this.hit = 0; this.air = 0; this.driven = false;
-    this.settle();
+    this.kind = kind; this.key = key; this.spec = SPEC[kind]; this.col = col; this.pos = { x, y: groundHeight(x, z), z }; this.vel = { x: 0, z: 0 }; this.yaw = yaw; this.vy = 0; this.steer = 0; this.lean = 0; this.pitch = 0; this.roll = 0; this.dive = 0; this.spin = 0; this.v = 0; this.turn = 0; this.gas = 0; this.hit = 0; this.air = 0; this.driven = false;
+    this.settle(0.45); // on the ground, and not on top of whatever happens to stand there
   }
   get dir() { return { x: Math.sin(this.yaw), z: Math.cos(this.yaw) }; }
   /** A point given as metres ahead and metres to the left of the middle. */
@@ -34,7 +35,7 @@ export class Vehicle {
     const { base, track } = this.spec, r = 0.08, f = [], h = base / 2, t = track / 2; for (const [a, l] of [[h, t], [h, -t], [-h, t], [-h, -t]]) { const q = this.at(a, l); f.push(this.col.floor(q.x, q.z, r, max + Math.abs(a) * (this.spec.climb ?? 0))); }
     return { y: (f[0] + f[1] + f[2] + f[3]) / 4, pitch: Math.atan2((f[2] + f[3] - f[0] - f[1]) / 2, base), roll: track > 0.5 ? Math.atan2((f[0] + f[2] - f[1] - f[3]) / 2, track) : 0 };
   }
-  settle() { this.block(false); const g = this.#ground(this.pos.y + 1); this.pos.y = g.y; this.pitch = g.pitch; this.roll = g.roll; this.vy = 0; this.block(true); }
+  settle(step = 1) { this.block(false); const g = this.#ground(this.pos.y + step); this.pos.y = g.y; this.pitch = g.pitch; this.roll = g.roll; this.vy = 0; this.block(true); }
   /** A parked vehicle is as solid as a wall. The one being driven is not in its own way. */
   block(on) { if (!on) return this.col.remove(this.key); this.col.add(this.key, this.spec.boxes.map(([a, r, h]) => { const q = this.at(a); return { x0: q.x - r, x1: q.x + r, z0: q.z - r, z1: q.z + r, y0: this.pos.y - 0.5, y1: this.pos.y + h, soft: true, sheer: true }; })); }
 
