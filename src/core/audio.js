@@ -101,6 +101,8 @@ export class Audio {
   /** Somebody else's horn, from that far away. */
   hoot(kind, d) { if (!this.ctx) return; const k = 0.05 / (1 + (d / 14) ** 2); if (k < 0.0015) return; const t = this.ctx.currentTime, f = { bus: [196, 247], rickshaw: [620, 655], van: [330, 392] }[kind] ?? [415, 523], n = kind === 'rickshaw' ? 3 : 1 + Math.floor(Math.random() * 2); for (let i = 0; i < n; i++) for (const q of f) this.#tone(kind === 'rickshaw' ? 'square' : 'sawtooth', q, q * 0.99, k * (kind === 'rickshaw' ? 0.5 : 1), kind === 'rickshaw' ? 0.09 : 0.2 + Math.random() * 0.25, true, t + i * 0.17); }
   /** Tyres, metal, and a great deal of glass. */
+  /** What is left in the pipes goes off: at these moments, this hard. */
+  crackle(at, force = 0.6) { if (!this.ctx) return; for (const t of at) { const k = (0.3 + Math.random() * 0.4) * (0.5 + force * 0.6); this.#burst('bandpass', 1500 + Math.random() * 1700, 320, 0.9, k, 0.055 + Math.random() * 0.05, t, true); this.#burst('lowpass', 420, 70, 1.1, k * 0.9, 0.1, t, false); if (Math.random() < 0.6) this.#burst('highpass', 3800, 2600, 0.8, k * 0.35, 0.03, t + 0.012, false); } }
   smash(d) { if (!this.ctx) return; const k = 1 / (1 + (d / 26) ** 2); this.#burst('lowpass', 420, 90, 1.1, 0.7 * k, 0.5, 0, true); this.#burst('bandpass', 2600, 900, 2.5, 0.35 * k, 0.6, 0.03, true); this.#burst('highpass', 5200, 3800, 1, 0.16 * k, 0.9, 0.1, true); }
   /** A whistle that means: everybody stop. */
   /** The rumble of a train. k: how loud, v: how fast, inside: with the walls round you. */

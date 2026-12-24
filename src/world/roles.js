@@ -82,7 +82,7 @@ export const KIDS = new Set([B.boy, B.girl]);
 /** The hour, 0 to 24, from the one number the sky keeps. */
 export const hourOf = (t) => (6 + (((t % 2) + 2) % 2) * 12) % 24;
 export const about = (from, to, h) => (from <= to ? h >= from && h < to : h >= from || h < to);
-const BUSY = [[0, 0.16], [3, 0.1], [5, 0.3], [7, 0.8], [9, 1], [13, 0.9], [16, 1], [19.5, 1], [21, 0.66], [22.5, 0.36], [24, 0.16]];
+const BUSY = [[0, 0.07], [3, 0.03], [5, 0.16], [7, 0.8], [9, 1], [13, 0.9], [16, 1], [19.5, 1], [21, 0.5], [22, 0.18], [24, 0.07]];
 /** How full the streets are at this hour, compared with the fullest. */
 export function pulse(h) { for (let i = 1; i < BUSY.length; i++) if (h <= BUSY[i][0]) { const [a, x] = BUSY[i - 1], [b, y] = BUSY[i]; return x + ((y - x) * (h - a)) / (b - a); } return BUSY[0][1]; }
 /** How many of each there are in a street at this hour. More at the edges of a day for those who hurry to work and home again. */

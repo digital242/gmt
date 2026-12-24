@@ -4,6 +4,7 @@ import { clamp, damp, smooth } from '../core/math.js';
 import { makeBijlee } from './bikes.js';
 import { SEATS, makeCar } from './models.js';
 import { Launch } from './boat.js';
+import { Blips, fiery } from './backfire.js';
 import { nameOf } from './names.js';
 import { SPEC, Vehicle } from './vehicle.js';
 import { MAKE, parked } from './fleet.js';
@@ -37,6 +38,8 @@ export class Garage {
   /** It is his from now on, and it stands outside. */
   gain(id) { let s = this.fine.find((q) => q.id === id); const q = FLEET.find((o) => o.id === id); if (!s) this.fine.push((s = { ...q, v: null, i: id })); s.stock = false; const R = ROOMS[q.from]; if (R) { if (s.v) this.#away(s); const x = R.bay.xs.find((u) => !this.list.some((v) => Math.hypot(v.pos.x - u, v.pos.z - R.bay.z) < 5)) ?? R.bay.xs[0]; Object.assign(s, { x, z: R.bay.z, yaw: R.bay.yaw }); } return this.live(s); }
   mine() { return this.fine.filter((s) => !s.stock); }
+  /** Quick stabs at the throttle, and how hard the exhaust has to answer for them. */
+  blips = new Blips(); bang = 0;
   spare = [];
   #model(s) { const i = this.spare.findIndex(([kind, k]) => kind === s.kind && k === s.k); if (i >= 0) return this.spare.splice(i, 1)[0][2]; const m = MAKE[s.kind](s.k); m.root.rotation.order = m.body.rotation.order = 'YXZ'; this.scene.add(m.root); return m; }
   /** Somebody else's vehicle, here for a while: nobody else gets in unless it is `open`. */
@@ -56,8 +59,8 @@ export class Garage {
 
   /** One step of whichever vehicle is being driven. */
   drive(dt, inp, limit, wet = 0) {
-    const v = this.ride, hold = this.leaving; this.t += dt; v.update(dt, { gas: hold ? 0 : clamp((inp.ay ?? inp.y) + (inp.gas ?? 0), -1, 1), steer: inp.ax ?? inp.x, hand: hold || inp.jump, limit, wet, push: !!inp.sprint && !(inp.gas > 0) });
-    const s = Math.abs(v.v), g = GEARS[v.kind] ?? (v.spec.sport ? SPORT : null) ?? [0, 0.24, 0.45, 0.68, 0.85, 1].map((k) => k * v.spec.top); let i = 1; while (i < g.length - 1 && s > g[i] * 0.96) i++; if (i !== this.gear) { this.shifted = i > (this.gear ?? 1) ? 1 : -1; this.gear = i; } const want = s < 0.5 ? 0.04 + v.gas * 0.4 : 0.22 + 0.72 * clamp((s - g[i - 1] * 0.55) / (g[i] - g[i - 1] * 0.55), 0, 1); this.rev += (want - this.rev) * damp(9, dt); this.slip = v.air > 0 ? 0 : smooth(0.8, 3.5, Math.abs(v.vel.x * Math.cos(v.yaw) - v.vel.z * Math.sin(v.yaw))) + (inp.jump && s > 5 ? 0.35 : 0) + v.over * 0.6 + Math.min(0.6, Math.abs(v.whirl) * 0.3);
+    const v = this.ride, hold = this.leaving; this.t += dt; if (!hold && this.t > 0.5 && fiery(v)) { const b = this.blips.update(dt, (inp.ay ?? inp.y) + (inp.gas ?? 0)); if (b) { this.bang = Math.max(this.bang, b); this.rev = Math.min(1, this.rev + 0.35); } } v.update(dt, { gas: hold ? 0 : clamp((inp.ay ?? inp.y) + (inp.gas ?? 0), -1, 1), steer: inp.ax ?? inp.x, hand: hold || inp.jump, limit, wet, push: !!inp.sprint && !(inp.gas > 0) });
+    const s = Math.abs(v.v), g = GEARS[v.kind] ?? (v.spec.sport ? SPORT : null) ?? [0, 0.24, 0.45, 0.68, 0.85, 1].map((k) => k * v.spec.top); let i = 1; while (i < g.length - 1 && s > g[i] * 0.96) i++; if (i > (this.gear ?? 1) && inp.sprint && s > 20 && fiery(v)) this.bang = Math.max(this.bang, 0.25); if (i !== this.gear) { this.shifted = i > (this.gear ?? 1) ? 1 : -1; this.gear = i; } const want = s < 0.5 ? 0.04 + v.gas * 0.4 : 0.22 + 0.72 * clamp((s - g[i - 1] * 0.55) / (g[i] - g[i - 1] * 0.55), 0, 1); this.rev += (want - this.rev) * damp(9, dt); this.slip = v.air > 0 ? 0 : smooth(0.8, 3.5, Math.abs(v.vel.x * Math.cos(v.yaw) - v.vel.z * Math.sin(v.yaw))) + (inp.jump && s > 5 ? 0.35 : 0) + v.over * 0.6 + Math.min(0.6, Math.abs(v.whirl) * 0.3);
     return v;
   }
   /** Put the models where the vehicles are. */
