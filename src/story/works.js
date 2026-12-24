@@ -1,5 +1,6 @@
 // Iqbal & Son: the business. People bring what will not start; you listen for the fault, mend it, and are paid, or are not.
 // Whoever cannot pay leaves a note with a sum on it, and what you do with that note is up to you. Pure logic: no rendering, no DOM.
+import { PAL } from './pal.js';
 import { clamp } from '../core/math.js';
 import { ESTATE, SHOP, WAY_IN } from '../world/estate-plan.js';
 
@@ -52,7 +53,7 @@ export class Works {
   #once(id) { if (this.said.has(id)) return false; this.said.add(id); return true; }
 
   /** The page with Iqbal's name on it is torn: nobody has a claim on the garage any more. */
-  release() { if (this.stage === 'shut') { this.stage = 'free'; this.words.push(['Tara', 'That page was the garage. There is nothing holding those boards up now but nails.']); } }
+  release() { if (this.stage === 'shut') { this.stage = 'free'; this.words.push([PAL, 'That page was the garage. There is nothing holding those boards up now but nails.']); } }
   reopen() { this.stage = 'open'; ESTATE.garage = 1; this.gap = 5; }
 
   /** w: { near: metres from the hero to the shop, clear: may somebody drive in, talker: is anybody in earshot in the street, busy } */

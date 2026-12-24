@@ -4,6 +4,7 @@ import { clamp, damp, lerp, wrapAngle } from '../core/math.js';
 import { Fighter } from '../combat/fighter.js';
 import { Controller } from '../player/controller.js';
 import { steer } from '../player/steer.js';
+import { KID, PAL } from './pal.js';
 import { LOTS, groundHeight } from '../world/layout.js';
 
 export const BIKE = ['Bell', 'Brake', 'Chain', 'Pedal', 'Wheel'];
@@ -12,7 +13,7 @@ export const PAUSE = { boy: { t: 19.9, x: 32.7, z: 46.3, yaw: -2.6 }, teen: { t:
 const roof = LOTS.find((l) => l.stairs && l.face === 'E' && l.x0 > 17 && l.x1 < 30 && l.z0 > 58 && l.z1 < 66);
 export const SPOT = {
   bike: { x: 32.6, z: 45.7 }, iqbal: { x: 31.05, z: 44.6, yaw: 1.35 }, gate: { x: 0.9, z: 20.6 }, roof: { x: (roof.x0 + roof.x1) / 2 - 1, z: roof.cz, lot: roof }, stairs: { x: roof.x1 + 1, z: roof.z1 - 0.75 },
-  cart: { x: 34.6, z: 40.3 }, hide: { x: 34.7, z: 38.6, yaw: -0.6 }, tyre: { x: 31.6, z: 43.0 }, coach: { x: 31.4, z: 46.9 },
+  cart: { x: 34.6, z: 40.3 }, hide: { x: 34.7, z: 38.6, yaw: -0.6 }, tyre: { x: 31.6, z: 43.0 }, coach: { x: 31.4, z: 46.9 }, tease: { x: 3.2, z: 28.5 },
 };
 /** Where the wind takes the kite. x, height, z. */
 const WIND = [[2.5, 3.2, 21.5], [-3, 7.5, 24], [5, 9, 31], [15, 8.2, 35.5], [27, 8.6, 38], [33, 8.4, 46], [34.2, 8, 56], [30.5, 7.2, 62], [SPOT.roof.x, groundHeight(roof.cx, roof.cz) + 3.3 + 1.35, SPOT.roof.z]];
@@ -25,10 +26,11 @@ const STILL = { x: 0, z: 0 }, NO = { sprint: false, walk: false, jump: false }, 
 export class Youth {
   constructor(col, arena) {
     this.col = col; this.arena = arena; this.age = null; this.from = null; this.beat = ''; this.t = 0; this.words = []; this.lines = []; this.cues = []; this.queue = []; this.said = new Set(); this.coin = false;
-    this.kite = { s: 0, x: 0, y: 0, z: 0, on: false, held: false }; this.pals = ['Kabir', 'Munni'].map((name, i) => { const ctrl = new Controller(col); ctrl.setStage('boy'); return { name, model: name.toLowerCase(), i, ctrl, pos: ctrl.pos, here: false, look: 0, stuck: 0, bend: i ? 1 : -1, to: null }; });
+    this.kite = { s: 0, x: 0, y: 0, z: 0, on: false, held: false }; const child = (name, i, model = name.toLowerCase()) => { const ctrl = new Controller(col); ctrl.setStage('boy'); return { name, model, i, ctrl, pos: ctrl.pos, here: false, look: 0, stuck: 0, bend: i % 2 ? 1 : -1, to: null, fall: 0 }; }; this.pals = [child('Kabir', 0), child('Munni', 1), child(PAL, 2, KID)]; this.mob = [child('Chintu', 0), child('Guddu', 1)];
     this.men = false; this.steps = {}; const c = new Controller(col); c.setStage('guard'); this.coach = new Fighter(c, { side: 'coach', name: 'Iqbal', max: 100, power: 1, armed: 99, weapon: 'paper', lungs: 9 }); this.coach.rest = 2; this.dummy = { side: 'toy', pos: { ...SPOT.tyre, y: groundHeight(SPOT.tyre.x, SPOT.tyre.z) }, state: 'free', down: false, gone: false, big: false, swing: 0, far: (o) => Math.hypot(o.pos.x - SPOT.tyre.x, o.pos.z - SPOT.tyre.z), ctrl: { mode: 'toy' }, hurt: () => { this.dummy.swing = 1; return 'hit'; } };
   }
   get here() { return this.pals.filter((p) => p.here); }
+  get pal() { return this.pals[2]; }
   get lesson() { return this.age === 'teen' && this.beat === 'spar'; }
   get step() { return Object.keys(STEPS).find((k) => (this.steps[k] ?? 0) < STEPS[k]) ?? null; }
   tell(...list) { let t = Math.max(0, ...this.queue.map((q) => q.t + 3.5)); for (const [n, s] of list) { this.queue.push({ t, n, s }); t += 3.5; } }
@@ -36,26 +38,42 @@ export class Youth {
 
   begin(age) {
     this.age = age; this.t = 0; this.queue = []; this.words = []; this.lines = []; this.off = 0;
-    if (age === 'boy') { this.beat = 'lesson'; this.lines.push(['Seven years later. You are nine.', 4]); this.tell(['Iqbal', 'This one clicks. Come here and tell me where. Do not look. Listen.']); for (const [i, p] of this.pals.entries()) { p.here = true; p.to = null; p.ctrl.teleport(SPOT.gate.x + 1.2 + i * 1.3, SPOT.gate.z + 0.7 + i * 0.5, i ? -0.6 : -0.2); } Object.assign(this.kite, { s: 0, on: true, held: false }); this.#fly(); }
+    if (age === 'boy') { this.beat = 'lesson'; this.lines.push(['Seven years later. You are nine.', 4]); this.tell(['Iqbal', 'This one clicks. Come here and tell me where. Do not look. Listen.']); for (const p of [this.pal, ...this.mob]) p.here = false; for (const [i, p] of this.pals.slice(0, 2).entries()) { p.here = true; p.to = null; p.ctrl.teleport(SPOT.gate.x + 1.2 + i * 1.3, SPOT.gate.z + 0.7 + i * 0.5, i ? -0.6 : -0.2); } Object.assign(this.kite, { s: 0, on: true, held: false }); this.#fly(); }
     else { this.beat = 'spar'; this.steps = {}; this.coach.ctrl.teleport(30.95, 45.7, 2.4); this.coach.reset(); this.coach.pause = 2; this.coach.armed = 99; this.arena.add(this.coach); this.arena.add(this.dummy); this.lines.push(['Fifteen. He has begun to lock the door at night.', 4.5]); this.tell(['Iqbal', 'I am not going to teach you to fight. I am going to teach you to still be there afterwards.'], ['Iqbal', 'The tyre first. Four times, and mean it.']); }
   }
   /** Out of it: grown, or gone back to the beginning. */
-  end() { this.age = null; this.beat = ''; this.queue = []; this.kite.on = false; this.men = false; for (const p of this.pals) p.here = false; this.arena.remove(this.coach); this.arena.remove(this.dummy); }
+  end() { this.age = null; this.beat = ''; this.queue = []; this.kite.on = false; this.men = false; for (const p of [...this.pals, ...this.mob]) p.here = false; this.arena.remove(this.coach); this.arena.remove(this.dummy); }
   #fly() { const [x, y, z] = aloft(this.kite.s); Object.assign(this.kite, { x, y, z }); }
 
   /** w: { hero: Fighter, t: seconds of the day, sky: asks for an hour } */
   update(dt, w) {
     if (!this.age) return; this.t += dt; for (const q of this.queue) q.t -= dt; while (this.queue.length && this.queue[0].t <= 0) { const q = this.queue.shift(); if (q.n) this.words.push([q.n, q.s]); else q.s(); }
     const p = w.hero.pos, d = (q) => Math.hypot(q.x - p.x, q.z - p.z), k = this.kite; this.off = d(SPOT.bike); if (this.age === 'teen') return this.#spar(dt, w);
-    if (this.beat === 'gate' && d(this.pals[0].pos) < 5.5 && this.#once('meet')) { this.tell(['Kabir', 'Look who it is. The dustbin boy!'], ['Munni', 'He was found at the gate. My mother saw. The dustbin is only what you say.'], ['Kabir', 'My string snapped. Whoever catches it keeps it. Go on, dustbin!']); this.queue.push({ t: this.queue.at(-1).t + 2.2, s: () => { this.beat = 'chase'; this.cues.push('kite'); } }); }
+    this.#teased(dt, p, d); if (this.beat === 'gate' && this.said.has('friend') && !this.queue.length && d(this.pals[0].pos) < 9 && this.#once('meet')) { this.tell(['Kabir', 'Look who it is. The dustbin boy!'], [PAL, 'Careful, Kabir. He is with me.'], ['Munni', 'He was found at the gate. My mother saw. The dustbin is only what you say.'], ['Kabir', 'My string snapped. Whoever catches it keeps it. Go on, dustbin!']); this.queue.push({ t: this.queue.at(-1).t + 2.2, s: () => { this.beat = 'chase'; this.cues.push('kite'); } }); }
     if (this.beat === 'chase') { const near = d(k), end = LINE.at(-1).s; if (k.s < end) k.s = Math.min(end, k.s + dt * (near > 17 ? (abreast(p) > k.s ? 6.5 : 0.6) : near > 10 ? 2.6 : 5.6)); this.#fly(); if (k.s >= end && this.#once('snag')) { this.lines.push(['It has caught on a roof. There are stairs on the street side.', 5]); } }
     if (this.beat === 'roof' && this.#once('hear')) { this.cues.push('hum'); this.lines.push(['From up here you can hear it. Nobody else ever turns round.', 6]); }
     if (this.beat === 'home') { this.men = true; if (d({ x: 31.5, z: 45 }) < 7.5 && p.z > 41.5 && this.#once('close')) this.words.push(['Rane’s man', 'Not now, boy. Go and play somewhere.']); }
     this.#friends(dt, p);
   }
+  /** Two boys, one word, and somebody who can count. Nobody is struck: they are shoved into the dust, and run. */
+  #teased(dt, p, d) {
+    const [a, b] = this.mob, r = this.pal; if (this.beat === 'gate' && !this.said.has('friend') && (d(SPOT.tease) < 6 || d(this.pals[0].pos) < 6)) {
+      this.beat = 'tease'; this.t = 0; for (const [i, q] of this.mob.entries()) { q.here = true; q.fall = 0; q.gone = false; const s = Math.atan2(p.x - SPOT.gate.x, p.z - SPOT.gate.z) + (i ? 0.5 : -0.5); q.ctrl.teleport(p.x + Math.sin(s) * 7, p.z + Math.cos(s) * 7, s + Math.PI); }
+      this.tell(['Chintu', 'Look! The dustbin has grown legs!'], ['Guddu', 'Does Iqbal feed you out of it, too?'], ['Chintu', 'Say please, dustbin boy. Say it to the dustbin!']); this.queue.push({ t: this.queue.at(-1).t + 2.6, s: () => { r.here = true; const f = Math.atan2(p.x - SPOT.gate.x, p.z - SPOT.gate.z); r.ctrl.teleport(p.x + Math.sin(f + 0.1) * 15, p.z + Math.cos(f + 0.1) * 15, f + Math.PI); this.beat = 'rescue'; this.t = 0; } }); this.tell([PAL, 'Oi! Two of you, and one of him. I can count. Can you?']);
+    }
+    for (const q of this.mob) if (q.here) {
+      const far = Math.hypot(q.pos.x - p.x, q.pos.z - p.z), k = q.i ? 0.62 : -0.62; if (q.fall > 0) { q.fall -= dt; q.ctrl.update(dt, STILL, NO); if (q.fall <= 0) q.gone = true; continue; } if (q.gone && far > 34) { q.here = false; continue; }
+      const face = Math.atan2(p.x - q.pos.x, p.z - q.pos.z), s = Math.atan2(SPOT.gate.x - p.x, SPOT.gate.z - p.z) + k, to = q.gone ? { x: 33, z: 74 + q.i * 2 } : { x: p.x + Math.sin(s) * 1.7, z: p.z + Math.cos(s) * 1.7 }, e = Math.hypot(to.x - q.pos.x, to.z - q.pos.z); q.look = clamp(wrapAngle(face - q.ctrl.yaw), -1, 1);
+      if (e > (q.gone ? 1 : 0.5)) { const x = q.pos.x, z = q.pos.z; q.ctrl.update(dt, steer(this.col, q, q.pos, to, 0.28), { ...NO, sprint: q.gone || e > 4 }); q.stuck = Math.hypot(q.pos.x - x, q.pos.z - z) < dt * 0.4 ? q.stuck + dt : 0; if (q.gone && q.stuck > 2 && far > 10) q.here = false; } else { q.ctrl.update(dt, STILL, NO); if (!q.gone) q.ctrl.yaw = wrapAngle(q.ctrl.yaw + clamp(wrapAngle(face - q.ctrl.yaw), -5 * dt, 5 * dt)); }
+    }
+    if (this.beat !== 'rescue' && this.beat !== 'hand') return; const foe = this.mob.find((q) => q.here && !q.gone && q.fall <= 0), c = r.ctrl; if (this.beat === 'hand') return;
+    if (foe) { const e = Math.hypot(foe.pos.x - r.pos.x, foe.pos.z - r.pos.z); if (e > 0.85 && this.t < 14) c.update(dt, steer(this.col, r, r.pos, foe.pos, 0.28), { ...NO, sprint: e > 1.6 }); else { c.yaw = Math.atan2(foe.pos.x - r.pos.x, foe.pos.z - r.pos.z); foe.fall = foe.span = 2.4; foe.ctrl.yaw = c.yaw + Math.PI; r.push = 0.5; this.cues.push(['shove', foe.pos.x, foe.pos.z]); if (this.#once(`down ${foe.i}`)) this.tell(foe.i ? ['Guddu', 'I did not say anything! He said it!'] : ['Chintu', 'He pushed me! I am telling my mother!']); } }
+    else if (!this.mob.some((q) => q.fall > 0)) { this.beat = 'hand'; this.t = 0; this.tell([PAL, 'Tell her to bring sweets!'], [PAL, 'Did they hurt you?'], ['Hedzi', 'No. They only talk.'], [PAL, 'Then from today they can talk to me.']); }
+    else { r.push = Math.max(0, (r.push ?? 0) - dt); c.update(dt, STILL, NO); }
+  }
   #friends(dt, p) {
     for (const q of this.here) {
-      const up = Math.abs(p.y - q.pos.y) > 1.6, side = q.i ? 1 : -1; let to = null, how = 'run'; if (this.beat === 'chase' || this.beat === 'roof') { const foot = { x: SPOT.stairs.x + 1.2 + q.i * 0.9, z: SPOT.stairs.z + 1.6 - q.i * 0.5 }; if (up || this.kite.s > LINE.at(-3).s) to = foot; else { const a = Math.atan2(this.kite.x - p.x, this.kite.z - p.z) + Math.PI; to = { x: p.x + Math.sin(a + side * 0.6) * 2.4, z: p.z + Math.cos(a + side * 0.6) * 2.4 }; } how = 'sprint'; }
+      if (q === this.pal && this.beat === 'rescue') continue; q.push = 0; const up = Math.abs(p.y - q.pos.y) > 1.6, side = q.i ? 1 : -1; let to = null, how = 'run'; if (q === this.pal && !['home'].includes(this.beat)) { const e = Math.hypot(q.pos.x - p.x, q.pos.z - p.z); if (e > 1.7 && !up) { to = { x: p.x + (q.pos.x - p.x) / e * 1.2, z: p.z + (q.pos.z - p.z) / e * 1.2 }; how = e > 4 ? 'sprint' : 'run'; } } else if (this.beat === 'chase' || this.beat === 'roof') { const foot = { x: SPOT.stairs.x + 1.2 + q.i * 0.9, z: SPOT.stairs.z + 1.6 - q.i * 0.5 }; if (up || this.kite.s > LINE.at(-3).s) to = foot; else { const a = Math.atan2(this.kite.x - p.x, this.kite.z - p.z) + Math.PI; to = { x: p.x + Math.sin(a + side * 0.6) * 2.4, z: p.z + Math.cos(a + side * 0.6) * 2.4 }; } how = 'sprint'; }
       else if (this.beat === 'home' && this.t > 3) { to = { x: 0.5 + q.i * 2, z: 62 }; how = 'run'; if (Math.hypot(q.pos.x - p.x, q.pos.z - p.z) > 36) q.here = false; }
       const c = q.ctrl, d = to ? Math.hypot(to.x - q.pos.x, to.z - q.pos.z) : 0, face = Math.atan2(p.x - q.pos.x, p.z - q.pos.z); q.d = Math.hypot(p.x - q.pos.x, p.z - q.pos.z); q.look = clamp(wrapAngle(face - c.yaw), -1.1, 1.1);
       if (to && d > (this.beat === 'home' ? 0.6 : 0.9)) { const x = q.pos.x, z = q.pos.z, dir = steer(this.col, q, q.pos, to, 0.28); c.update(dt, dir, { ...NO, sprint: how === 'sprint' && d > 3 }); q.stuck = Math.hypot(q.pos.x - x, q.pos.z - z) < dt * 0.4 ? q.stuck + dt : 0; if (q.stuck > 3 && q.d > 14) { c.teleport(to.x, to.z, c.yaw, q.pos.y + 1); q.stuck = 0; } }
@@ -82,6 +100,7 @@ export class Youth {
   priced() { this.beat = 'night'; this.t = 0; this.men = false; this.coin = true; this.lines.push(['A brass coin with a lion on it. It is warm, as if somebody had only just let go.', 6]); this.tell(['Hedzi', 'Who was that?'], ['Iqbal', 'Nobody. A man who counts things.'], ['Hedzi', 'Did he count me?'], ['Iqbal', 'Eat your bread.']); }
   offer(w, act) {
     const h = w.hero, p = h.pos, near = (q, r, y = 1.2) => Math.hypot(q.x - p.x, q.z - p.z) < r && Math.abs((q.y ?? p.y) - p.y) < y; if (!this.age || !h.ctrl.grounded || h.ctrl.mode !== 'ground') return null;
+    if (this.beat === 'hand' && this.t > 1.2 && near(this.pal.pos, 2.2)) return { text: 'Take his hand', short: 'Shake', go: () => { this.said.add('friend'); this.beat = 'gate'; this.t = 0; this.queue = []; this.cues.push('good', 'got'); this.tell([PAL, `${PAL}. I live behind the sweet shop. And you?`], ['Hedzi', 'Hedzi.'], [PAL, 'Good. Then that is settled. You are my best friend. Nobody asked you.']); this.lines.push([`${PAL} is with you now. He is not going to stop`, 5]); } };
     if (this.beat === 'lesson' && near(SPOT.bike, 1.6)) return { text: 'Listen to the bicycle', short: 'Listen', go: act.listen }; if (this.beat === 'chase' && this.kite.s >= LINE.at(-1).s && near({ ...this.kite, y: p.y }, 1.7) && this.kite.y - p.y < 2.4) return { text: 'Take the kite', short: 'Take', go: () => { this.kite.held = true; this.beat = 'roof'; this.t = 0; this.cues.push('got'); this.tell(['Kabir', 'He got it! The dustbin boy got it!'], ['Munni', 'He has a name. What is your name?'], ['Hedzi', 'Hedzi.']); } };
     if (this.beat === 'roof') { const q = this.here.filter((o) => near(o.pos, 1.9)).sort((a, b) => a.d - b.d)[0]; if (q) return { text: 'Give the kite back', short: 'Give', go: () => { this.kite.held = false; this.kite.on = false; this.beat = 'given'; this.t = 0; this.cues.push('good'); this.tell(['Kabir', 'You caught it. It is yours.'], ['Hedzi', 'It is your string.'], ['Kabir', 'Then it is half yours. Come tomorrow, Hedzi. Bring the half.'], ['Munni', 'There are men at your house. One of them has silver on his stick.']); this.queue.push({ t: this.queue.at(-1).t + 3, s: () => { this.beat = 'home'; this.t = 0; this.cues.push('dusk'); } }); } }; }
     if (this.beat === 'home' && near(SPOT.hide, 1.7)) return { text: 'Hide behind the cart', short: 'Hide', go: act.hide }; if (this.beat === 'night' && !this.queue.length && near(SPOT.bike, 2.4)) return { text: 'Say goodnight', short: 'Goodnight', go: () => this.cues.push('grow') }; return null;
@@ -89,13 +108,13 @@ export class Youth {
   /** { head, sub, at } */
   goal() {
     const b = this.beat; if (this.age === 'teen') { const s = this.step; return s ? { head: { strike: 'Hit the tyre', guard: 'Guard against the newspaper', dodge: 'Get out of its way', parry: 'Guard at the last moment' }[s], sub: `${this.steps[s] ?? 0} of ${STEPS[s]}`, at: s === 'strike' ? SPOT.tyre : null } : { head: 'Iqbal' }; }
-    if (b === 'lesson') return { head: 'Iqbal wants you', sub: 'Listen to the bicycle', at: SPOT.bike }; if (b === 'gate') return { head: 'Out until the lamps', sub: 'Somebody is flying a kite by the stepwell', at: this.said.has('meet') ? null : this.pals[0].pos }; if (b === 'chase') return this.said.has('snag') ? { head: 'The kite is on a roof', sub: 'Up the stairs on the street side', at: this.kite } : { head: 'Catch the kite', at: this.kite };
+    if (b === 'lesson') return { head: 'Iqbal wants you', sub: 'Listen to the bicycle', at: SPOT.bike }; if (b === 'gate' && !this.said.has('friend')) return { head: 'Out until the lamps', sub: 'Somebody is flying a kite by the stepwell', at: SPOT.tease }; if (b === 'tease') return { head: 'They will not let you past' }; if (b === 'rescue') return { head: 'Somebody is coming' }; if (b === 'hand') return { head: `${PAL} is holding out his hand`, at: this.pal.pos }; if (b === 'gate') return { head: 'Out until the lamps', sub: 'Somebody is flying a kite by the stepwell', at: this.said.has('meet') ? null : this.pals[0].pos }; if (b === 'chase') return this.said.has('snag') ? { head: 'The kite is on a roof', sub: 'Up the stairs on the street side', at: this.kite } : { head: 'Catch the kite', at: this.kite };
     if (b === 'roof') return { head: 'You have it', sub: 'Take it down to them', at: this.pals[1].pos }; if (b === 'given') return { head: 'Kabir and Munni' }; if (b === 'home') return { head: 'There are men at home', sub: 'Get behind the cart without being seen', at: SPOT.hide }; if (b === 'night') return { head: 'Home', sub: 'Say goodnight to Iqbal', at: SPOT.bike }; return null;
   }
   save() { return { age: this.age, from: this.from ?? null, beat: this.beat, said: [...this.said], kite: { s: this.kite.s, on: this.kite.on, held: this.kite.held }, men: this.men, coin: this.coin, steps: { ...this.steps }, pals: this.pals.map((p) => ({ here: p.here, pos: { ...p.pos }, yaw: p.ctrl.yaw })) }; }
   /** A conversation that was going on is not repeated; what came after it simply happens. */
   load(q) {
-    this.end(); if (!q) { this.coin = false; this.said = new Set(); this.steps = {}; return; } this.age = q.age; this.from = q.from; this.beat = q.beat; this.said = new Set(q.said); Object.assign(this.kite, q.kite); this.#fly(); this.men = q.men; this.coin = q.coin; this.steps = { ...q.steps }; this.t = 9; this.words = []; this.lines = []; this.cues = []; q.pals.forEach((o, i) => { const p = this.pals[i]; p.here = o.here; if (o.here) p.ctrl.teleport(o.pos.x, o.pos.z, o.yaw, o.pos.y + 0.5); });
-    if (this.age === 'teen') { this.coach.ctrl.teleport(SPOT.coach.x, SPOT.coach.z, 1.2); this.coach.reset(); this.arena.add(this.coach); if (this.beat === 'spar') this.arena.add(this.dummy); } if (this.beat === 'gate' && this.said.has('meet')) { this.beat = 'chase'; } if (this.beat === 'given') { this.beat = 'home'; this.cues.push('dusk'); } if (this.beat === 'spoken') this.cues.push('grow');
+    this.end(); if (!q) { this.coin = false; this.said = new Set(); this.steps = {}; return; } this.age = q.age; this.from = q.from; this.beat = q.beat; this.said = new Set(q.said); if (['tease', 'rescue', 'hand'].includes(this.beat)) this.beat = 'gate'; if (this.said.has('meet') || (this.age === 'boy' && !['lesson', 'gate'].includes(this.beat))) this.said.add('friend'); Object.assign(this.kite, q.kite); this.#fly(); this.men = q.men; this.coin = q.coin; this.steps = { ...q.steps }; this.t = 9; this.words = []; this.lines = []; this.cues = []; q.pals.forEach((o, i) => { const p = this.pals[i]; p.here = o.here; if (o.here) p.ctrl.teleport(o.pos.x, o.pos.z, o.yaw, o.pos.y + 0.5); });
+    if (this.age === 'teen') { this.coach.ctrl.teleport(SPOT.coach.x, SPOT.coach.z, 1.2); this.coach.reset(); this.arena.add(this.coach); if (this.beat === 'spar') this.arena.add(this.dummy); } if (this.age === 'boy' && !this.said.has('friend')) this.pal.here = false; if (this.beat === 'gate' && this.said.has('meet')) { this.beat = 'chase'; } if (this.beat === 'given') { this.beat = 'home'; this.cues.push('dusk'); } if (this.beat === 'spoken') this.cues.push('grow');
   }
 }

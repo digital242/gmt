@@ -1,5 +1,6 @@
 // Meera, Zoya and Anaya: three grown women of the quarter who start to look round when Hedzi has built himself up, and then
 // come after him. Talk to one often enough and she tells him. Pure logic: no rendering, no DOM.
+import { PAL } from './pal.js';
 import { clamp, wrapAngle } from '../core/math.js';
 import { Controller } from '../player/controller.js';
 import { steer } from '../player/steer.js';
@@ -39,7 +40,7 @@ export class Admirers {
   #live(dt, q, d, street) {
     const w = this.w, h = w.hero, p = h.pos, facing = Math.atan2(p.x - q.pos.x, p.z - q.pos.z); q.look = clamp(wrapAngle(facing - q.ctrl.yaw), -1.1, 1.1);
     if (w.fighting) { const away = { x: q.pos.x + (q.pos.x - p.x), z: q.pos.z + (q.pos.z - p.z) }; if (d < 15) return this.#go(dt, q, away, 'sprint'); return this.#stand(dt, q, facing); }
-    if (!q.met) { if (d < 5 && street && this.cool <= 0 && !this.queue.length && Math.abs(p.y - q.pos.y) < 1.5) { q.met = true; this.cool = 7; q.heart = 3; this.tell([[q.name, q.see], ...(q.i === 1 && w.tara ? [['Tara', 'You have a queue. Do I need a ticket?']] : [])]); } }
+    if (!q.met) { if (d < 5 && street && this.cool <= 0 && !this.queue.length && Math.abs(p.y - q.pos.y) < 1.5) { q.met = true; this.cool = 7; q.heart = 3; this.tell([[q.name, q.see], ...(q.i === 1 && w.tara ? [[PAL, 'Brother, you have a queue. I will hold your coat.']] : [])]); } }
     if (!street || w.riding) return this.#stand(dt, q, facing);
     // Behind him and to one side; the one he asked walks next to him; and they wait at the door while he trains.
     const mine = this.with === q, a = h.ctrl.yaw + (mine ? Math.PI / 2 : Math.PI + [-0.75, 0.75, 0][q.i]), r = mine ? 0.95 : 2.1, inside = indoors(p), door = GYM.doors[q.i % 2], to = inside && !indoors(q.pos) ? { x: door.x0 - 1.6 - q.i * 0.3, z: (door.z0 + door.z1) / 2 + (q.i - 1) * 0.9 } : { x: p.x + Math.sin(a) * r, z: p.z + Math.cos(a) * r };

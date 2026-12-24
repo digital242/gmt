@@ -16,7 +16,7 @@ export function load(name) {
       if (old.name === 'hair') { o.material = new THREE.MeshPhysicalMaterial(); THREE.MeshStandardMaterial.prototype.copy.call(o.material, old); Object.assign(o.material, { roughness: 0.6, specularIntensity: 0.12 }); if (old.map) { Object.assign(o.material, { roughness: 0.36, specularIntensity: 0.5 }); o.material.specularColor.setHex(0xffe0c4); o.material.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <aomap_fragment>', 'reflectedLight.indirectSpecular *= 0.05;\n#include <aomap_fragment>'); }; /* curls: the sun glints on them, the whole sky does not */ }; }
       if (old.name === 'skin') { o.material.roughness = 0.52; o.material.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         #if NUM_DIR_LIGHTS > 0
-        { float n = dot(normal, directionalLights[0].direction), e = smoothstep(-0.38, 0.06, n) * (1.0 - smoothstep(0.02, 0.5, n)); reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 0.3, 0.16) * directionalLights[0].color * e * 0.085; }
+        { float n = dot(normal, directionalLights[0].direction), e = smoothstep(-0.38, 0.06, n) * (1.0 - smoothstep(0.02, 0.5, n)); reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 0.3, 0.16) * directionalLights[0].color * e * 0.05; }
         #endif`); }; o.material.customProgramCacheKey = () => 'skin'; } /* light goes a little way into skin, and comes out red */
       if (old.map) old.map.anisotropy = 4; lamplit(o.material); o.material.defines = { ...o.material.defines, PERSON: '' }; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
     });

@@ -1,4 +1,5 @@
 // Rane's men. They stand about, notice, look for you, take turns, lose heart, and go home. Pure logic: no rendering, no DOM.
+import { PAL } from '../story/pal.js';
 import { clamp, lerp, makeRng, wrapAngle } from '../core/math.js';
 import { Controller } from '../player/controller.js';
 import { pickUp, steer } from '../player/steer.js';
@@ -102,7 +103,7 @@ export class Crew {
     const o = w.hero, c = o.ctrl, d = m.f.far(o), low = c.crouching && !w.riding, a = Math.abs(wrapAngle(m.f.angle(o) - m.ctrl.yaw)); if (this.truce > 0 || o.state === 'out') return void (m.alarm = 0);
     const eyes = d < (low ? 9 : 17) && (a < 1.05 || (d < 1.5 && !low)) && Math.abs(o.pos.y - m.pos.y) < 7 && this.arena.clear(m.pos, o.pos, low ? 0.9 : 1.4), noise = w.riding ? 13 : c.crouching || c.mode !== 'ground' ? 0.7 : c.speed < 0.3 ? 0 : c.speed < 2 ? 2.4 : c.speed < 4.5 ? 6 : 10.5;
     if (eyes) { m.alarm += dt * lerp(3.4, 0.5, clamp(d / 17, 0, 1)) * (low ? 0.5 : 1); m.last = { ...o.pos }; if (w.riding) m.alarm = Math.min(m.alarm, 0.6); } else if (d < noise) { m.alarm = Math.max(m.alarm, Math.min(0.7, m.alarm + dt * 1.3)); m.last = { ...o.pos }; } else m.alarm = Math.max(0, m.alarm - dt * 0.2);
-    if (m.alarm >= 1) { m.foe = o; this.say(this.here?.torn ? 'You again!' : this.rng.pick([w.hero.name === 'Tara' ? 'There! The driver!' : 'There! Iqbal’s boy!', 'You. You owe.', 'That one is in the book. Take them!'])); for (const q of this.men) if (!q.out && Math.hypot(q.pos.x - m.pos.x, q.pos.z - m.pos.z) < 20) this.#rouse(q, null); }
+    if (m.alarm >= 1) { m.foe = o; this.say(this.here?.torn ? 'You again!' : this.rng.pick([w.hero.name === PAL ? 'There! The big one!' : 'There! Iqbal’s boy!', 'You. You owe.', 'That one is in the book. Take them!'])); for (const q of this.men) if (!q.out && Math.hypot(q.pos.x - m.pos.x, q.pos.z - m.pos.z) < 20) this.#rouse(q, null); }
   }
   #walk(m, dt, to, how, ask = {}, watch) { // how: 'walk', 'run' or 'sprint'
     const p = m.pos, d = Math.hypot(to.x - p.x, to.z - p.z), dir = steer(this.col, m, p, to), was = { ...p }; const k = how === 'walk' ? clamp(d / 0.6, 0.25, 1) : clamp(d / 1.2, 0.35, 1);

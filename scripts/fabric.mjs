@@ -27,6 +27,7 @@ const MOTIF = {
     return [on * (w ? 1 : 0.62), Math.abs(cell(x, 2)) > 0.485 || Math.abs(cell(y, 2)) > 0.485 ? 0.5 : 0];
   },
   plaid: (x, y) => { const b = (v) => { const a = Math.abs(cell(v, 2)); return a < 0.17 ? 1 : a > 0.4 && a < 0.455 ? 0.6 : 0; }, l = (v) => (Math.abs(Math.abs(cell(v, 2)) - 0.3) < 0.022 ? 1 : 0); return [Math.min(1, (b(x) + b(y)) * 0.56), Math.max(l(x), l(y)) * 0.55]; }, // broad blue bands crossing on white
+  dots: (x, y) => { const row = Math.floor(y / (N / 12)), u = cell(x + (row % 2) * N / 24, 12), v = cell(y, 12); return [Math.hypot(u, v) < 0.2 ? 1 : 0, 0]; },
   denim: (x, y) => [((x + y) % 4 < 1 ? 0.35 : 0) + hash(x, 3) * 0.25, 0],
   lace: (x, y) => { const u = cell(x, 2), v = cell(y, 3), a = Math.abs(Math.abs(u) * 2 - Math.abs(v) * 2); return [a < 0.13 || Math.abs(Math.abs(v) - 0.5) < 0.045 ? 1 : (((y / N) * 11) % 1) < 0.1 ? 0.12 : 0, 0]; }, // a cord crossed over and over
   plates: (x, y) => { const u = cell(x, 9), v = cell(y, 5); return [Math.abs(u) > 0.43 || v > 0.44 ? 1 : v < -0.4 ? 0.7 : Math.abs(v + 0.28) < 0.03 ? 0.45 : 0.12 * Math.abs(u) * 2, Math.hypot(u * 0.6, v + 0.34) < 0.045 || Math.hypot(u * 0.6, v - 0.34) < 0.045 ? 1 : 0]; }, // narrow plates side by side, laced top and bottom

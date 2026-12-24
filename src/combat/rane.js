@@ -1,5 +1,6 @@
 // Rane himself. He fences, he reads your name out of his book until your breath is gone, and he does not come alone. The feud
 // is the story round the fight: he takes Tara, waits at the well, loses, and tells you something. Pure logic: no rendering, no DOM.
+import { PAL } from '../story/pal.js';
 import { clamp, wrapAngle } from '../core/math.js';
 import { Controller } from '../player/controller.js';
 import { WELLSIDE } from '../story/scenes.js';
@@ -67,7 +68,7 @@ export class Feud {
   /** w: { hero, who, torn, hired, with (is she here), riding, fighting, busy } */
   update(dt, w) {
     this.t += dt; const h = w.hero, p = h.pos, low = isBelow(p.x, p.z, p.y), street = !low && Math.abs(p.y - groundHeight(p.x, p.z, p.y)) < 1.2;
-    if (this.stage === 'quiet') { this.calm = w.torn === 5 && w.hired && w.who === 'veer' && street && !w.riding && !w.fighting && !w.busy && h.free ? this.calm + dt : 0; if (this.calm > 9) { this.stage = 'leaves'; this.t = 0; this.words.push(['Tara', 'Five books, and nobody has come to complain. I do not like it.'], ['Tara', 'Stay here. I will fetch the car. If it starts, we are celebrating.']); } }
+    if (this.stage === 'quiet') { this.calm = w.torn === 5 && w.hired && w.who === 'veer' && street && !w.riding && !w.fighting && !w.busy && h.free ? this.calm + dt : 0; if (this.calm > 9) { this.stage = 'leaves'; this.t = 0; this.words.push([PAL, 'Five books, and nobody has come to complain. I do not like it.'], [PAL, 'Stay here. I will fetch the car, and Tara. If it starts, we are celebrating.']); } }
     else if (this.stage === 'leaves' && this.t > 7.5 && !w.riding) { this.stage = 'gone'; this.t = 0; this.cues.push('leave'); }
     else if (this.stage === 'gone' && this.t > 13 && !w.riding && !w.with) { this.stage = 'waits'; this.t = 0; this.cues.push('car', 'call'); }
     else if (this.stage === 'waits') { if (this.t > 24) { this.t = 0; this.cues.push('call'); } if (street && !w.riding && w.who === 'veer' && h.free && h.ctrl.grounded && p.z > 18 && Math.hypot(p.x - 0.4, p.z - 27) < 9) { this.stage = 'scene'; this.t = 0; this.cues.push('scene'); } }

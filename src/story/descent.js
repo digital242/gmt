@@ -1,5 +1,6 @@
 // The way down. The anklet opens the door, the stair ends in water, and on the far side of the wall there is a city.
 // Like everything in this story it only watches where you are and speaks up. Pure logic: no rendering, no DOM.
+import { PAL } from './pal.js';
 import { DOOR, GATE, LAKE, NORTH_GATE, TOWER, WINCH, ring } from '../world/below-plan.js';
 import { isDeep } from '../world/deep-plan.js';
 import { WELL, isBelow } from '../world/layout.js';
@@ -30,7 +31,7 @@ export class Descent {
     if (out && this.said.has('neeche') && this.hush <= 0) for (const q of PLACES) if (q.at(p) && c.grounded && this.#once(q.id, q.text)) { this.hush = 10; return; }
     if (out && p.z < NORTH_GATE.z + 14 && Math.abs(p.x) < 14 && this.#once('river', 'The song comes down the river, through the bars. Whoever sings it knows you are here.', 7)) { this.cues.push('chime'); this.hush = 12; }
     if (out && w.talker && !isDeep(p.x, p.z) && c.mode === 'ground' && this.hush <= 0 && this.said.has('neeche')) { this.words.push(['Someone', TALK[this.next++ % TALK.length]]); this.hush = 13; }
-    if (w.mate && out && this.said.has('neeche') && this.hush <= 0 && !this.said.has('tara')) { this.said.add('tara'); this.words.push([w.mate.f.name, w.mate.f.name === 'Tara' ? 'Eight years I drove for a man, and never knew what I was driving over.' : 'I heard this place before I saw it.']); this.hush = 10; }
+    if (w.mate && out && this.said.has('neeche') && this.hush <= 0 && !this.said.has('tara')) { this.said.add('tara'); this.words.push([w.mate.f.name, w.mate.f.name === PAL ? 'All my life I have lived up there. Nobody told me there was a down here.' : 'I heard this place before I saw it.']); this.hush = 10; }
   }
   /** What the use key would do here, or null. */
   offer(w) {

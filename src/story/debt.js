@@ -1,5 +1,6 @@
 // The story of this phase: Tara nearly runs you over, hires you, and the two of you go after Rane's ledgers.
 // It never takes the street away: it watches where you are and speaks up. Pure logic: no rendering, no DOM.
+import { PAL } from './pal.js';
 import { pause } from './voices.js';
 import { clamp, wrapAngle } from '../core/math.js';
 
@@ -44,10 +45,10 @@ export class Debt {
   /** quiet: without the conversation, for the tests and for coming back grown. */
   hire(w, quiet = false) {
     const v = w.car; if (this.stage === 'dash') { v.driven = false; v.vel.x = v.vel.z = v.v = 0; v.settle(); } this.stage = 'done'; this.t = 0; this.queue = []; if (quiet) this.told.add('met'); this.meet(w);
-    if (!quiet) this.tell(['Tara', 'Listen to that. You are hired. The pay is terrible.'], ['Tara', 'I drive for Rane until I am paid off. I am never paid off.'], ['Tara', 'He keeps five ledgers on five streets. No ledger, no debt. You see where I am going?'], ['Tara', 'I have tea. Come to the steps of the well. I do not plan crimes standing up.']);
+    if (!quiet) this.tell(['Tara', 'Listen to that. You are hired. The pay is terrible.'], ['Tara', 'I drive for Rane until I am paid off. I am never paid off.'], ['Tara', 'He keeps five ledgers on five streets. No ledger, no debt. You see where I am going?'], ['Tara', 'I have tea. Come to the steps of the well. I do not plan crimes standing up.'], [PAL, 'She nearly killed you, and now you work for her. I like her.']);
   }
   /** She gets out, or turns up, next to you. */
-  meet(w) { const h = w.hero, q = w.car && Math.hypot(w.car.pos.x - h.pos.x, w.car.pos.z - h.pos.z) < 8 ? w.car.exit(h.pos) : null; this.tara.join(q ? { ...q, yaw: w.car.yaw } : this.#beside(h), w.trail); }
+  meet(w) { if (this.tara.here) return; const h = w.hero, q = w.car && Math.hypot(w.car.pos.x - h.pos.x, w.car.pos.z - h.pos.z) < 8 ? w.car.exit(h.pos) : null; this.tara.join(q ? { ...q, yaw: w.car.yaw } : this.#beside(h), w.trail); }
   #beside(h) { const col = this.arena.col, p = h.pos; for (let i = 0; i < 14; i++) { const a = h.ctrl.yaw + Math.PI + (i % 2 ? 1 : -1) * i * 0.22, r = 1.4 + (i > 7 ? 0.6 : 0), x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r, y = col.floor(x, z, 0.2, p.y + 0.45); if (Math.abs(y - p.y) < 0.6 && !col.blocked(x, z, 0.32, y + 0.46, y + 1.7)) return { x, y, z, yaw: h.ctrl.yaw }; } return { ...p, yaw: h.ctrl.yaw }; }
 
   // ------------------------------------------------------------------ the ledgers
@@ -55,7 +56,7 @@ export class Debt {
     const p = this.crew.here, h = w.hero, m = this.tara; if (this.crew.won) { this.crew.won = null; if (p && !p.torn) this.tell([m.f.name, 'The book. Before they remember how to stand up.']); }
     if (p && !p.torn && !this.told.has(p.name) && Math.hypot(p.x - h.pos.x, p.z - h.pos.z) < 34) { this.told.add(p.name); if (this.told.size === 1) this.tell([m.f.name, 'Red waistcoats. Go in quietly from behind, or loudly from in front.']); else if (p.men.some((q) => q.kind === 'strongman') && !this.big) { this.big = true; this.tell([m.f.name, 'That big one cannot be blocked. When both arms go up, be somewhere else.']); } }
     // On a rooftop, when nothing is happening, she hums your lullaby.
-    this.calm = w.high && w.still > 1.5 && m.here && m.d < 6 && !this.crew.fighting.length ? this.calm + dt : 0; if (this.calm > 2.5 && !this.sung) { this.sung = true; this.cues.push('lullaby'); const it = [['Tara', 'That? I do not know. It comes up through the floor at night. Everyone here has it.'], ['Hedzi', 'I had it before I had a name.']]; this.queue.push({ t: 11, name: it[0][0], text: it[0][1] }, { t: 15.5, name: it[1][0], text: it[1][1] }); }
+    this.calm = w.high && w.still > 1.5 && m.here && m.d < 6 && !this.crew.fighting.length ? this.calm + dt : 0; if (this.calm > 2.5 && !this.sung) { this.sung = true; this.cues.push('lullaby'); const it = [[PAL, 'That? I do not know. It comes up through the floor at night. Everyone here has it.'], ['Hedzi', 'I had it before I had a name.']]; this.queue.push({ t: 11, name: it[0][0], text: it[0][1] }, { t: 15.5, name: it[1][0], text: it[1][1] }); }
   }
   /** The one thing the use key would do for the story here, or null. */
   offer(w) {

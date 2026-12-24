@@ -1,14 +1,15 @@
 // The haveli on the west side of the chowk: buying a ruin, putting it back together a piece at a time, and living in it.
 // Pure logic: no rendering, no DOM.
+import { PAL } from './pal.js';
 import { ESTATE, HAVELI, inHaveli } from '../world/estate-plan.js';
 import { rupees } from './works.js';
 
 /** What each stage of the work costs, what it is called, and what is said when it is done. */
 export const PLANS = [
-  { price: 1200, text: 'Buy the haveli', line: 'The notice comes down. The key is as long as your hand, and it turns.', talk: [['Iqbal', 'As a boy you slept on that step. I had to carry you home past it.'], ['Tara', 'It has no roof garden, no water, and a tree growing out of the stairs. I love it.']] },
+  { price: 1200, text: 'Buy the haveli', line: 'The notice comes down. The key is as long as your hand, and it turns.', talk: [['Iqbal', 'As a boy you slept on that step. I had to carry you home past it.'], [PAL, 'It has no roof garden, no water, and a tree growing out of the stairs. I love it.']] },
   { price: 900, text: 'Mend the walls and the fountain', line: 'Three weeks of dust. Then somebody opens a valve, and the house breathes in.', talk: [['Iqbal', 'Listen. That pump had not run since before you could walk.'], ['Hedzi', 'I heard it. It knocks. I will fix it.']] },
-  { price: 1400, text: 'Furnish the rooms', line: 'Carpets, lamps, a bed with a roof of its own. Nobody has ever given you a door that shuts.', talk: [['Tara', 'Eight years I slept in a car. Which room is mine?'], ['Iqbal', 'The one with the lock on the inside.']] },
-  { price: 2000, text: 'Plant the garden and hang the lights', line: 'They can see it from the city wall. They have started calling you Mayabhai.', talk: [['Tara', 'You know what this is? It is a very beautiful thing to lose.'], ['Hedzi', 'Then we do not lose it.']] },
+  { price: 1400, text: 'Furnish the rooms', line: 'Carpets, lamps, a bed with a roof of its own. Nobody has ever given you a door that shuts.', talk: [[PAL, 'I have shared one room with three brothers all my life. Which of these is mine?'], ['Iqbal', 'The one with the lock on the inside.']] },
+  { price: 2000, text: 'Plant the garden and hang the lights', line: 'They can see it from the city wall. They have started calling you Mayabhai.', talk: [[PAL, 'You know what this is? It is a very beautiful thing to lose.'], ['Hedzi', 'Then we do not lose it.']] },
 ];
 const GUESTS = { Meera: 'So this is where the doorway lives.', Zoya: 'Those curtains are a crime. I will forgive you by Thursday.', Anaya: 'The radio picks it up here too. The song. It is louder than at mine.' };
 
