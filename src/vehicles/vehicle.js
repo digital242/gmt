@@ -24,6 +24,8 @@ SPEC.hatch = { ...SPEC.taxi, name: 'Hatchback', accel: 7.2, top: 18.5 };
 SPEC.police = { ...SPEC.saloon, name: 'Police car', accel: 9, top: 24, grip: 9 };
 export const CENTRE = 9.8;
 /** How hard tyres can hold on sideways, dry and wet, in m/s². Ask for more and they let go. HARDER: what the right foot can still add. */
+/** Flat out, in metres a second: a super bike does 250 km/h, an ordinary bike or car 120. Nothing goes that fast unless it is pushed. */
+export const KMH = (v) => v / 3.6, FLAT = { super: KMH(250), racer: KMH(230), police: KMH(190), scooter: KMH(90), rickshaw: KMH(62), wagon: KMH(95), van: KMH(95), vintage: KMH(105), bus: KMH(80) };
 export const TYRES = { four: 17, two: 15.5, wet: 0.42 }, HARDER = { top: 1.38, accel: 1.18 };
 
 export class Vehicle {
@@ -54,7 +56,7 @@ export class Vehicle {
 
   /** drive: {gas -1..1 (negative brakes, then reverses), steer -1..1 (positive is right), hand, limit (top speed allowed right now), push (flat out), wet 0..1} */
   update(dt, drive) {
-    const S = this.spec, f = this.dir, l = { x: f.z, z: -f.x }; let v = this.vel.x * f.x + this.vel.z * f.z, side = this.vel.x * l.x + this.vel.z * l.z; const wet = drive.wet ?? 0, dead = this.dent >= 1, top = S.top * (drive.push ? HARDER.top : 1) * (1 - 0.4 * this.dent * this.dent), pull = S.accel * (drive.push ? HARDER.accel : 1) * (1 - 0.45 * this.dent), hold = (S.wheels === 2 ? TYRES.two : TYRES.four) * (1 - TYRES.wet * wet); const v0 = v, g = dead ? Math.min(0, drive.gas) : drive.hand && this.air <= 0 ? Math.min(drive.gas, 0.35) : drive.gas; this.gas = Math.max(0, g); this.hit = 0;
+    const S = this.spec, f = this.dir, l = { x: f.z, z: -f.x }; let v = this.vel.x * f.x + this.vel.z * f.z, side = this.vel.x * l.x + this.vel.z * l.z; const wet = drive.wet ?? 0, dead = this.dent >= 1, top = (drive.push && !S.boat ? Math.max(S.top, FLAT[this.kind] ?? KMH(120)) : S.top) * (1 - 0.4 * this.dent * this.dent), pull = S.accel * (drive.push ? HARDER.accel : 1) * (1 - 0.45 * this.dent), hold = (S.wheels === 2 ? TYRES.two : TYRES.four) * (1 - TYRES.wet * wet); const v0 = v, g = dead ? Math.min(0, drive.gas) : drive.hand && this.air <= 0 ? Math.min(drive.gas, 0.35) : drive.gas; this.gas = Math.max(0, g); this.hit = 0;
     if (this.air <= 0) {
       if (g > 0.02) v = v < -0.3 ? Math.min(0, v + S.brake * dt) : v + pull * g * Math.max(v > S.top * 1.02 && !drive.push ? -0.35 : 0, 1 - (v / top) ** 2) * dt;
       else if (g < -0.02) v = v > 0.4 ? Math.max(0, v + S.brake * (1 - 0.45 * wet) * g * dt) : Math.max(-S.reverse, v + S.accel * 0.6 * g * dt);
@@ -66,7 +68,7 @@ export class Vehicle {
     const want = drive.steer * S.steer / (1 + (Math.abs(v) / 10) ** 1.4); this.steer += (want - this.steer) * damp(Math.abs(want) < Math.abs(this.steer) ? 9 : 5.5, dt);
     this.turn = this.air > 0 ? this.turn : clamp((-v * Math.tan(this.steer)) / S.base * (drive.hand && Math.abs(v) > 4 ? 1.5 : 1), -2.4, 2.4);
     // Faster than the tyres can hold: the nose runs wide, the back steps out, and there is nothing to do but wait and brake.
-    if (this.air <= 0) { const lat = Math.abs(v * this.turn); if (lat > hold && !drive.hand) { const x = lat / hold; this.over += (Math.min(1, (x - 1) * 1.6) - this.over) * damp(6, dt); this.turn /= x ** 0.8; side -= Math.sign(this.turn) * Math.min(9, lat - hold) * dt * 1.1; if (v > S.top * 1.12) this.whirl += Math.sign(this.turn) * this.over * 2.6 * dt; } else this.over *= 1 - damp(3, dt); }
+    if (this.air <= 0) { const lat = Math.abs(v * this.turn); if (S.wheels === 2 && !drive.hand && lat > hold * (drive.push ? 1.3 : 0.96)) { this.turn *= (hold * (drive.push ? 1.3 : 0.96)) / lat; } /* a rider does not ask for more than that */ const lat2 = Math.abs(v * this.turn); this.lost = this.over > 0.3 && S.wheels === 2 && v > 24 ? (this.lost ?? 0) + dt : 0; if (lat2 > hold && !drive.hand) { const lat = lat2, x = lat / hold; this.over += (Math.min(1, (x - 1) * 1.6) - this.over) * damp(6, dt); this.turn /= x ** 0.8; side -= Math.sign(this.turn) * Math.min(9, lat - hold) * dt * 1.1; if (v > S.top * 1.12) this.whirl += Math.sign(this.turn) * this.over * 2.6 * dt; } else this.over *= 1 - damp(3, dt); }
     this.vel.x = f.x * v + l.x * side; this.vel.z = f.z * v + l.z * side; this.yaw = wrapAngle(this.yaw + (this.turn * (1 - Math.min(0.8, Math.abs(this.whirl) * 0.3)) + this.whirl) * dt); this.whirl *= 1 - damp(this.air > 0 ? 0.3 : 2.4, dt); if (Math.abs(this.whirl) < 0.01) this.whirl = 0;
 
     // Slices short enough that nothing can be passed through.
@@ -78,7 +80,8 @@ export class Vehicle {
     else { this.air = this.vy = 0; this.pos.y += (e.y - this.pos.y) * damp(e.y > this.pos.y ? 26 : 20, dt); }
     const t = damp(this.air > 0 ? 1.5 : 13, dt); this.pitch += (e.pitch - this.pitch) * t; this.roll += (e.roll - this.roll) * t;
     this.v = this.vel.x * Math.sin(this.yaw) + this.vel.z * Math.cos(this.yaw); this.spin += (this.v * dt) / 0.35; const a = clamp((this.v - v0) / dt, -14, 10);
-    this.dive += (-a * 0.0036 - this.dive) * damp(7, dt); const tip = clamp(Math.atan((this.v * this.turn) / CENTRE), -0.78, 0.78); this.lean += ((S.wheels === 2 ? tip : -tip * 0.09) - this.lean) * damp(S.wheels === 2 ? 7 : 6, dt);
+    this.dive += (-a * 0.0036 - this.dive) * damp(7, dt); const tip = clamp(Math.atan((this.v * this.turn) / CENTRE), -0.78, 0.78); this.lean += ((S.wheels === 2 ? tip : -tip * 0.09) - this.lean) * damp(S.wheels === 2 ? Math.max(3.6, 7.5 - Math.abs(this.v) * 0.14) : 6, dt); /* a fast bike is slower to lay over */
+    if (S.wheels === 2) { const up = drive.push && g > 0.9 && this.v > 1.5 && this.v < 13 && Math.abs(this.steer) < 0.12 && this.air <= 0 ? (S.accel > 9 ? 0.42 : 0.2) : g < -0.6 && this.v > 9 && this.air <= 0 ? -0.1 : 0; this.rear = (this.rear ?? 0) + (up - (this.rear ?? 0)) * damp(up ? 2.6 : 4.2, dt); }
   }
 
   /** Carried along a line worked out beforehand, by somebody who knows the way: only the ground under it is felt. */

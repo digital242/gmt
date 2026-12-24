@@ -108,7 +108,7 @@ export class Rig {
     for (const s of ['L', 'R']) {
       const S = s === 'L' ? 1 : -1, o = S > 0 ? 15 : 18, q = S > 0 ? 21 : 26, p = frac(this.phase + (S > 0 ? 0 : 0.5)), u = p < 0.6 ? lerp(1, -1, p / 0.6) : lerp(-1, 1, smooth(0.6, 1, p)), up = p < 0.6 ? 0 : Math.sin(((p - 0.6) / 0.4) * Math.PI) * 0.07 * go; if (go && c.onStep && p < c.dt / T) c.onStep(v);
       const fx = (a[q] + (v ? (c.vx / v) * u * A * go : 0) / k) * k, fy = this.ankle + (a[q + 1] + up) * k + this.footY[s], fz = (a[q + 2] + (v ? (c.vz / v) * u * A * go : 0) / k) * k; this.leg(s, new V(fx, fy, fz), a[q + 3], 0.22 + a[q + 4]);
-      this.arm(s, new V(a[o] * k, a[o + 1] * k, a[o + 2] * k), new V(S * lerp(0.6, 1, a[S > 0 ? 32 : 33]), lerp(-0.9, 0.12, a[S > 0 ? 32 : 33]), -0.35)); this.set('hand' + s, 0, 0, -S * 0.05); this.set('fingers' + s, 0, 0, -S * a[31]);
+      this.arm(s, new V(a[o] * k, (a[o + 1] + (c.tilt ?? 0) * a[o + 2]) * k, a[o + 2] * k), new V(S * lerp(0.6, 1, a[S > 0 ? 32 : 33]), lerp(-0.9, 0.12, a[S > 0 ? 32 : 33]), -0.35)); this.set('hand' + s, 0, 0, -S * 0.05); this.set('fingers' + s, 0, 0, -S * a[31]);
     }
   }
   /** In a scene: walking, standing or on one knee, with the hands wherever they are needed. c.arms: { L, R } measured from the feet; c.hold 0..1. */

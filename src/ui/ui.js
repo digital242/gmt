@@ -57,6 +57,8 @@ export class UI {
   wanted(n, left = 0, most = 5) { const e = $('#stars'); e.classList.toggle('on', n > 0); if (!e.children.length) e.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z"/></svg>'.repeat(most); if (n !== this.many) { this.many = n; [...e.children].forEach((s, i) => s.classList.toggle('lit', i < n)); } e.classList.toggle('going', n > 0 && left < 10); }
   /** How fast, or null when on foot. */
   speed(v, fast) { const e = $('#speed'), on = v !== null; e.classList.toggle('on', on); if (!on) return; const t = String(Math.round(v)); if (e.firstChild.textContent !== t) e.firstChild.textContent = t; e.classList.toggle('fast', !!fast); }
+  /** Where it will hit. open: how wide, in pixels, or null to put it away. on: a friend, a foe, or nobody. */
+  cross(open, on = '') { const e = $('#cross'); e.classList.toggle('on', open !== null); if (open === null) return; e.className = `on ${on}`; e.firstChild.style.inset = `${-open.toFixed(0)}px`; }
   /** His eyes close, and open somewhere else. */
   blink(on) { $('#blink').classList.toggle('on', on); }
   fighting(on) { document.body.classList.toggle('fight', on); }

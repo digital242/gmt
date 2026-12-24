@@ -50,6 +50,7 @@ export class Crash {
     for (const q of loose) done.add(q), this.#slide(q, dt, w);
     for (const v of this.shoved) { if (v === w.ride || !w.parked.includes(v)) { this.shoved.delete(v); continue; } v.update(dt, { gas: 0, steer: 0, hand: true, wet: w.wet }); if (Math.hypot(v.vel.x, v.vel.z) < 0.12 && Math.abs(v.whirl ?? 0) < 0.1) { v.vel.x = v.vel.z = v.v = v.whirl = 0; v.settle(); if (this.bare.has(v)) v.block(false); this.shoved.delete(v); } }
     const list = [...movers.map((v) => [v, v.vel.x, v.vel.z]), ...loose.filter((q) => q.body).map((q) => [q, q.body.vx, q.body.vz])].filter(([, x, z]) => x * x + z * z > 1.4); if (list.length) { this.#people(w.crowd, list, dt, w); if (w.citizens) this.#people(w.citizens, list, dt, w); if (w.town) this.#people(w.town, list, dt, w); if (w.hero) this.#onFoot(w.hero, list); for (const f of w.fighters ?? []) this.#fighter(f, list, w); }
+    if (w.hero) { const go = T.filter((q) => !q.body && q.v > 3 && Math.abs(q.pos.x - w.hero.pos.x) < 7 && Math.abs(q.pos.z - w.hero.pos.z) < 7).map((q) => [q, Math.sin(q.yaw) * q.v, Math.cos(q.yaw) * q.v]); if (go.length) this.#onFoot(w.hero, go); }
     for (const f of this.falls) this.#fall(f, dt); this.falls = this.falls.filter((f) => !f.gone && near(f, 95) && !(f.t > 45 && w.cam && ((f.pos.x - w.cam.x) * w.cam.fx + (f.pos.z - w.cam.z) * w.cam.fz < -3 || f.t > 150)));
   }
   #blow(a, b, hit, s, w) {
@@ -80,6 +81,9 @@ export class Crash {
   #onFoot(h, list) { if ((this.sore = (this.sore ?? 0) - 0.02) > 0) return; for (const [v, vx, vz] of list) { const sp = Math.hypot(vx, vz); if (sp < 3 || Math.abs(h.pos.y - v.pos.y) > 1.3) continue; for (const [a, r] of v.spec.discs) if (Math.hypot(h.pos.x - v.pos.x - Math.sin(v.yaw) * a, h.pos.z - v.pos.z - Math.cos(v.yaw) * a) < r + 0.34) { this.sore = 1.2; this.cues.push({ type: 'me', speed: sp, x: v.pos.x, y: v.pos.y, z: v.pos.z }); return; } } }
   /** Somebody who is in the middle of a fight, and in the middle of the road. */
   #fighter(f, list, w) { if (f.down || f.gone) return; for (const [v, vx, vz] of list) { const sp = Math.hypot(vx, vz); if (sp < 3 || Math.abs(f.pos.y - v.pos.y) > 1.3) continue; for (const [a, r] of v.spec.discs) if (Math.hypot(f.pos.x - v.pos.x - Math.sin(v.yaw) * a, f.pos.z - v.pos.z - Math.cos(v.yaw) * a) < r + 0.32) { this.cues.push({ type: 'foe', f, speed: sp, x: v.pos.x, z: v.pos.z, y: v.pos.y, mine: v === w.ride }); return; } } }
+
+  /** Somebody goes down for a reason that has no wheels: a shot, a blast. Never a child. from: { list, by } they belong to. */
+  drop(q, from, vx, vz, dead) { if (KIDS.has(q.kind) || q.gone) return null; const i = from.list.indexOf(q); if (i >= 0) from.list.splice(i, 1); if (q.key && from.by) { from.by.delete(q.key); (from.lost ??= new Map()).set(q.key, from.t + (dead ? 1400 : 120)); } q.gone = true; const f = this.throw(q, vx, vz, dead); f.vy *= 0.5; return f; }
 
   // ------------------------------------------------------------------ the fall
   /** Somebody leaves the ground. */

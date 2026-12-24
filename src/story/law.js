@@ -3,9 +3,9 @@
 // Pure logic: no rendering, no DOM.
 import { CIVIC, PLACES } from '../world/atlas.js';
 
-export const MINUTE = 60, MOST = 3, BAIL = [0, 100, 300, 700], TERM = [0, 20, 35, 50];
+export const MINUTE = 60, MOST = 3, BAIL = [0, 100, 300, 700], TERM = [0, 120, 150, 180];
 /** what: [how many stars at least, how many more on top of what there are already]. The fourth and fifth belong to the army. */
-export const CRIMES = { theft: [1, 0], brawl: [1, 0], ram: [1, 0], officer: [2, 0], down: [1, 0], kill: [2, 1] };
+export const CRIMES = { theft: [1, 0], brawl: [1, 0], ram: [1, 0], officer: [2, 0], shots: [1, 0], rob: [2, 0], down: [1, 0], kill: [2, 1] };
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 /** The lock-ups: a barred room against the front wall of every police station. x, z: the middle of the floor; yaw: which way its bars look; out: where one stands afterwards. */
 export const CELL = { w: 3.4, d: 2.7, h: 2.8 };
@@ -14,7 +14,7 @@ export class Law {
   constructor() { this.stars = 0; this.t = 0; this.grab = 0; this.jail = null; this.times = 0; this.killed = 0; this.words = []; this.lines = []; this.cues = []; this.seen = false; this.said = new Set(); }
   #once(id) { if (this.said.has(id)) return false; this.said.add(id); return true; }
   /** Somebody has seen you do it. */
-  crime(what) { if (this.jail) return; const [least, more] = CRIMES[what] ?? [1, 0], was = this.stars; this.stars = Math.min(MOST, Math.max(least, was + (was ? more : 0))); this.t = 0; if (what === 'kill') this.killed++; if (this.stars > was) this.cues.push(['stars', this.stars]); if (this.#once('first')) this.lines.push(['One star: the police are looking for you. Stay out of their hands for a minute', 5]); if (what === 'kill' && this.#once('kill')) this.lines.push(['He does not get up. Everybody saw', 5]); }
+  crime(what) { if (this.jail) return; const [least, more] = CRIMES[what] ?? [1, 0], was = this.stars; this.stars = Math.min(MOST, Math.max(least, was + (was ? more : 0))); this.t = 0; if (what === 'kill') this.killed++; if (this.stars > was) this.cues.push(['stars', this.stars]); if (this.#once('first')) this.lines.push(['The police are looking for you. Every star takes a minute to go out. Stay out of their hands', 5]); if (what === 'kill' && this.#once('kill')) this.lines.push(['He does not get up. Everybody saw', 5]); }
   /** All is forgiven, or never happened. */
   clear() { this.stars = 0; this.t = 0; this.grab = 0; }
   /** Seconds until the next star goes out. */
@@ -27,10 +27,10 @@ export class Law {
     if (!w.off && (this.grab > 1.1 || (w.beaten && near < 6))) this.arrest(w.pos);
   }
   /** To the nearest station, by the shortest way. */
-  arrest(p) { const s = Math.max(1, this.stars), i = LOCKUPS.reduce((b, c, k) => (far(c, p) < far(LOCKUPS[b], p) ? k : b), 0); this.jail = { i, left: TERM[s], of: TERM[s], bail: BAIL[s], open: false }; this.times++; this.clear(); this.cues.push(['jail', i]); this.words.push(['A policeman', ['Got you. Hands. The other hand as well.', 'You again. I have kept your bench warm.', 'Run, run, they always run. And then they sit.'][this.times % 3]]); this.lines.push([`Locked up at ${LOCKUPS[i].name}`, 5]); }
+  arrest(p) { const s = Math.max(1, this.stars), i = LOCKUPS.reduce((b, c, k) => (far(c, p) < far(LOCKUPS[b], p) ? k : b), 0); this.jail = { i, left: TERM[s], of: TERM[s], stars: s, bail: BAIL[s], open: false }; this.times++; this.clear(); this.cues.push(['jail', i]); this.words.push(['A policeman', ['Got you. Hands. The other hand as well.', 'You again. I have kept your bench warm.', 'Run, run, they always run. And then they sit.'][this.times % 3]]); this.lines.push([`Locked up at ${LOCKUPS[i].name}`, 5]); }
   #open(how) { const J = this.jail; J.open = true; this.cues.push(['free', J.i, how], 'keep'); this.words.push(['A policeman', how === 'paid' ? 'Paid in full. Mind the step, and mind other people’s bikes.' : 'Time. Out you go. Next time, buy one.']); this.jail = null; }
   offer(w) { const J = this.jail; if (!J || J.open) return null; const poor = w.works.money < J.bail; return { text: poor ? `Bail: Rs\u00a0${J.bail}. You have Rs\u00a0${Math.floor(w.works.money)}` : `Pay the bail, Rs\u00a0${J.bail}`, short: 'Bail', go: () => { if (!w.works.pay(J.bail)) return; this.cues.push('coin'); this.#open('paid'); } }; }
-  goal() { const J = this.jail; if (J) return { head: 'Locked up', sub: `Out in ${Math.ceil(J.left)} seconds, or pay the bail` }; return null; }
+  goal() { const J = this.jail; if (J) return { head: 'Locked up', sub: `Released in ${Math.floor(Math.ceil(J.left) / 60)}:${String(Math.ceil(J.left) % 60).padStart(2, '0')}, or pay the bail` }; return null; }
   save() { const { stars, t, times, killed, jail } = this; return { stars, t, times, killed, jail: jail && { ...jail }, said: [...this.said] }; }
   load(s) { Object.assign(this, new Law()); if (!s) return; Object.assign(this, { stars: s.stars ?? 0, t: s.t ?? 0, times: s.times ?? 0, killed: s.killed ?? 0, jail: s.jail ? { ...s.jail } : null, said: new Set(s.said ?? []) }); }
   static good(s) { const n = (v) => typeof v === 'number' && Number.isFinite(v); return n(s.stars) && s.stars >= 0 && s.stars <= 5 && n(s.t) && (s.jail === null || (LOCKUPS[s.jail?.i] && n(s.jail.left) && n(s.jail.bail))); }

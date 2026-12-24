@@ -1,5 +1,6 @@
 // How fast the story comes at you. After every finished mission there are ten minutes that belong to nobody but you: no goal, no
 // ambush, nobody waiting. Or it goes straight on; or it sleeps altogether, and the country is simply yours. Pure logic: no rendering, no DOM.
+import { reward } from './reward.js';
 export const BREAK = 600, MODES = { breaks: 'With ten-minute breaks', on: 'Straight on', free: 'Free play, no story' };
 /** Stages of the city chapter in which it is waiting for you to walk into something. */
 const WAITS = new Set(['wait', 'road', 'bank', 'den', 'car', 'van', 'tower']);
@@ -19,7 +20,7 @@ export class Pace {
   go(quiet = false) { if (this.mode === 'breaks' && this.left > 0) { this.left = 0; if (!quiet) this.lines.push(['The story goes on', 3]); this.cues.push('on'); } }
   /** done: how many missions are behind you. on: is time passing for you, or is a scene being watched. */
   update(dt, done, on = true) {
-    this.brawl = Math.max(0, this.brawl - dt); if (this.count === null) this.count = done; else if (done !== this.count) { const more = done > this.count; this.count = done; if (more && this.mode === 'breaks') { this.left = BREAK; this.warned = false; this.lines.push(['Mission done. The next ten minutes are your own: go and look around', 6]); this.cues.push('rest'); } }
+    this.brawl = Math.max(0, this.brawl - dt); if (this.count === null) this.count = done; else if (done !== this.count) { const more = done > this.count; if (more) { let sum = 0; for (let i = this.count + 1; i <= done; i++) sum += reward(i); this.cues.push(['paid', done, sum]); } this.count = done; if (more && this.mode === 'breaks') { this.left = BREAK; this.warned = false; this.lines.push(['Mission done. The next ten minutes are your own: go and look around', 6]); this.cues.push('rest'); } }
     if (!on || this.left <= 0) return; this.left -= dt; if (!this.warned && this.left < 60) { this.warned = true; this.lines.push(['One more minute, and the story goes on', 4]); } if (this.left <= 0) { this.left = 0; this.lines.push(['The story goes on', 3]); this.cues.push('on'); }
   }
   get clock() { const s = Math.ceil(this.left); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }

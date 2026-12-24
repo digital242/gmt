@@ -24,6 +24,20 @@ export const PRICE = {
 };
 
 export const WELLSIDE = { rane: { x: 0.2, z: 20.6 }, tara: { x: -2.6, z: 20.5 }, hold: [[-3.35, 20.15], [-1.9, 20.0]], flank: [[3.6, 20.3], [5.0, 19.7]], hero: { x: 0.5, z: 27.4, yaw: Math.PI } };
+/** The steps of the stepwell, a flask of tea, and two people who have not decided about each other yet. */
+export const MET = {
+  name: 'met', len: 74,
+  say: [[1, 'cap', 'The steps of the well. The tea comes out of a petrol flask', 4], [5, 'say', 'Tara', 'I was not going to brake this morning. I want you to know that.'], [9, 'say', 'Hedzi', 'You braked.'], [11.4, 'say', 'Tara', 'Because you did not jump. Everybody jumps. You stood there and listened to my engine.'], [16.4, 'say', 'Hedzi', 'It knocks. Third cylinder.'], [19.4, 'say', 'Tara', 'Eight years I have driven that car. You are the first who heard it.'],
+    [24, 'cap', 'She was nineteen. A sick father, and four hundred rupees from a man with a cane', 5], [29.6, 'say', 'Tara', 'My father died that spring. The loan did not. So I drive for Rane, and every month I owe him more.'], [35.4, 'say', 'Hedzi', 'How much is it now?'], [37.8, 'say', 'Tara', 'I stopped asking. What about you? Nobody in this town has your nose.'], [42.6, 'say', 'Hedzi', 'I was left in a bin. Over there. A man who mends cars carried me home under his coat.'], [48, 'cue', 'lullaby'], [48.6, 'cap', 'Something hums, a long way down. They both look at the gate', 4], [53, 'say', 'Tara', 'So neither of us came here on purpose.'], [56.6, 'say', 'Hedzi', 'You drive. I fix. He has five books.'], [60.4, 'say', 'Tara', 'And when there are no books left?'], [63, 'say', 'Hedzi', 'Then you drive where you like.'], [66, 'say', 'Tara', 'Then you may sit in front.'], [69.4, 'cap', 'That is how it began: with a brake, and a knock in the third cylinder', 4.4]],
+  sky: (t, from) => from,
+  at(t, from) {
+    const H = { x: 0.78, z: 25.5 }, T = { x: -0.62, z: 25.2 }, well = { x: 0, z: 19 }, hum = ease(t, 47.8, 49) - ease(t, 53.4, 54.6), pour = ease(t, 0.4, 1.2) - ease(t, 3.6, 4.4), give = ease(t, 4, 4.8) - ease(t, 7.6, 8.4), cup = ease(t, 5.4, 6.4), sip = (a) => ease(t, a, a + 0.7) - ease(t, a + 2, a + 2.8), h = to(from, { ...H, yaw: hum > 0.5 ? face(H, well) : face(H, T) }, t, 1.2), hs = sip(13.4) + sip(33) + sip(58.4), ts = sip(21.6) + sip(40.2), there = ease(t, 43.4, 44.2) - ease(t, 46.4, 47.2);
+    return {
+      actors: { hero: { ...h, look: hum > 0.5 ? 0 : 0.05 + Math.sin(t * 0.6) * 0.08, gaze: hs * -0.12, arms: there > 0.05 ? { R: [lerp(-0.12, -0.52, there), lerp(1.08, 1.4, there), lerp(0.36, 0.42, there)] } : { R: [lerp(-0.16, -0.05, hs), lerp(1.08, 1.47, hs), lerp(0.34, 0.2, hs)] }, hold: Math.max(cup, there) }, tara: { ...T, yaw: hum > 0.5 ? face(T, well) : face(T, H), speed: 0, look: -0.05 + Math.sin(t * 0.5 + 1) * 0.1, gaze: pour * 0.35 - ts * 0.12, arms: { R: [lerp(lerp(-0.16, -0.06, give), -0.05, ts), lerp(lerp(1.06, 1.16, give), 1.44, ts), lerp(lerp(0.32, 0.55, give), 0.2, ts)], ...(pour > 0.05 && { L: [0.06, lerp(1.0, 1.24, pour), 0.36] }) }, hold: 1 } },
+      cam: along([[0, 3.6, 1.7, 30.6, 0, 1.2, 25], [4, 2.2, 1.45, 28.2, 0, 1.25, 25.2], [8, 1.7, 1.55, 27.1, -0.6, 1.4, 25.2], [13, -1.5, 1.55, 26.9, 0.7, 1.42, 25.5], [18, -1.35, 1.5, 26.7, 0.75, 1.45, 25.5], [22, 1.75, 1.5, 26.9, -0.6, 1.42, 25.2], [30, 1.5, 1.45, 26.6, -0.62, 1.46, 25.2], [36, 0.4, 1.5, 28.1, 0.05, 1.35, 25.3], [42, -1.4, 1.55, 26.8, 0.75, 1.46, 25.5], [47, -1.2, 1.7, 27.6, 0.5, 1.4, 25], [51, 0.1, 1.9, 28.6, 0, 1.1, 21], [56, 1.7, 1.5, 27, -0.5, 1.42, 25.2], [62, -1.3, 1.5, 26.8, 0.7, 1.44, 25.5], [67, 1.6, 1.5, 26.9, -0.55, 1.44, 25.2], [74, 2.9, 2.0, 30.4, 0.1, 1.2, 25]], t),
+    };
+  },
+};
 /** He is waiting at the gate where it all began. */
 export const TAKEN = {
   name: 'taken', len: 24,
@@ -141,4 +155,4 @@ export const ASHA = {
       cam: along([[0, 0.4, y + 1.7, -465.6, 0, y + 1.45, -468.4], [4, 1.3, y + 1.66, -466.4, 0.55, y + 1.4, -468.4], [10, 2.3, y + 1.68, -467.3, 0.55, y + 1.42, -468.4], [17, 2.5, y + 1.72, -469.6, 0.5, y + 1.42, -468.2], [21.6, 1.7, y + 1.8, -468.9, 0.3, y + 1.4, -465], [27, 0.3, y + 1.95, -467.8, 0.3, y + 1.6, -462], [29.6, 0.3, y + 1.95, -464.4, 0.3, y + 1.4, -455], [32.4, 0.3, y + 1.6, -457.4, 0.6, y - 4, -440], [36.4, 3, y - 1.4, -443, 0.6, y - 1, -462], [41, 7, y - 6.6, -434, 0.4, y - 1, -462], [44.4, 0.6, y + 1.7, -452, 0.3, y + 1.4, -463], [46.6, 0.3, y + 1.9, -460.4, 0.3, y + 1.4, -466], [48.2, 0.3, y + 1.72, -463.6, 0.3, y + 1.5, -466], [51.4, 0.5, y + 1.6, -466.7, 0.3, y + 1.5, -464.9], [60, 0.35, y + 1.6, -466.5, 0.3, y + 1.52, -464.9], [68, 0.35, y + 1.7, -467.9, 0.3, y + 1.4, -464.9]], t) };
   },
 };
-export const SCENES = { mother: MOTHER, asha: ASHA, price: PRICE, taken: TAKEN, broken: BROKEN, lane: LANE, father: FATHERS, humbled: HUMBLED, together: TOGETHER, verse: VERSE };
+export const SCENES = { met: MET, mother: MOTHER, asha: ASHA, price: PRICE, taken: TAKEN, broken: BROKEN, lane: LANE, father: FATHERS, humbled: HUMBLED, together: TOGETHER, verse: VERSE };

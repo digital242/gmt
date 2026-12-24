@@ -18,6 +18,10 @@ export const SITES = [
   { id: 'bar1', kind: 'bar', name: 'The Anchor bar', x: 2763.8, z: 343.8, yaw: -3.009, w: 18, d: 22, hue: 0x2f6a7a },
   { id: 'bar2', kind: 'bar', name: 'The Three Lamps bar', x: 3436.9, z: -1890, yaw: 2.877, w: 18, d: 22, hue: 0x8a4a22 },
   { id: 'bar3', kind: 'bar', name: 'The Samudra beach bar', x: 162.8, z: 310, yaw: 3.124, w: 18, d: 22, hue: 0xe08a2a, beach: true },
+  { id: 'arms1', kind: 'arms', name: 'Gabbar Weapons Shop, Dheradhun', sign: 'GABBAR WEAPONS SHOP', x: -221.5, z: -80.5, yaw: 1.571, w: 14, d: 13, hue: 0x4a3a2a },
+  { id: 'arms2', kind: 'arms', name: 'Gabbar Weapons Shop, Bada Bazaar', sign: 'GABBAR WEAPONS SHOP', x: 2719.9, z: -2027.9, yaw: 1.547, w: 15, d: 20, hue: 0x3a4a3a },
+  { id: 'arms3', kind: 'arms', name: 'Gabbar Weapons Shop, downtown', sign: 'GABBAR WEAPONS SHOP', x: 2828.5, z: 33.7, yaw: -1.571, w: 20, d: 15.5, hue: 0x5a2a22 },
+  { id: 'arms4', kind: 'arms', name: 'Gabbar Weapons Shop, Station Road', sign: 'GABBAR WEAPONS SHOP', x: 3801.9, z: -2469.2, yaw: -1.329, w: 15, d: 13.6, hue: 0x2f4256 },
 ].map((q) => ({ ...q, s: Math.sin(q.yaw), c: Math.cos(q.yaw) }));
 export const HOLY = SITES.filter((q) => ['temple', 'mosque', 'church'].includes(q.kind));
 /** From the frame of a site to the world, and back. */
@@ -35,6 +39,6 @@ export const OPEN = { club: [20, 4], bar: [16, 2] };
 const LIT = {
   temple: [[0, 4.4, 2, 2, false], [0, 3.4, -12, 2.6, false], [-9, 4.4, 18.5, 2.4, true], [9, 4.4, 18.5, 2.4, true]], mosque: [[0, 4.2, -14, 2.8, false], [-9, 4.2, -14, 2.4, false], [9, 4.2, -14, 2.4, false], [-8.5, 4.4, 17.4, 2.4, true], [8.5, 4.4, 17.4, 2.4, true]], church: [[0, 5, 2, 2.6, false], [0, 5, -7, 2.6, false], [0, 4, -16, 2.8, false], [-4.2, 4.4, 17.4, 2.2, true], [4.2, 4.4, 17.4, 2.2, true]],
   station: [[0, 8, -9, 3.6, false], [0, 8, 0, 3.6, false], [0, 8, 6, 3, false], [-20, 4.4, -18, 2.4, true], [20, 4.4, -18, 2.4, true], [-18, 5, 14.4, 2.6, true], [18, 5, 14.4, 2.6, true]], hotel: [[-4, 4.4, 13, 2.6, true], [4, 4.4, 13, 2.6, true], [-16, 4.4, 13, 2.4, true], [16, 4.4, 13, 2.4, true], [0, 4, 8, 2.6, true]], gate: [[-24, 5, -26, 2.6, true], [24, 5, -26, 2.6, true], [-24, 5, 2, 2.6, true], [24, 5, 2, 2.6, true], [0, 6, 14, 3, true], [-24, 5, 26, 2.4, true], [24, 5, 26, 2.4, true]],
-  club: [[11, 3.6, -7, 3, false], [11, 3.6, 1, 3, false], [-10, 3.2, 3, 2.6, false], [-10, 3.2, -7, 2.6, false], [0, 4.6, -4, 3.4, false], [0, 4, 8, 3, false], [0, 4, 16, 2.6, true]], bar: [[-4, 3, -4, 2.2, false], [4, 3, -4, 2.2, false], [0, 3, 3, 2.2, false], [0, 3.6, 10, 2, true]],
+  club: [[11, 3.6, -7, 3, false], [11, 3.6, 1, 3, false], [-10, 3.2, 3, 2.6, false], [-10, 3.2, -7, 2.6, false], [0, 4.6, -4, 3.4, false], [0, 4, 8, 3, false], [0, 4, 16, 2.6, true]], arms: [[-3.4, 3.2, -2, 2.6, false], [3.4, 3.2, -2, 2.6, false], [0, 3.2, 2.6, 2.4, false], [0, 3.6, 7.4, 2, true]], bar: [[-4, 3, -4, 2.2, false], [4, 3, -4, 2.2, false], [0, 3, 3, 2.2, false], [0, 3.6, 10, 2, true]],
 };
 export const PLACE_LAMPS = SITES.flatMap((q) => (LIT[q.kind] ?? []).map(([x, y, z, k, night]) => { const p = out(q, x, z); return [p.x, y, p.z, k, night, q]; }));

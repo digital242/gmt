@@ -29,6 +29,7 @@ export const LEGEND = [
   ['track', 'Off-road track', '#b4561c', 'M4 2.5 H6.4 V21.5 H4 Z M7.4 4 H11 V7.6 H14.6 V4 H18.2 V7.6 H21 V11.2 H18.2 V14.8 H14.6 V11.2 H11 V14.8 H7.4 V11.2 H11 V7.6 H7.4 Z', [{ name: 'The dirt track', x: TRACK.lap[0].x, z: TRACK.lap[0].z }]],
   ['motors', 'Cars and bikes for sale', '#b03a6a', 'M6.4 6 H17.6 L20 11 L22 12.4 V18 H19.8 V20.4 H16.8 V18 H7.2 V20.4 H4.2 V18 H2 V12.4 L4 11 Z M7.8 8.2 L6.6 11 H17.4 L16.2 8.2 Z', room('motors', 'cycles')],
   ['shop', 'Clothes and helmets', '#8a4ac0', 'M8.5 3 L12 5.6 L15.5 3 L22 7 L19.6 11.4 L17.4 10.2 V21 H6.6 V10.2 L4.4 11.4 L2 7 Z', room('wear', 'helmets')],
+  ['arms', 'Weapon shops', '#4a4038', 'M2 7 H21 V11 H13.5 L12.6 13.4 H9.8 L8.6 20 H4 L5.6 12.4 L2 11 Z', place('arms')],
   ['gym', 'Gym', '#4a6a8a', 'M2 9.5 H4 V7 H7 V10.7 H17 V7 H20 V9.5 H22 V14.5 H20 V17 H17 V13.3 H7 V17 H4 V14.5 H2 Z', [{ name: 'Surya Gym', x: (GYM.room.x0 + GYM.room.x1) / 2, z: (GYM.room.z0 + GYM.room.z1) / 2 }]],
   ['home', 'Home and garage', '#e08a1e', 'M12 3 L22 11.5 H19 V21 H5 V11.5 H2 Z M12 12 A2.6 2.6 0 1 0 12.01 12 Z', [{ name: 'The haveli', x: (HAVELI.x0 + HAVELI.x1) / 2, z: (HAVELI.z0 + HAVELI.z1) / 2 }, { name: 'Iqbal & Son', x: 26, z: 45 }]],
 ].map(([kind, name, hex, d, spots]) => ({ kind, name, hex, d, spots: spots.map((q) => ({ name: q.name, x: q.x, z: q.z, kind })) }));

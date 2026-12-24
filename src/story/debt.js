@@ -2,6 +2,8 @@
 // It never takes the street away: it watches where you are and speaks up. Pure logic: no rendering, no DOM.
 import { clamp, wrapAngle } from '../core/math.js';
 
+/** Where she pours it. */
+export const TEA = { x: 0.5, z: 26.4 };
 const PAGES = [
   'Page one: Iqbal, garage. Paid three times over, and still owing.',
   'Eleven families, one handwriting, thirty years.',
@@ -19,8 +21,11 @@ export class Debt {
   /** w: { hero, car, riding, folk, camera: {fx, fz}, still } */
   update(dt, w) {
     this.t += dt; for (const q of this.queue) q.t -= dt; while (this.queue.length && this.queue[0].t <= 0) { const q = this.queue.shift(); this.words.push([q.name, q.text]); }
-    if (this.stage === 'wait') { if (!w.rest) this.#wait(w); } else if (this.stage === 'dash') this.#dash(dt, w); else if (this.hired) this.#together(dt, w);
+    if (this.stage === 'wait') { if (!w.rest) this.#wait(w); } else if (this.stage === 'dash') this.#dash(dt, w); else if (this.hired) { this.#together(dt, w); this.#tea(dt, w); }
   }
+  /** The two of them on the steps, before any of it began: once, and only while there is still a ledger to tear. */
+  get tea() { return this.hired && !this.told.has('met') && this.torn < 5; }
+  #tea(dt, w) { const h = w.hero, m = this.tara; if (!this.tea || w.riding || w.below || !w.quiet || !m.here || m.d > 14 || !h.free || h.ctrl.mode !== 'ground' || !h.ctrl.grounded || Math.hypot(h.pos.x - TEA.x, h.pos.z - TEA.z) > 3.2) return; this.told.add('met'); this.cues.push('met'); }
 
   // ------------------------------------------------------------------ outside the garage
   #wait(w) {
@@ -37,8 +42,8 @@ export class Debt {
   fix(w) { const h = w.hero, v = w.car; h.ctrl.yaw = Math.atan2(v.pos.x - h.pos.x, v.pos.z - h.pos.z); h.ctrl.crouching = false; this.cues.push('mend'); h.busy('mend', 3.2, () => { this.cues.push('starts'); this.hire(w); }); }
   /** quiet: without the conversation, for the tests and for coming back grown. */
   hire(w, quiet = false) {
-    const v = w.car; if (this.stage === 'dash') { v.driven = false; v.vel.x = v.vel.z = v.v = 0; v.settle(); } this.stage = 'done'; this.t = 0; this.queue = []; this.meet(w);
-    if (!quiet) this.tell(['Tara', 'Listen to that. You are hired. The pay is terrible.'], ['Tara', 'I drive for Rane until I am paid off. I am never paid off.'], ['Tara', 'He keeps five ledgers on five streets. No ledger, no debt. You see where I am going?']);
+    const v = w.car; if (this.stage === 'dash') { v.driven = false; v.vel.x = v.vel.z = v.v = 0; v.settle(); } this.stage = 'done'; this.t = 0; this.queue = []; if (quiet) this.told.add('met'); this.meet(w);
+    if (!quiet) this.tell(['Tara', 'Listen to that. You are hired. The pay is terrible.'], ['Tara', 'I drive for Rane until I am paid off. I am never paid off.'], ['Tara', 'He keeps five ledgers on five streets. No ledger, no debt. You see where I am going?'], ['Tara', 'I have tea. Come to the steps of the well. I do not plan crimes standing up.']);
   }
   /** She gets out, or turns up, next to you. */
   meet(w) { const h = w.hero, q = w.car && Math.hypot(w.car.pos.x - h.pos.x, w.car.pos.z - h.pos.z) < 8 ? w.car.exit(h.pos) : null; this.tara.join(q ? { ...q, yaw: w.car.yaw } : this.#beside(h), w.trail); }
@@ -59,7 +64,7 @@ export class Debt {
   tear(p, h) { h.ctrl.yaw = Math.atan2(p.book[0] - h.pos.x, p.book[1] - h.pos.z); h.ctrl.crouching = false; h.busy('mend', 1.5, () => { p.torn = true; this.cues.push(['torn', p]); const n = this.torn; this.page = PAGES[this.crew.posts.indexOf(p)]; if (n === 5) this.tell([this.tara.f.name, 'Five books. He will feel that in his teeth.']); }); }
 
   goal(w) {
-    if (this.stage === 'wait' || this.stage === 'dash') { const v = w.car; return ['Dheradhun is open to you', `Someone is sitting in the car outside Iqbal’s garage${v ? `, ${this.#way(v.pos, w)}` : ''}`]; } if (this.stage === 'stall') return ['Fix her engine', 'At the car']; const n = this.torn; if (n === 5) return ['Five streets owe nothing', w.below ? 'Rane will hear of it. Until then both cities are yours' : 'The oldest debt points down. Take the anklet to the stepwell'];
+    if (this.stage === 'wait' || this.stage === 'dash') { const v = w.car; return ['Dheradhun is open to you', `Someone is sitting in the car outside Iqbal’s garage${v ? `, ${this.#way(v.pos, w)}` : ''}`]; } if (this.stage === 'stall') return ['Fix her engine', 'At the car']; const n = this.torn; if (this.tea && n === 0) return ['Tara has tea', `On the steps of the stepwell, ${this.#way(TEA, w)}`]; if (n === 5) return ['Five streets owe nothing', w.below ? 'Rane will hear of it. Until then both cities are yours' : 'The oldest debt points down. Take the anklet to the stepwell'];
     let best = null, d = Infinity; for (const p of this.crew.posts) { const e = Math.hypot(p.x - w.hero.pos.x, p.z - w.hero.pos.z); if (!p.torn && e < d) { d = e; best = p; } } const here = d < 14; return [`Tear up Rane’s ledgers, ${n} of 5`, here ? (this.crew.fighting.length ? 'Get to the red trunk' : `The red trunk, ${this.#way({ x: best.book[0], z: best.book[1] }, w)}`) : `${best.name[0].toUpperCase()}${best.name.slice(1)}, ${this.#way(best, w)}`];
   }
   #way(q, w) { const dx = q.x - w.hero.pos.x, dz = q.z - w.hero.pos.z, d = Math.hypot(dx, dz), f = w.camera, a = Math.atan2(-f.fz * dx + f.fx * dz, f.fx * dx + f.fz * dz), side = Math.abs(a) < 0.5 ? 'ahead' : Math.abs(a) > 2.5 ? 'behind you' : a > 0 ? 'to the right' : 'to the left'; return `${d < 20 ? Math.round(d) : Math.round(d / 5) * 5} m ${side}`; }

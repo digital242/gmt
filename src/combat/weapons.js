@@ -11,6 +11,9 @@ export const WEAPONS = {
   blade:   { name: 'Cane sword', long: 0.98, hands: 1, reach: 0.12, dmg: 1.25, effort: 0.7, uses: 20 },
   // From the shop on the first avenue. He uses the flat of it.
   katana:  { name: 'Katana', long: 1.0, hands: 2, reach: 0.05, dmg: 1.35, effort: 0.8, uses: 99 },
+  knuckles: { name: 'Brass knuckles', long: 0.12, hands: 1, reach: 0, dmg: 1.4, effort: 0.9, uses: 99 },
+  kukri:   { name: 'Kukri', long: 0.44, hands: 1, reach: 0.18, dmg: 1.45, effort: 0.9, uses: 99 },
+  machete: { name: 'Machete', long: 0.62, hands: 1, reach: 0.28, dmg: 1.55, effort: 1, uses: 99 },
   paper:   { name: 'Yesterday’s news', long: 0.42, hands: 1, reach: 0.15, dmg: 0, effort: 0.2, uses: 99 },
   spanner: { name: 'Spanner', long: 0.46, hands: 1, reach: 0.2, dmg: 1.3, effort: 1.05, uses: 26 },
 };
