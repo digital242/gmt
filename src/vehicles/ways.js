@@ -10,7 +10,7 @@ const tie = (a, b) => { if (a === b) return; const d = Math.hypot(WEB[a].x - WEB
 const line = (x0, z0, x1, z1) => { const n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / STEP)); let was = node(x0, z0); for (let i = 1; i <= n; i++) { const q = node(x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n); tie(was, q); was = q; } };
 for (const x of TX) for (let i = 0; i < TZ.length - 1; i++) if (!(x === 0 && TZ[i] === -36)) line(x, TZ[i], x, TZ[i + 1]); // the stepwell is in the way of one of them
 for (const z of TZ) for (let i = 0; i < TX.length - 1; i++) line(TX[i], z, TX[i + 1], z);
-{ let was = node(176, 36); for (let x = 184; x <= WAY.x1 - 4; x += STEP) { const q = node(x, x < 190 ? 35.9 : x > 640 ? 40 : roadZ(x)); tie(was, q); was = q; } tie(was, node(AVES_X[0], 40)); }
+{ let was = node(176, 36); for (let x = 184; x <= WAY.x1 + 5; x += STEP) { const q = node(x, x < 190 ? 35.9 : x > 640 ? 40 : roadZ(x)); tie(was, q); was = q; } tie(was, node(AVES_X[0], 40)); }
 for (const x of AVES_X) for (let i = 0; i < AVES_Z.length - 1; i++) line(x, AVES_Z[i], x, AVES_Z[i + 1]); for (const z of AVES_Z) for (let i = 0; i < AVES_X.length - 1; i++) line(AVES_X[i], z, AVES_X[i + 1], z);
 
 /** The nearest bit of road to a point: [index, distance]. */

@@ -125,7 +125,7 @@ function advanceYears(dt) {
 }
 /** The city, its people and the body you are in, all in the same instant and the same place. */
 function turnOver(to) {
-    if (youth.age) { youth.end(); reel?.pack(); }
+    if (youth.age) { youth.end(); reel?.pack(); } if (!to) calls?.clear();
     era = to; city.setEra(era); passage.set(era); grownUps(era); audio.era = era; hero.setStage(era ? 'adult' : 'baby'); cam.stage(era ? 'adult' : 'baby'); wear(era ? 'veer' : 'baby'); garage.era(era);
     if (!era && (Math.abs(hero.pos.y - terrainRaw(hero.pos.x, hero.pos.z)) > 0.5)) { const deep = hero.pos.y < -4; hero.teleport(SPAWN.x, SPAWN.z, SPAWN.yaw); if (deep) cam.snap(hero.pos, 0); } // a baby cannot be down there
     if (era && Math.abs(hero.pos.z - GRILLE.z) < 1.4 && Math.abs(hero.pos.x) < 1.7) { hero.pos.x = clamp(hero.pos.x, -1.1, 1.1); hero.pos.z = GRILLE.z + 1.1; } hero.vel.x = hero.vel.z = 0;
@@ -410,7 +410,7 @@ function simulate(dt, inp) {
   if (era && garage) { garage.around(hero.pos, QUALITY[options.quality].reach * 95); others(dt, view); }
   folk.update(dt, hero.pos, { ...cam.cam.position, ...f }, garage?.ride, crew.fighting.length ? hero.pos : null); garage?.pose(dt);
   const p = hero.pos, sp = hero.speed; still = sp > 0.08 || !hero.grounded || garage?.ride || !veer.free ? 0 : still + dt;
-  if (hero.stage === 'adult' && !change) cam.stage(garage?.ride && VIEWS(garage.ride.kind) ? garage.ride.kind : drill ? (drill.st.kind === 'work' ? 'adult' : 'gym') : hero.mode === 'swim' ? 'swim' : hero.crouching ? 'crouch' : fight > 0 || !veer.free ? 'fight' : 'adult'); else if (youth.age) cam.stage(youth.age === 'boy' && hero.crouching ? 'boylow' : youth.age);
+  if (hero.stage === 'adult' && !change) cam.stage(garage?.ride ? garage.ride.kind : drill ? (drill.st.kind === 'work' ? 'adult' : 'gym') : hero.mode === 'swim' ? 'swim' : hero.crouching ? 'crouch' : fight > 0 || !veer.free ? 'fight' : 'adult'); else if (youth.age) cam.stage(youth.age === 'boy' && hero.crouching ? 'boylow' : youth.age);
   gang.begin(); if (b && garage?.ride) b.rig.update({ dt, look: look * 0.35, lean: 0, ...(garage.ride.chauffeur ? garage.back(b.root, garage.ride, garage.from, garage.t, 1) : garage.seat(b.root)) });
   else if (b && drill?.m) { b.root.position.set(hero.pos.x, hero.pos.y, hero.pos.z); b.root.rotation.set(0, hero.yaw, 0); const pull = drill.m.held ? Math.sin(clock * 5) * 0.04 : 0; b.rig.update({ dt, mode: 'fight', pose: 'mend', at: drill.m.phase === 'tighten' && drill.m.held ? 0.05 + pull : (clock / 5) % 1, snap: 12, vx: 0, vz: 0, ground: null }); }
   else if (b && drill?.len) { b.root.position.set(hero.pos.x, hero.pos.y, hero.pos.z); b.root.rotation.set(0, hero.yaw, 0); if (drill.bed) b.rig.update({ dt, mode: 'fight', pose: 'quiet', at: 0, snap: 7, vx: 0, vz: 0, feet: false, ground: null }); else b.rig.update({ dt, mode: 'stand', speed: 0, look: Math.sin(clock) * 0.3 }); }
@@ -448,7 +448,7 @@ function others(dt, view) {
   const ev = arena.take(); if (ev.length) { crew.react(ev); for (const e of ev) blow(e); } audio.heat = crew.fighting.length ? Math.min(1, 0.6 + crew.fighting.length * 0.12) : crew.men.some((m) => !m.out && m.alarm > 0.3) ? 0.22 : 0; hurt = veer.hp < veer.max - 1 || veer.wind < 99 || (mate.here && mate.f.hp < mate.f.max - 1) ? 2.5 : Math.max(0, hurt - dt);
 }
 // ------------------------------------------------------------------ the telephone, the showrooms and the man with the whistle
-let calls = null; const VIEWS = (k) => k !== 'guest';
+let calls = null; // whoever has been rung
 /** How fast somebody else's vehicle may go on without touching anybody or anything. */
 function road(v) {
   let max = Math.min(folk.limit(v, [...(garage.ride ? [] : [veer]), ...(mate.here && mate.mode !== 'ride' ? [mate] : []), ...crew.men.filter((m) => !m.away), ...calls.allies, ...fans.here]), metro.here ? folk.limit(v, metro.crowd.list, true) : Infinity); const s = Math.sin(v.yaw), c = Math.cos(v.yaw), [end, r] = v.spec.discs[0];

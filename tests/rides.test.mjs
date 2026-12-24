@@ -1,0 +1,50 @@
+// What he owns, who comes when he calls, the shops of the first avenue and the man with the whistle. No screen.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { check } from '../src/core/chronicle.js';
+import { Collection, FINE, FLED } from '../src/story/collection.js';
+import { Works } from '../src/story/works.js';
+import { Driver, WEB, nearest, on, reach, route, start } from '../src/vehicles/ways.js';
+import '../src/vehicles/dream.js';
+import { SPEC, Vehicle } from '../src/vehicles/vehicle.js';
+import { CollisionWorld } from '../src/world/collision.js';
+import { buildMetro } from '../src/world/metro-build.js';
+import { AVES_X, AVES_Z, KERB, plot } from '../src/world/metro-plan.js';
+import { FLEET, HELMETS, OFFICERS, RACE, ROOMS, inRoom } from '../src/world/showroom-plan.js';
+
+const run = (g) => { let r; do r = g.next(); while (!r.done); return r.value; }, col = new CollisionWorld(); for (const [i, j] of [[16, 0], [16, 1], [17, 0], [17, 1], [18, 0], [18, 1], [23, 5], [23, 4]]) col.add(`m:${i},${j}`, run(buildMetro(i, j, 1)).boxes);
+const rich = (n = 50000) => { const w = new Works(); w.money = n; return w; }, W = (o = {}) => ({ pos: { x: 0, y: 0, z: 0 }, two: false, riding: null, v: 0, works: rich(), jobs: 0, open: false, busy: false, ...o }), words = (c) => c.words.splice(0).map((q) => q[1]).join(' ');
+
+test('three open shops on the first avenue: walk in, everything for sale stands inside, and a car can drive out of the door', () => {
+  for (const r of Object.values(ROOMS)) { const mid = (r.x0 + r.x1) / 2; for (let k = 0; k < 40; k++) { const z = r.front - r.dir * 3 + (r.dir * k) / 5, y = col.floor(mid, z, 0.25, 0.7); if (Math.abs(z - r.front) > 6 || (r.id === 'helmets' && z < 25)) break; assert.ok(y < 0.4 && !col.blocked(mid, z, 0.35, y + 0.45, y + 1.7), `${r.name} is shut at ${z.toFixed(1)}`); } assert.equal(plot(Math.floor(r.x0 / 40), Math.floor(r.front / 40 - (r.dir < 0 ? 0.01 : 0))).kind, r.id); assert.ok(inRoom({ ...r.seller, y: r.y }, r)); assert.ok(col.blocked(r.x0 + 0.1, (r.z0 + r.z1) / 2, 0.3, 1, 2), 'it has side walls'); }
+  for (const q of FLEET) if (ROOMS[q.from]) { const r = ROOMS[q.from], v = new Vehicle(q.kind, col, q.x, q.z, q.yaw, q.id); assert.ok(inRoom({ ...v.pos }, r), `${q.name} is in the shop`); assert.ok(Math.abs(v.pitch) < 0.03 && Math.abs(v.roll) < 0.03 && Math.abs(v.pos.y - r.y - 0.07) < 0.03, `${q.name} stands level, ${v.pitch.toFixed(2)}`); const again = v.pos.y; v.settle(); assert.equal(v.pos.y, again, 'and does not climb on to itself'); v.block(false); assert.ok(q.price > 0); }
+  const v = new Vehicle('racer', col, 705.7, 60, Math.PI, 'out'); v.block(false); for (let i = 0; i < 240; i++) v.update(1 / 60, { gas: 0.5, steer: 0, hand: false }); assert.ok(v.pos.z < 47, `the widest car gets out of the door: ${v.pos.z.toFixed(1)}`); for (const h of HELMETS) assert.ok(inRoom(h, ROOMS.helmets)); });
+
+test('eight vehicles in four kinds, two of each: scooters, super bikes, super cars and vintage cars, each with its own way of going', () => {
+  assert.equal(FLEET.length, 8); for (const [k, wheels] of [['scooter', 2], ['super', 2], ['racer', 4], ['vintage', 4]]) { assert.equal(FLEET.filter((q) => q.kind === k).length, 2); assert.equal(SPEC[k].wheels, wheels); } assert.ok(SPEC.super.top > SPEC.bike.top && SPEC.racer.top > SPEC.saloon.top && SPEC.vintage.top < SPEC.hatch.top && SPEC.scooter.top < SPEC.bike.top); assert.equal(FLEET.filter((q) => !ROOMS[q.from]).length, 3, 'three are won, not bought');
+  const flat = { floor: () => 0, resolve: () => false, add() {}, remove() {} }; for (const k of ['scooter', 'super', 'racer', 'vintage']) { const v = new Vehicle(k, flat, 0, 0, 0); for (let i = 0; i < 900; i++) v.update(1 / 60, { gas: 1, steer: 0, hand: false }); assert.ok(v.v > SPEC[k].top * 0.8 && v.v <= SPEC[k].top + 0.1, `${k} reaches ${v.v.toFixed(1)}`); for (let i = 0; i < 600; i++) v.update(1 / 60, { gas: -1, steer: 0, hand: false }); assert.ok(v.v <= 0.1, `${k} stops`); } });
+
+test('a helmet is bought once, and buying needs the money', () => {
+  const c = new Collection(), at = { x: HELMETS[1].x, y: 0.2, z: 26 }, poor = W({ pos: at, works: rich(10) }); c.offer(poor).go(); assert.equal(c.style, null); const w = W({ pos: at }), o = c.offer(w); assert.match(o.text, /Buy the black and gold one, Rs 300/); o.go(); assert.equal(c.style, 'night'); assert.equal(w.works.money, 49700); assert.doesNotMatch(c.offer(w)?.text ?? '', /Buy/); assert.match(c.offer({ ...w, pos: { ...at, x: HELMETS[2].x } }).text, /Buy the tiger/); });
+
+test('the police stop a bare head on two wheels, fine it, and leave everybody else alone', () => {
+  const o = OFFICERS[1], near = { x: o.x - 8, y: 0.14, z: o.z + 6 }, ride = (more) => W({ pos: near, two: true, riding: {}, v: 9, ...more }), c = new Collection(); c.style = 'plain'; c.update(0.1, ride()); assert.equal(c.stop, null, 'a helmet'); c.style = null; c.update(0.1, ride({ two: false })); assert.equal(c.stop, null, 'a car'); c.update(0.1, ride({ v: 0 })); assert.equal(c.stop, null, 'standing still');
+  const w = ride(); c.update(0.1, w); assert.ok(c.stop); assert.ok(c.cues.some((q) => q[0] === 'whistle')); assert.equal(c.offer(w), null, 'not while you are rolling'); c.update(0.1, ride({ v: 0 })); const f = ride({ v: 0 }); f.works = w.works; const pay = c.offer(f); assert.match(pay.text, /Pay the fine, Rs 200/); pay.go(); assert.equal(w.works.money, 50000 - FINE); assert.equal(c.dues, 0); c.update(0.1, ride()); assert.equal(c.stop, null, 'not twice in a minute');
+  c.grace = 0; c.update(0.1, ride()); assert.ok(c.stop); c.update(0.1, ride({ pos: { ...near, x: near.x - 60 } })); assert.equal(c.dues, FLED, 'riding away costs more'); assert.equal(c.stop, null); const foot = W({ pos: { x: o.x + 1, y: 0.14, z: o.z + 1 }, works: rich(150) }); c.offer(foot).go(); assert.equal(foot.works.money, 0); assert.equal(c.dues, FLED - 150, 'he takes what there is and writes the rest down');
+  for (const q of OFFICERS.slice(1)) assert.ok(AVES_X.some((x) => Math.abs(x - q.x) < 9) && AVES_Z.some((z) => Math.abs(z - q.z) < 9) && Math.min(...AVES_X.map((x) => Math.abs(x - q.x))) > 7.2 && Math.min(...AVES_Z.map((z) => Math.abs(z - q.z))) > 7.2, `${q.name} stands on a corner, not in the road`); });
+
+test('side missions give vehicles: the old car, the race and what Iqbal keeps under a sheet', () => {
+  const c = new Collection(); const n = FLEET.find((q) => q.id === 'nawab'), w = W({ pos: { x: n.x + 1.6, y: 0, z: n.z } }), faults = []; for (let i = 0; i < 3; i++) { c.offer(w, { mend: (f) => faults.push(f) }).go(); c.mended(); } assert.equal(new Set(faults).size, 3, 'three different faults'); assert.ok(c.has('nawab')); assert.equal(c.offer(w, {}), null);
+  c.update(0.1, W({ pos: { x: 27, y: 0, z: 44 }, open: true, jobs: 2 })); assert.ok(!c.has('titli')); c.update(0.1, W({ pos: { x: 27, y: 0, z: 44 }, open: true, jobs: 3 })); assert.ok(c.has('titli'));
+  const r = (x, z, more) => W({ pos: { x, y: 0.14, z }, two: true, riding: {}, v: 15, ...more }); c.offer(r(RACE.start.x, RACE.start.z, { v: 0 })).go(); for (let i = 0; i < 40; i++) c.update(0.1, r(RACE.start.x, RACE.start.z)); c.update(0.1, r(680, 40)); assert.equal(c.race.at, 0, 'gates count in order only'); for (const [x, z] of RACE.gates) for (let i = 0; i < 50; i++) c.update(0.1, r(x, z)); assert.ok(c.has('naagin')); assert.ok(c.best > 30 && c.best < RACE.time); words(c);
+  c.offer(r(RACE.start.x, RACE.start.z, { v: 0 })).go(); for (let i = 0; i < (RACE.time + 5) * 10; i++) c.update(0.1, r(900, 200)); assert.equal(c.race, null, 'the clock runs out'); assert.match(words(c), /Too slow/); });
+
+test('one web of roads joins both cities, and a line along it keeps to the left and off the pavement', () => {
+  const [a] = nearest({ x: 33, z: 54 }), { D } = reach(a); assert.ok(D.every((d) => d < 2500), 'every bit of road can be reached'); const [b] = nearest({ x: 872, z: 40 }), L = route(a, b); assert.ok(L.at(-1).s > 850 && L.at(-1).s < 1150, `${L.at(-1).s.toFixed(0)} m`); assert.ok(L.every((q, i) => !i || (Math.hypot(q.x - L[i - 1].x, q.z - L[i - 1].z) < 9.5 && Math.abs(Math.atan2(Math.sin(q.yaw - L[i - 1].yaw), Math.cos(q.yaw - L[i - 1].yaw))) < 0.6)), 'no jumps and no sharp corners');
+  const m = on(L, L.at(-1).s - 60); assert.ok(m.z < 39 && m.z > 37, 'on the left, going east'); const s = start({ x: 10, z: 38 }, () => false); assert.ok(s && Math.hypot(WEB[s.from].x - 10, WEB[s.from].z - 38) > 44); assert.equal(s.goal, nearest({ x: 10, z: 38 })[0]); });
+
+test('whoever drives for you waits for people, goes round whatever will not move, and arrives', () => {
+  const flat = { floor: () => 0, resolve: () => false, add() {}, remove() {} }, [a] = nearest({ x: 704, z: 40 }), [b] = nearest({ x: 904, z: 120 }), v = new Vehicle('taxi', flat, 0, 0, 0), d = new Driver(v, route(a, b)); let t = 0, worst = 0, was = { ...v.pos }; while (d.s < 40) { d.update(1 / 60); t += 1 / 60; } for (let i = 0; i < 120; i++) d.update(1 / 60, 0); assert.equal(d.speed, 0, 'he stops'); const stood = d.s; for (let i = 0; i < 400; i++) d.update(1 / 60, 0); assert.ok(d.s > stood + 2, 'he does not stand there for ever'); while (!d.done && t < 90) { d.update(1 / 60); t += 1 / 60; worst = Math.max(worst, Math.hypot(v.pos.x - was.x, v.pos.z - was.z)); was = { ...v.pos }; } assert.ok(d.done, 'he arrives'); assert.ok(Math.hypot(v.pos.x - 904, v.pos.z - 120) < 8); });
+
+test('what he owns is remembered, and a spoiled save is refused', () => {
+  const c = new Collection(); c.gain('rudra', 'bought'); c.helmets.add('tiger'); c.style = 'tiger'; c.dues = 400; c.nawab = 2; const s = JSON.parse(JSON.stringify(c.save())), d = new Collection(); d.load(s); assert.deepEqual(d.save(), c.save()); assert.ok(Collection.good(s)); for (const bad of [{ owned: ['tank'] }, { style: 'plain' }, { nawab: 9 }, { dues: -5 }, { best: null }]) assert.ok(!Collection.good({ ...s, ...bad }), JSON.stringify(bad)); const e = new Collection(); e.load(undefined); assert.equal(e.owned.size, 0, 'an older save has none of it'); assert.equal(check(null), null); });
