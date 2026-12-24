@@ -31,6 +31,14 @@ export class Audio {
   async #tape() { const c = this.ctx; await Promise.all(TAPES.map(async (n) => { try { const r = await fetch(`${import.meta.env.BASE_URL}sounds/${n}.mp3`); if (r.ok) this.rec[n] = await c.decodeAudioData(await r.arrayBuffer()); } catch { /* the made-up sounds are still there */ } })); }
   /** Play a recording once. k: how loud, rate: how high, side: -1 left to 1 right. */
   play(n, k = 1, rate = 1, side = 0) { const b = this.rec[n]; if (!b || !this.ctx || k < 0.004) return false; const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = k; if (side && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, side)); s.connect(g).connect(p).connect(this.master); } else s.connect(g).connect(this.master); s.start(); return true; }
+  /** Somebody says a line that has been recorded. file, sec: from voices.js. Whoever was speaking is cut short. */
+  async voice(file, sec) {
+    this.hush(); const c = this.ctx, k = (this.turnOf = (this.turnOf ?? 0) + 1); if (!c) return; this.said ??= new Map(); this.until = c.currentTime + sec + 0.3; let b = this.said.get(file); if (!b) { try { const r = await fetch(`${import.meta.env.BASE_URL}voice/${file}.mp3`); if (!r.ok) throw 0; b = await c.decodeAudioData(await r.arrayBuffer()); } catch { this.until = 0; return; } this.said.set(file, b); if (this.said.size > 24) this.said.delete(this.said.keys().next().value); } if (k !== this.turnOf) return;
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = 1.7; s.connect(g).connect(this.master); s.start(); this.mouth = { s, g }; this.until = c.currentTime + b.duration;
+  }
+  hush() { const m = this.mouth; this.mouth = null; this.until = 0; if (!m) return; const t = this.ctx.currentTime; m.g.gain.setTargetAtTime(0, t, 0.03); m.s.stop(t + 0.2); }
+  /** How much longer somebody goes on speaking, in seconds. */
+  get speaking() { return this.ctx && this.until ? Math.max(0, this.until - this.ctx.currentTime) : 0; }
   /** A recording that goes on until it is told to stop. */
   #reel(n) { const b = this.rec[n]; if (!b) return null; const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = 0.06; s.loopEnd = 0.06 + LOOPS[n]; g.gain.value = 0; s.connect(g).connect(this.master); s.start(0, 0.06); return { s, g }; }
   /** kind 'car' is a slow eight, 'bike' a single that thumps; null switches off. rev 0..1, load 0..1, slip 0..1 for the tyres. */

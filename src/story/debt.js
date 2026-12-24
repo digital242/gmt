@@ -1,5 +1,6 @@
 // The story of this phase: Tara nearly runs you over, hires you, and the two of you go after Rane's ledgers.
 // It never takes the street away: it watches where you are and speaks up. Pure logic: no rendering, no DOM.
+import { pause } from './voices.js';
 import { clamp, wrapAngle } from '../core/math.js';
 
 /** Where she pours it. */
@@ -16,7 +17,7 @@ export class Debt {
   get hired() { return this.stage === 'done'; }
   get torn() { return this.crew.posts.filter((p) => p.torn).length; }
   /** Lines come one after another, in the order they were meant. */
-  tell(...lines) { let t = Math.max(0, ...this.queue.map((q) => q.t + 3.4)); for (const [name, text] of lines) { this.queue.push({ t, name, text }); t += 3.4; } }
+  tell(...lines) { let t = Math.max(0, ...this.queue.map((q) => q.t + pause(q.text))); for (const [name, text] of lines) { this.queue.push({ t, name, text }); t += pause(text); } }
 
   /** w: { hero, car, riding, folk, camera: {fx, fz}, still } */
   update(dt, w) {

@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 import { Arena, Fighter } from '../src/combat/fighter.js';
 import { Arsenal, childNear, stray, trace } from '../src/combat/arsenal.js';
 import { Brawl } from '../src/combat/brawl.js';
+import { existsSync } from 'node:fs';
+import { Debt } from '../src/story/debt.js';
+import { LINES as VOICES, pause, voiced } from '../src/story/voices.js';
 import { makeRng } from '../src/core/math.js';
 import { Controller } from '../src/player/controller.js';
 import { Gunsmith, OWNER } from '../src/story/gunsmith.js';
@@ -73,4 +76,8 @@ test('every mission pays more than the last, and everything that is for sale is 
 });
 test('how he met Tara: one scene on the steps of the well, and both of them stand on the ground', () => {
   const S = SCENES.met; let last = -1; for (const l of S.say) { assert.ok(l[0] > last && l[0] < S.len); last = l[0]; } for (let t = 0; t <= S.len; t += 0.25) { const q = S.at(t, { x: 0.5, y: 0, z: 28, yaw: 0 }); for (const n of ['hero', 'tara']) for (const k of ['x', 'z', 'yaw']) assert.ok(Number.isFinite(q.actors[n][k])); assert.ok(q.cam.every(Number.isFinite)); assert.ok(t < 2 || Math.hypot(q.actors.hero.x - q.actors.tara.x, q.actors.hero.z - q.actors.tara.z) > 0.9); }
+});
+test('every recorded line has its file, lasts as long as a line would, and holds back the next one', () => {
+  assert.ok(VOICES.length >= 196); assert.equal(new Set(VOICES.map((q) => q[0])).size, VOICES.length); for (const [f, sec, text] of VOICES) { assert.ok(existsSync(new URL(`../public/voice/${f}.mp3`, import.meta.url)), f); const pace = text.length / sec; assert.ok(sec > 0.25 && sec < 20 && pace < 34 && (pace > 4 || text.length < 14), `${f}: ${sec} s for “${text}”`); assert.ok(pause(text) > sec); }
+  assert.equal(voiced('Nobody has recorded this.'), null); assert.match(voiced(SCENES.met.say.find((l) => l[2] === 'Tara')[3], 'Tara').file, /^tara_/); const D = new Debt({ posts: [] }, { f: {} }, {}), long = VOICES.reduce((a, b) => (b[1] > a[1] ? b : a)); D.tell(['Iqbal', long[2]], ['Tara', 'x']); assert.ok(D.queue[1].t > long[1]);
 });

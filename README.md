@@ -2,7 +2,7 @@
 
 A third-person, story-driven open world, built in phases on one persistent city. The city under the city is called Neeche.
 
-**This is phase 11, famous places and the people who live there.** The town is Dheradhun. The city across the water is Kharghar.
+**This is phase 11 with everything the streets were missing: real accidents, the law, weapons and wages.** The town is Dheradhun. The city across the water is Kharghar.
 
 | Phase | What it added |
 | --- | --- |
@@ -17,6 +17,9 @@ A third-person, story-driven open world, built in phases on one persistent city.
 | 9 | The inside of the palace: five rooms behind the door, the last line of the song to collect and to sing, a clerk, a flooded room, a stair that climbs out of the floor, a watchman, and Hedzi's mother; a clothes shop with fifteen outfits and five pieces of gear; a phone that looks and unlocks like one |
 | 10 | One big country, about 6.5 by 6 km, drawn after a street map: Kharghar in 21 districts on curved streets, with a coast, a round bay, a sea link, lakes, hills, an airport, an airfield, a port and an island; Dheradhun grown out through its four gates to a beach; jungle, a mountain with a road over the top, three villages and a dirt track; more than 9,700 houses; traffic, people and cabs on every street; a black map with white roads, a mark you can set anywhere, and a blue line to follow; Thermodrain covers, gratings and billboards |
 | 11 | A life for the city: 45 kinds of people with jobs, hours and homes; days that go by, rain; the sea gate with its pigeons and ferries, a grand hotel, a railway station, a promenade by the sea and a beach; three temples, three mosques and three churches to sit in; two clubs and three bars; ten free minutes between missions, or no story at all |
+| 11, second part | Accidents by weight and speed: skids, spins, pile-ups, damage, and people who fall and do not get up; fights with any grown-up; police on foot and in cars, stars, arrest, cells and bail; four Gabbar Weapons Shops with twenty weapons and an armed owner; recorded engines, skids, sirens, shots and streets; helmet, tank and low cameras on bikes, 250 km/h on a super bike; wages for every mission, each higher than the last, and prices to match; the scene of how he met Tara; and children whom nothing in the game can hurt |
+
+`docs/` holds every line of dialogue by character, with a name for each recording, and the complete prompt for the game.
 
 Phase 5 also brings lamps that light streets and rooms at night, sleeping to change the time of day, and a small marker over whatever you are asked to go to. Phase 4 also brought: the opening scene and the 24 years with Iqbal; Hedzi as the hero, at two, as a boy and as a grown man; three sets of clothes with cloaks that move; the gym, where his body changes; Meera, Zoya and Anaya; a new fighting style; five weapons with health and stamina bars; every vehicle in town to drive; and new lighting.
 
@@ -25,7 +28,7 @@ The story ends when Hedzi forgives his father and the two of them start the empi
 Still to come, each only after approval:
 
 - **Phase 12:** a metro, trains, farms and animals.
-- **Phase 13:** bikes with real physics, first person, fuel, the rider group on the mountain, an off-road tournament, ziplining, bungee jumping and paragliding.
+- **Phase 13:** fuel and a dashboard on the bikes, the rider group on the mountain, an off-road tournament, ziplining, bungee jumping and paragliding.
 - **Phase 14:** planes, helicopters, parachutes and the military base.
 - **Phase 15:** the city's services and the slum.
 - **Phase 16:** the film at the end, and a last polish.
@@ -73,10 +76,13 @@ Open the address it prints. `npm run build` writes the finished game to `dist`, 
 | Sing: low, middle, high, as each note reaches the bar; stop | A, Space, D; C | Left stick left, A, left stick right; B | the three keys beside the notes |
 | Dodge, while enemies are near | Space (hold Shift to jump instead) | A | Dodge |
 | Take a man down from behind | Crouch behind him, then E | B, then X | Crouch, then the gold button |
+| With a gun: aim, fire, load, next weapon, put it away | Right click, left click, R, Z, 1 | LB, X, RB, D-pad right, D-pad left | Guard, Hit, Weapon |
 | Lock on | R, Tab or middle click | RB | |
 | Drive: go, then brake and reverse | W, S | RT, LT | Push up, pull down |
 | Drive: steer | A, D | Left stick | Push sideways |
 | Drive: handbrake | Space | A | Brake |
+| Drive: flat out | Shift | R3 | Run |
+| On a bike: change the camera | C | B | Crouch |
 | Walk or run | Q | R3 | |
 | Change clothes, and put gear on or off | O or the phone, the wardrobe, or in settings | in settings | in settings |
 | The map: the whole country, Neeche, the story and every side mission; click one to follow it, or click any place to be shown the way there | M | Back or D-pad down | Map |
@@ -95,6 +101,20 @@ Open the address it prints. `npm run build` writes the finished game to `dist`, 
 | Pause, controls and settings | Esc, H or F1 | Start | II |
 
 T, Y, N, G and U are there for testing. The story change happens by itself at the stepwell gate.
+
+## Play test of the streets, about twenty-five minutes
+
+Press T to be grown, G to go to Kharghar, and Y a few times for money.
+
+1. **Crash.** Take a car, hold W and Shift, and turn hard: the tyres let go. Drive into another car: both are thrown off their course, dented and smoking. Stand beside a smoking car and press E to mend it.
+2. **Fall.** Ride a bike into a car. He goes over the bars, falls, and gets up. Stand in front of a fast car: the same.
+3. **The helmet camera.** Ride the Bijlee or a super bike. Press C for the four cameras. Hold W and Shift from standing: the front wheel lifts.
+4. **A fight.** Walk up to any grown-up and click. Some hit back, some run. Try it with a child: he will not.
+5. **One star.** Stand in front of a car at a red light and press E. One star comes, and goes after a minute.
+6. **A cell.** Stand still beside a policeman with a star. Wait two minutes in the cell, or press E and pay.
+7. **Gabbar Weapons Shop.** Press M and choose "Weapon shops" in the legend. At the counter press E. Buy something, then right click to aim and left click to fire. Point it at Gabbar and see what happens.
+8. **Wages.** Finish any mission and read what it pays. The next one pays more.
+9. **How he met Tara.** Fix her car, then walk to the steps of the stepwell. She has tea.
 
 ## Play test of phase 11, about twenty-five minutes
 
@@ -213,6 +233,10 @@ To skip ahead, press T to grow up and Y for money: the first press of Y also fre
 14. **Diya Ghat.** Walk the ghats, the market and the roofs. Find the wheel that opens the water gate: it gives you a dry way back up to Dheradhun.
 15. **Lose a fight.** Stand still and let them win. You get up in the same spot.
 16. **Streaming.** Press F3 and drive across the city. Chunks build ahead and drop behind, and play never stops.
+
+## Voices
+
+`public/voice/` holds one short file for every line that has been recorded, and `src/story/voices.js` says which file belongs to which words and how long it lasts. A line without a recording is only written on the screen. So far: Hedzi, Tara, Iqbal, Maai, Nuru and Munni. The next lines wait until a voice has finished, and so do the watched scenes.
 
 ## Automatic tests
 
