@@ -304,3 +304,15 @@ Object.assign(CAST, {
   kabir_man: man({ age: { young: 1 }, height: 1.79, muscle: ['maxmuscle', 0.6], skin: 0x7a4b30, lips: 0x6b3f33, beard: 0.75, moustache: { w: 1.1, curl: 0.05, span: 1.0 }, brows: 0.95, hair: { ...short, tufts: 620, thick: 0.012, lift: 0.01, length: 0.062, flow: comb(0.5, 0.9, 1.1) }, detail: { 'expression/units/caucasian/mouth-corner-puller': 0.4 },
     garments: [bottom({ to: 0.0, fit: 0.0115, fold: 0.0025, fabric: { kind: 'denim', base: 0x33475a, motif: 0x4a6078 }, tile: 0.08, shade: creases(0.35) }), belt(0x2e1d13), top({ sleeve: 0.46, hem: 0.02, collar: 0.012, open: 0.02, fit: 0.0135, fold: 0.0025, fabric: { kind: 'check', base: 0xd9a03a, motif: 0xa8452a, accent: 0xf2e2bc }, tile: 0.15, shade: creases(0.22) }), shoes({ upper: 0x7a4a2a, trim: 0x4a2c1a, top: 0.03 })], rings: kada }),
 });
+
+// ------------------------------------------------------------------ the top of the palace
+Object.assign(CAST, {
+  // Asha. All of Neeche calls her Maai. Take the grey out of her hair and it is his hair; take the years off her face and it is his face.
+  asha: woman({ ...HERO_LOOK, face: { shape: SHAPE }, age: { old: 0.36, young: 0.64 }, height: 1.66, weight: ['minweight', 0.25], lips: 0x7a3f38, bindi: 0, kajal: 0.75, earrings: 0.016, brows: 0.62, browArch: 0.14, white: 0xc4b9ab,
+    hair: { ...curls, color: 0x2a2422, tip: 0xc6beb4, volume: 0.05, coils: 820, length: 0.085, front: 0.92, peak: 0.03, temple: -0.05, back: -1.1 },
+    detail: { ...HERO_FACE, 'nose/nose-scale-horiz-decr': 0.45, 'chin/chin-width-decr': 0.45, 'head/head-oval': 0.5, 'mouth/mouth-upperlip-volume-incr': 0.15, 'expression/units/caucasian/mouth-corner-puller': 0.02, ...both('eyes', { 'eye-scale-incr': 0.6, 'eye-height2-incr': 0.2, 'eye-corner2-up': 0.1 }) },
+    garments: sari({ kind: 'buti', base: 0x0f4a48, motif: 0xd9b45a, accent: 0xf0dca0 }, 0xd9a441, 0x12302f), rings: womanRings }),
+  // The one who stands on the landing, once the brass is off his face: somebody's uncle, sixty, who used to row.
+  watchman: man({ age: { old: 0.78, young: 0.22 }, height: 1.97, muscle: ['maxmuscle', 0.75], weight: ['maxweight', 0.4], skin: 0x7a4c30, beard: 1.0, moustache: { w: 1.8, curl: 0.1, span: 1.2 }, hair: { ...short, tufts: 240, length: 0.014, thick: 0.004, lift: 0.001, color: 0xa39c92, tip: 0xd8d2c8 }, detail: { 'expression/units/caucasian/mouth-corner-puller': 0.05, 'nose/nose-hump-incr': 0.45, 'chin/chin-width-incr': 0.4 },
+    garments: [bottom({ to: 0.0, fit: 0.0135, fold: 0.003, fabric: { kind: 'plain', base: 0x1c2624 }, tile: 0.11, shade: creases(0.3) }), belt(0xa8843c), top({ sleeve: 0.5, hem: 0.04, collar: 0.015, fit: 0.0165, fold: 0.0028, fabric: { kind: 'plain', base: 0x2c3a37, weave: 0.3 }, tile: 0.12, shade: creases(0.28), cuts: [(p, r, t) => (arm.test(r) ? t.along(p, side(r)) - 0.45 : 1)], ...band(0xb08a3c, (p, r, t) => arm.test(r) && t.along(p, side(r)) > 0.45) }), top({ sleeve: 0.06, hem: 0.05, collar: 0.03, open: 0.03, fit: 0.026, cover: false, fabric: { kind: 'plain', base: 0x3f6660, weave: 0.4 }, tile: 0.14, shade: creases(0.2) }), shoes({ upper: 0x2a2018, top: 0.05 })], rings: kada }),
+});

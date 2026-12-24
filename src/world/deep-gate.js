@@ -1,11 +1,12 @@
 // The things that move up the river: the bars in the old north wall, the basket that Jhoola goes to work in, and the three
 // wheels on the palace door. Pure logic: no rendering, no DOM. What has been opened stays open.
 import { clamp, damp } from '../core/math.js';
-import { BASKET, BED, PALACE, PALACEDOOR, RIVERGATE } from './deep-plan.js';
+import { BASKET, BED, RIVERGATE } from './deep-plan.js';
+import { Inner } from './palace-works.js';
 
 const IN = 0.1, H = 2.2;
 export class Works2 {
-  constructor(col) { this.col = col; this.open = false; this.raised = 0; this.wheels = [0, 0, 0]; this.turned = [false, false, false]; this.basket = { y: BASKET.stops[1] + IN, to: 1, v: 0, wait: 0, on: false }; this.bell = 0; this.#gate(); this.#cage(); this.col.add('palace door', [{ x0: -PALACE.door.half, x1: PALACE.door.half, y0: PALACE.y - 1, y1: PALACE.y + PALACE.door.high, z0: PALACEDOOR.z - 0.6, z1: PALACEDOOR.z + 0.35, sheer: true }]); }
+  constructor(col) { this.col = col; this.open = false; this.raised = 0; this.wheels = [0, 0, 0]; this.turned = [false, false, false]; this.basket = { y: BASKET.stops[1] + IN, to: 1, v: 0, wait: 0, on: false }; this.bell = 0; this.#gate(); this.#cage(); this.inner = new Inner(col); }
   #gate() { const G = RIVERGATE, d = G.door; this.col.add('river gate', this.raised < 0.72 ? [{ x0: -G.half - 0.1, x1: G.half + 0.1, y0: BED - 1, y1: G.y + G.high, z0: G.z - 0.9, z1: G.z - 0.6, sheer: true }, { x0: d.x0 - 0.05, x1: d.x1 + 0.05, y0: d.y - 0.5, y1: d.y + d.high, z0: G.z - 0.9, z1: G.z - 0.7, sheer: true }] : []); }
   get still() { const b = this.basket; return b.y === BASKET.stops[b.to] + IN; }
   /** Is somebody standing in it? */
@@ -18,6 +19,7 @@ export class Works2 {
   }
   /** p: whoever may be standing in the basket, which carries them. */
   update(dt, p, more = []) {
+    this.inner.update(dt);
     const g = this.raised; if (this.open && g < 1) { this.raised = Math.min(1, g + dt / 5); if ((g < 0.72) !== (this.raised < 0.72)) this.#gate(); }
     this.turned.forEach((on, i) => { if (on) this.wheels[i] = Math.min(1, this.wheels[i] + dt / 3); }); this.bell = Math.max(0, this.bell - dt / 5);
     const b = this.basket, was = b.y, held = b.wait > 0, goal = BASKET.stops[b.to] + IN; if (b.wait > 0) b.wait -= dt; else if (b.y !== goal) { const left = goal - b.y, want = clamp(left * 0.9, -BASKET.speed, BASKET.speed); b.v += (want - b.v) * damp(1.8, dt); if (Math.abs(left) < 0.02) { b.y = goal; b.v = 0; } else b.y += Math.sign(left) * Math.min(Math.abs(left), Math.max(0.12, Math.abs(b.v)) * dt); }

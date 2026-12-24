@@ -3,6 +3,8 @@
 //   Rang Bazaar, where debts are bought and sold under neon; Jhoola, a pit with a town hung on its walls; the black docks;
 //   and the palace, which looks at all of it across a moat.
 import { hash2, makeRng } from '../core/math.js';
+import { DEEP } from './deep-state.js';
+import { DECKS3, FLIGHTS3, LAMPS3, POOL, housed, roomName } from './palace-plan.js';
 
 export const Y = -54, WATER = -56, BED = -61, FLOOR = 3, STEP = 0.42, SOUTH = -132;
 /** Where the new places begin. North of this line belowGround and its friends hand over to the ones here. */
@@ -20,7 +22,7 @@ export const VOIDS = [
   { id: 'east cut', ...box(78, 96, -272, -255), over: flat(-45) }, { id: 'docks', ...box(96, 214, -338, -204), over: vault(-22, -38) },
   { id: 'west cut', ...box(-112, -78, -297, -289), over: flat(-48) }, { id: 'jhoola', ...box(J.x - J.half, J.x + J.half, J.z - J.half, J.z + J.half), over: vault(-15.5, -17, 8) },
   { id: 'north a', ...box(-30, -12, -346, -324), over: flat(-44) }, { id: 'north b', ...box(-48, -12, -360, -346), over: flat(-44) }, { id: 'north c', ...box(-48, -30, -380, -360), over: flat(-43) },
-  { id: 'palace', ...box(-76, 76, -488, -380), over: vault(-9.5 - 6, -26, 5) },
+  { id: 'palace', ...box(-76, 76, -488, -380), over: ((v) => (r, x, z) => (z < -463 ? -14.7 : v(r, x, z)))(vault(-9.5 - 6, -26, 5)) },
 ];
 export const voidAt = (x, z) => { for (const v of VOIDS) if (x >= v.x0 && x <= v.x1 && z >= v.z0 && z <= v.z1) return v; return null; };
 export const deepRoof = (x, z) => { const v = voidAt(x, z); return v ? Math.min(-14.6, v.over(v, x, z)) : -300; };
@@ -40,10 +42,10 @@ export const wet = (x, z) => hollow.some((r) => within(r, x, z));
 const pit = (x, z) => Math.max(Math.abs(x - J.x), Math.abs(z - J.z));
 export const PALACE = { x: 0, z: -462, y: -46, steps: { z0: -445.3, z1: -436, half: 16 }, terrace: -434, half: 58, top: -19, door: { half: 3, high: 9 }, window: { y: -27.5 } };
 export function deepGround(x, z) {
-  const v = voidAt(x, z); if (!v) return Y; if (v.id === 'jhoola') return pit(x, z) < J.pool ? J.bed : J.y[0]; if (v.id === 'palace') { if (z < PALACE.steps.z0) return PALACE.y; if (within(CAUSEY, x, z) && !(z > CAUSEY.gap[0] && z < CAUSEY.gap[1])) return Y; }
+  const v = voidAt(x, z); if (!v) return Y; if (v.id === 'jhoola') return pit(x, z) < J.pool ? J.bed : J.y[0]; if (v.id === 'palace') { if (z < PALACE.steps.z0) return within(POOL, x, z) ? POOL.bed : PALACE.y; if (within(CAUSEY, x, z) && !(z > CAUSEY.gap[0] && z < CAUSEY.gap[1])) return Y; }
   for (const r of ISLES) if (within(r, x, z)) return r.y; if (within(LAKE2, x, z)) return -64; if (wet(x, z)) return BED; return Y;
 }
-export function deepWater(x, z) { const v = voidAt(x, z); if (!v) return -Infinity; if (v.id === 'jhoola') return pit(x, z) < J.pool ? J.water : -Infinity; return wet(x, z) ? WATER : -Infinity; }
+export function deepWater(x, z) { const v = voidAt(x, z); if (!v) return -Infinity; if (v.id === 'jhoola') return pit(x, z) < J.pool ? J.water : -Infinity; if (v.id === 'palace' && within(POOL, x, z)) return DEEP.pool; return wet(x, z) ? WATER : -Infinity; }
 
 // ---------------------------------------------------------------- floors
 /** A rectangle with other rectangles cut out of it, as a list of rectangles. */
@@ -52,10 +54,10 @@ export function carve(r, holes) { let list = [r]; for (const h of holes) list = 
 export const SLABS = [];
 for (const v of VOIDS) if (v.id !== 'jhoola') { const cuts = [...hollow, ...(v.id === 'palace' ? [box(-80, 80, -490, PALACE.steps.z0)] : [])]; for (const r of carve(box(v.x0, v.x1, v.z0, v.z1), cuts)) SLABS.push({ ...r, y: Y, down: BED - 1, tone: v.id === 'bazaar' ? 0 : v.id === 'docks' ? 1 : 2 }); }
 for (const r of ISLES) SLABS.push({ ...r, down: -65, tone: 1 });
-SLABS.push({ ...box(-76, 76, -488, PALACE.steps.z0), y: PALACE.y, down: -56, tone: 3 });
+for (const r of carve(box(-76, 76, -488, PALACE.steps.z0), [POOL])) SLABS.push({ ...r, y: PALACE.y, down: -56, tone: 3 }); SLABS.push({ ...box(POOL.x0, POOL.x1, POOL.z0, POOL.z1), y: POOL.bed, down: -56, tone: 1 });
 for (const r of carve(box(CAUSEY.x0, CAUSEY.x1, CAUSEY.z0, CAUSEY.z1), [box(-9, 9, ...CAUSEY.gap)])) SLABS.push({ ...r, y: Y, down: BED - 1, tone: 3 });
 /** Thin decks with air or water under them. */
-export const DECKS = [...PIERS.map((r) => ({ ...r, thick: 0.35, wood: true })), { ...box(-4, 4, ...CAUSEY.gap), y: Y, thick: 0.45 }];
+export const DECKS = [...PIERS.map((r) => ({ ...r, thick: 0.35, wood: true })), { ...box(-4, 4, ...CAUSEY.gap), y: Y, thick: 0.45 }, ...DECKS3];
 
 /** Flights: where the first step starts, which way it climbs, how many, how high in all. half: half its width. */
 export const STAIRS = [];
@@ -69,7 +71,7 @@ export const HUMPS = [];
 /** Steps down into the water, cut along the banks: the way out for a swimmer and the way in for a boat. side: which bank they lean on. */
 export const LANDINGS = [[2.6, -147, 'z', -1, 'E'], [-20.4, -228, 'z', -1, 'E'], [-25.6, -276, 'z', -1, 'W'], [-20.4, -320, 'z', 1, 'E'], [24, -266.6, 'x', 1, 'N'], [66, -261.4, 'x', 1, 'S'], [-37.4, -368, 'z', -1, 'E'], [111.4, -246, 'z', 1, 'W'], [111.4, -300, 'z', -1, 'W'], [150, -324.6, 'x', 1, 'N'], [176, -242.6, 'x', 1, 'N'], [203.6, -272, 'z', -1, 'E'], [190, -286.6, 'x', 1, 'N']].map(([x, z, axis, dir, side], id) => ({ id, x, z, axis, dir, side, n: 9, rise: 0.4, half: 1.4 }));
 flight(6.1, -136.4, 0, -1, 24, -46, Y, 1.35, { down: true });                               // from the terrace of Diya Ghat to the towpath
-flight(0, PALACE.steps.z1, 0, -1, 22, Y, PALACE.y, PALACE.steps.half);
+flight(0, PALACE.steps.z1, 0, -1, 22, Y, PALACE.y, PALACE.steps.half); STAIRS.push(...FLIGHTS3);
 /** Bathing steps along the whole shore of the moat. */
 export const KUND = { n: 14, rise: 0.28, z: MOAT.z1, spans: [[-34, -4.6], [4.6, 74]] };
 
@@ -144,6 +146,7 @@ export const LAMPS2 = [];
   for (let x = -54; x <= 54; x += 9) { put('niche', x, -43.4, PALACE.z + 0.9, x % 2 ? AMBER : WARM, 11, 1.5, { floor: PALACE.y }); put('niche', x, -31.5, PALACE.z + 0.9, Math.abs(x) > 40 ? RED : AMBER, 11, 1.3, { floor: -34 }); } for (const x of [-70, -46, 46, 70]) for (const y of [-42, -32, -23]) put('niche', x, y, PALACE.z + 3.4, RED, 10, 1.2, { floor: y - 2 }); put('teal', 0, -26, PALACE.z + 3.6, TEAL, 13, 1.7); for (const e of [-1, 1]) { put('niche', e * 4.5, -39.4, PALACE.z + 3.2, WARM, 12, 2); put('niche', e * 8, -33.2, PALACE.z + 3.2, AMBER, 12, 1.8); put('niche', e * 4.6, -44.2, PALACE.z + 5.5, WARM, 10, 1.6, { floor: PALACE.y }); for (let x = 20.4; x < 73; x += 6.6) put('niche', e * x, -48.6, PALACE.steps.z0 + 2.2, (x | 0) % 2 ? AMBER : WARM, 9, 1.5, { floor: Y }); put('niche', e * 17.6, -51.2, -437.6, RED, 9, 1.2, { floor: Y }); } // and a small flame on every fourth step, all the way up
   for (let i = 1; i < 22; i += 4) for (let x = -14; x <= 14; x += 4) put('diya', x, Y + (8 * i) / 22 + 0.82, PALACE.steps.z1 - (i - 0.5) * STEP, AMBER, 7.5, 0.95); for (let x = -60; x <= 60; x += 20) put('teal', x, WATER + 1.5, -424, TEAL, 13, 0.9);
 }
+LAMPS2.push(...LAMPS3);
 /** Paper lanterns hung from the rock over the open places. */
 export const LANTERNS2 = [];
 { const rng = makeRng(78, 2, 4); for (const [r, n, lo] of [[VOIDS[3], 330, -37], [VOIDS[5], 120, -41], [VOIDS[11], 150, -36]]) for (let i = 0, k = 0; k < n && i < n * 9; i++) { const x = rng.range(r.x0 + 5, r.x1 - 5), z = rng.range(r.z0 + 5, r.z1 - 5); if (r.id === 'palace' && z < PALACE.z + 9) continue; const top = deepRoof(x, z); if (top < lo + 6) continue; const y = rng.range(lo, top - 3.4); if (HOUSES.some((s) => within(s, x, z, 1.5) && s.y + s.floors * 3 + 2.4 > y) || LANTERNS2.some((q) => Math.abs(q.x - x) < 3 && Math.abs(q.z - z) < 3 && Math.abs(q.y - y) < 4)) continue; k++; LANTERNS2.push({ x, y, z, top, s: rng.range(0.55, 1.3), c: rng.pick(r.id === 'palace' ? [WARM, AMBER, WHITE, TEAL] : [AMBER, AMBER, RED, WARM, TEAL, 0xff3f8a]), dark: r.id === 'bazaar' && x > 47 && z < -272 }); } }
@@ -184,4 +187,4 @@ export const RIVERGATE = { x: 0, z: SOUTH, y: WATER - 1.5, half: 3.5, high: 10.4
 export const PALACEDOOR = { x: 0, z: PALACE.z, y: PALACE.y };
 
 /** What to call where you are. */
-export function deepName(p) { const v = voidAt(p.x, p.z)?.id ?? ''; if (v.startsWith('throat')) return 'The throat of the river, in Neeche'; if (v === 'bazaar') return p.x > 47 && p.z < -272 ? 'The dark quarter, Rang Bazaar' : within({ x0: HALL2.x - 12, x1: HALL2.x + 12, z0: HALL2.z - 12, z1: HALL2.z + 12 }, p.x, p.z) ? 'The Exchange, Rang Bazaar' : 'Rang Bazaar, in Neeche'; if (v === 'docks' || v === 'east cut') return 'The black docks, in Neeche'; if (v === 'jhoola' || v === 'west cut') return p.y > -30 ? 'The top of Jhoola, in Neeche' : p.y < -85 ? 'The bottom of Jhoola, in Neeche' : 'Jhoola, in Neeche'; if (v.startsWith('north')) return 'The upper river, in Neeche'; return 'Before the palace, in Neeche'; }
+export function deepName(p) { const v = voidAt(p.x, p.z)?.id ?? ''; if (v.startsWith('throat')) return 'The throat of the river, in Neeche'; if (v === 'bazaar') return p.x > 47 && p.z < -272 ? 'The dark quarter, Rang Bazaar' : within({ x0: HALL2.x - 12, x1: HALL2.x + 12, z0: HALL2.z - 12, z1: HALL2.z + 12 }, p.x, p.z) ? 'The Exchange, Rang Bazaar' : 'Rang Bazaar, in Neeche'; if (v === 'docks' || v === 'east cut') return 'The black docks, in Neeche'; if (v === 'jhoola' || v === 'west cut') return p.y > -30 ? 'The top of Jhoola, in Neeche' : p.y < -85 ? 'The bottom of Jhoola, in Neeche' : 'Jhoola, in Neeche'; if (v.startsWith('north')) return 'The upper river, in Neeche'; if (housed(p.x, p.y + 0.5, p.z)) return roomName(p); return 'Before the palace, in Neeche'; }

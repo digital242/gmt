@@ -1,7 +1,9 @@
 // All sound is synthesised live: an original lullaby rising out of the stepwell, a tanpura drone, wind, steps and, once Hedzi
 // has grown, a low electronic pulse under it all.
+import { BEAT, LINES } from '../story/song.js';
+
 const SA = 220, R = [1, 16 / 15, 6 / 5, 4 / 3, 3 / 2, 8 / 5, 9 / 5, 2]; // Bhairavi colours
-const TUNE = [[4, 2], [5, 1], [4, 1], [3, 1], [2, 2], [3, 1], [4, 3], [null, 1], [3, 1.5], [2, 0.5], [1, 1], [0, 3], [null, 1], [2, 1], [3, 1], [4, 2], [7, 2], [6, 1], [5, 1], [4, 2], [3, 1], [2, 1], [1, 1], [0, 4], [null, 3]];
+const REST = [null, 1], VERSE3 = [...LINES[0], REST, ...LINES[1], REST, ...LINES[2]], BROKEN = [...VERSE3, [null, 9]], WHOLE = [...VERSE3, ...LINES[3], [null, 4]];
 
 export class Audio {
   constructor() { this.volume = 0.8; this.era = 0; this.heat = 0; this.hot = 0; }
@@ -51,7 +53,11 @@ export class Audio {
   burn() { this.#burst('highpass', 1500, 5200, 0.7, 0.16, 1.1, 0.08); this.#burst('lowpass', 420, 160, 0.7, 0.2, 0.9, 0.1); }
   paper() { this.#burst('highpass', 2200, 4200, 0.8, 0.2, 0.55, 0.02); }
   /** Tara, humming beside you: the same tune, with no door in the way. */
-  lullaby() { if (!this.ctx) return; const c = this.ctx, was = this.song, last = this.lastF, g = c.createGain(); g.gain.value = 0.34; g.connect(this.master); g.connect(this.verb); this.song = g; this.lastF = undefined; let t = c.currentTime + 0.2; for (const [n, d] of TUNE.slice(0, 12)) { if (n !== null) this.#hum(SA * 2 * R[n], t, d * 0.66); t += d * 0.66; } this.song = was; this.lastF = last; }
+  lullaby() { if (!this.ctx) return; const c = this.ctx, was = this.song, last = this.lastF, g = c.createGain(); g.gain.value = 0.34; g.connect(this.master); g.connect(this.verb); this.song = g; this.lastF = undefined; let t = c.currentTime + 0.2; for (const [n, d] of BROKEN.slice(0, 12)) { if (n !== null) this.#hum(SA * 2 * R[n], t, d * 0.66); t += d * 0.66; } this.song = was; this.lastF = last; }
+  /** One note of it, now: hers up where the tune lives, his an octave under. */
+  sing(p, beats, who = 'him') { if (!this.ctx) return; const c = this.ctx, was = this.song, last = this.lastF, g = c.createGain(); g.gain.value = who === 'her' ? 0.4 : 0.62; g.connect(this.master); g.connect(this.verb); this.song = g; this.lastF = this.sung?.[who]; const f = SA * (who === 'her' ? 2 : 1) * R[p]; this.#hum(f, c.currentTime + 0.01, Math.max(0.5, beats * BEAT)); (this.sung ??= {})[who] = f; this.song = was; this.lastF = last; }
+  /** A room of water going down a hole. */
+  drain(sec = 9) { if (!this.ctx) return; this.#burst('lowpass', 900, 240, 0.8, 0.32, sec, 0.8, true); this.#burst('bandpass', 420, 900, 2.4, 0.16, sec * 0.9, 1.4, true); }
   #dhol(t, low, k) { const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); if (low) this.#tone('sine', 118, 58, 0.26 * k, 0.24, false, t); s.buffer = this.noise; f.type = 'bandpass'; f.Q.value = low ? 0.8 : 3; f.frequency.value = low ? 260 : 1250; this.#env(g, t, 0.002, (low ? 0.1 : 0.13) * k, low ? 0.09 : 0.05); s.connect(f).connect(g).connect(this.master); s.start(t, Math.random() * 2, 0.12); }
   swell() { if (!this.ctx) return; const t = this.ctx.currentTime; [0.5, 0.75, 1, 1.5, 2].forEach((m, i) => this.#pluck(SA * m, t + i * 0.36, 0.13, 4)); }
   chime() { if (!this.ctx) return; const t = this.ctx.currentTime; [2, 3, 4].forEach((m, i) => this.#pluck(SA * m, t + i * 0.12, 0.05, 2)); }
@@ -84,7 +90,7 @@ export class Audio {
     const c = this.ctx; if (!c || c.state !== 'running') return; const p = cam.position, e = cam.matrixWorld.elements, l = c.listener; if (l.positionX) { l.positionX.value = p.x; l.positionY.value = p.y; l.positionZ.value = p.z; l.forwardX.value = -e[8]; l.forwardY.value = -e[9]; l.forwardZ.value = -e[10]; } else { l.setPosition(p.x, p.y, p.z); l.setOrientation(-e[8], -e[9], -e[10], 0, 1, 0); }
     this.muffle.frequency.value = 500 + 2600 * Math.max(0, 1 - dist / 90); const under = deep > 0.5, from = under ? (this.source ?? 'gate') : 'well'; if (from !== this.was) { this.was = from; this.#pos(this.pan, 0, from === 'palace' ? -27 : under ? -53 : -9, from === 'palace' ? -456 : under ? -134 : -14); this.pan.refDistance = from === 'palace' ? 60 : under ? 26 : 13; this.wind.gain.setTargetAtTime(under ? 0.016 : 0.05, c.currentTime, 1.2); } this.hot += (this.heat - this.hot) * (this.heat > this.hot ? 0.06 : 0.012); const now = c.currentTime, beat = 0.62;
     if (this.nextNote < now - 1) this.nextNote = this.nextString = this.nextBeat = now;                                 // after a suspended tab
-    while (this.nextNote < now + 0.25) { const [n, d] = TUNE[this.note]; if (n !== null) this.#hum(SA * R[n], this.nextNote, d * beat); else this.lastF = undefined; this.nextNote += d * beat; this.note = (this.note + 1) % TUNE.length; }
+    while (this.nextNote < now + 0.25) { const TUNE = this.whole ? WHOLE : BROKEN, [n, d] = TUNE[this.note] ?? REST; if (n !== null && !this.quiet) this.#hum(SA * R[n], this.nextNote, d * beat); else this.lastF = undefined; this.nextNote += d * beat; this.note = (this.note + 1) % TUNE.length; }
     while (this.nextString < now + 0.25) { this.#pluck(SA * [0.75, 1, 1, 0.5][this.string % 4] * 0.5, this.nextString, 0.05, 4.5); if (this.string % 8 === 6 && Math.random() < 0.6) this.#pluck(SA * R[[4, 2, 7, 3][(this.string >> 3) % 4]] * 1, this.nextString + 0.3, 0.035, 2.6); this.string++; this.nextString += beat * 1.5; }
     while (this.nextBeat < now + 0.25) { if (deep > 0.5) this.#below(this.nextBeat, this.beat % 32, beat); if (this.era && this.beat % 8 !== 7) { const t = this.nextBeat, o = c.createOscillator(), g = c.createGain(), k = [1, 0, 0.6, 0, 1, 0.5, 0, 0][this.beat % 8]; if (k) { o.type = 'sine'; o.frequency.setValueAtTime(82, t); o.frequency.exponentialRampToValueAtTime(this.beat % 16 < 12 ? 55 : 49, t + 0.09); this.#env(g, t, 0.012, 0.17 * k, 0.55); o.connect(g).connect(this.master); o.start(t); o.stop(t + 0.6); } } if (this.hot > 0.06) { const t = this.nextBeat, i = this.beat % 8, k = this.hot; if ([1, 0, 0, 1, 1, 0, 1, 0][i]) this.#dhol(t, true, k); if ([0, 0, 1, 0, 0, 1, 0, 1][i]) this.#dhol(t, false, k); if (k > 0.5) this.#dhol(t + beat / 4, i % 4 === 3, k * 0.6); } this.beat++; this.nextBeat += beat / 2; }
   }

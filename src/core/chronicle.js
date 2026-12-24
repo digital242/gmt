@@ -1,6 +1,7 @@
 // Saving anywhere. What is remembered is plain numbers: where everybody is and what has happened, never the city itself, which
 // is made from its plan. Pure logic: no rendering, no DOM. The browser's own storage is handed in, so this can be tested.
 import { ESTATE, HAVELI, inHaveli, inShop } from '../world/estate-plan.js';
+import { Palace } from '../story/palace.js';
 import { Collection } from '../story/collection.js';
 import { indoors } from '../world/gym-plan.js';
 import { deepName, isDeep } from '../world/deep-plan.js';
@@ -51,7 +52,7 @@ export function check(s) {
   try {
     if (!s || s.v !== VERSION || (s.era !== 0 && s.era !== 1) || !num(s.t) || !num(s.played)) return null; const p = s.hero.pos; if (![p.x, p.y, p.z, s.hero.yaw].every(num) || Math.abs(p.z) > 500 || p.x < -400 || p.x > 1200 || p.y < -105 || p.y > 80) return null;
     if (s.posts.length !== 5 || s.fans.list.length !== 3 || !num(s.works.money) || !Array.isArray(s.works.book) || s.estate.haveli < 0 || s.estate.haveli > 4 || !Array.isArray(s.story.told) || !Array.isArray(s.descent.said) || !s.training || !s.passage || !s.house) return null;
-    if (s.youth && (![null, 'boy', 'teen'].includes(s.youth.age) || !Array.isArray(s.youth.said) || s.youth.pals.length !== 2 || !num(s.youth.kite.s))) return null; if (s.feud && (typeof s.feud.stage !== 'string' || ![1, 2, 3].includes(s.feud.part) || !num(s.feud.hp))) return null; if (s.khar && (typeof s.khar.stage !== 'string' || !Array.isArray(s.khar.said) || ![null, 'empire'].includes(s.khar.end))) return null; if (s.deep && (![s.deep.colour, s.deep.height, s.deep.water].every((v) => [0, 1, 2, 3].includes(v)) || !Array.isArray(s.deep.said) || !Array.isArray(s.deep.fixed) || !s.deep.works)) return null; if (s.pocket && !Collection.good(s.pocket)) return null; /* all of these came later: a game saved before them is still a game */
+    if (s.youth && (![null, 'boy', 'teen'].includes(s.youth.age) || !Array.isArray(s.youth.said) || s.youth.pals.length !== 2 || !num(s.youth.kite.s))) return null; if (s.feud && (typeof s.feud.stage !== 'string' || ![1, 2, 3].includes(s.feud.part) || !num(s.feud.hp))) return null; if (s.khar && (typeof s.khar.stage !== 'string' || !Array.isArray(s.khar.said) || ![null, 'empire'].includes(s.khar.end))) return null; if (s.deep && (![s.deep.colour, s.deep.height, s.deep.water].every((v) => [0, 1, 2, 3].includes(v)) || !Array.isArray(s.deep.said) || !Array.isArray(s.deep.fixed) || !s.deep.works || (s.deep.palace && !Palace.good(s.deep.palace)))) return null; if (s.pocket && !Collection.good(s.pocket)) return null; /* all of these came later: a game saved before them is still a game */
     return s;
   } catch { return null; }
 }
