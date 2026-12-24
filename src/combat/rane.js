@@ -89,7 +89,7 @@ export class Feud {
 }
 
 /** Devraj Kesari, with his sleeves turned back. No cane, no book: he did this with his hands before he had people for it. */
-export const FATHER = { name: 'Kesari', model: 'kesari', weapon: null, last: null, style: null, life: 230, parts: [115, 1], power: 0.9, reads: false, ring: { x: 880, z: -10, r: 11 }, home: { x: 880, z: -13 }, high: { x: 880, z: -12 }, wait: { x: 880, z: -14.5 }, leash: 60, gap: [1.7, 1.15], guard: [0.3, 0.42],
+export const FATHER = { name: 'Kesari', model: 'kesari', weapon: null, last: null, style: null, life: 230, parts: [115, 1], power: 0.9, reads: false, ring: { x: 2640, z: -10, r: 11 }, home: { x: 2640, z: -13 }, high: { x: 2640, z: -12 }, wait: { x: 2640, z: -14.5 }, leash: 60, gap: [1.7, 1.15], guard: [0.3, 0.42],
   lines: [[['jab', 'cross'], ['left', 'cross'], ['haymaker'], ['jab', 'left']], [['jab', 'cross', 'left'], ['haymaker', 'spin'], ['cross', 'upper'], ['jab', 'cross', 'haymaker']]], taunts: ['I built this with these. What have you built?', 'Your mother hit harder. With a door.', 'You guard like a poor man.', 'That is my left you are using.'], down: ['Stay down. I will tell them you were nobody.', 'Get up. I am enjoying this.'], run: 'There is one way down, and I own it.', below: 'Come up here and say it.', above: 'Come down from there.', turns: ['Hold my cigar. No. All of you: hold him.'] };
 
 /** The one on the landing. Twenty years on the same four metres of carpet, in a mask, and nobody has ever got as far as him. */

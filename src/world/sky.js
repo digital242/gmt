@@ -24,10 +24,10 @@ export class Sky {
     this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.035; scene.add(this.sun, this.sun.target); this.setShadowSpan(34);
     this.hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1); scene.add(this.hemi);
     scene.fog = new THREE.FogExp2(0xffffff, 0.0072);
-    this.u = { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, sunD: { value: new THREE.Vector3() }, land: { value: new THREE.Color() }, night: { value: 0 }, cave: { value: 0 }, dark: { value: new THREE.Color(DARK) } }; this.cave = 0; this.under = false; this.haze = new THREE.Color();
+    this.u = { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, sunD: { value: new THREE.Vector3() }, land: { value: new THREE.Color() }, night: { value: 0 }, cave: { value: 0 }, dark: { value: new THREE.Color(DARK) }, away: { value: 0 }, haze: { value: 0.0072 ** 2 } }; this.away = 0; this.hor = new THREE.Color(); this.cave = 0; this.under = false; this.haze = new THREE.Color();
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: this.u,
       vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `varying vec3 vD; uniform vec3 top, hor, sunC, sunD, land; uniform float night, cave; uniform vec3 dark;
+      fragmentShader: `varying vec3 vD; uniform vec3 top, hor, sunC, sunD, land; uniform float night, cave, away; uniform vec3 dark;
         float h1(float n){ return fract(sin(n) * 43758.5453); }
         float nz(float x){ float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(h1(i), h1(i + 1.0), f); }
         float h2(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
@@ -41,7 +41,7 @@ export class Sky {
           vec2 g = floor(d.xz / (d.y + 0.3) * 90.0); c += step(0.9965, h2(g)) * night * smoothstep(0.1, 0.4, d.y) * 0.7;
           float a = atan(d.x, d.z) * 9.0, r1 = 0.012 + 0.045 * nz(a * 0.8 + 3.0) + 0.012 * nz(a * 3.1), r2 = 0.004 + 0.03 * nz(a * 1.3 + 40.0);
           float fort = smoothstep(1.35, 1.2, abs(a + 21.0)) * (0.018 + 0.014 * step(0.5, fract(a * 1.6)) * step(0.35, h1(floor(a * 1.6)))); // a citadel on the western ridge
-          c = mix(c, mix(hor, land, 0.34), smoothstep(0.0015, -0.0015, d.y - r1 - fort)); c = mix(c, mix(hor, land, 0.2), smoothstep(0.0015, -0.0015, d.y - r2));
+          c = mix(c, mix(hor, land, 0.34), smoothstep(0.0015, -0.0015, d.y - (r1 + fort) * (1.0 - away) + away * 0.004)); c = mix(c, mix(hor, land, 0.2), smoothstep(0.0015, -0.0015, d.y - r2 * (1.0 - away) + away * 0.004));
           gl_FragColor = vec4(c, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -62,23 +62,26 @@ export class Sky {
     this.dir = this.u.sunD.value.set(Math.cos(ang), Math.sin(ang) * 0.86 + 0.02, 0.42).normalize().clone();
     const edge = day ? 1 : clamp(Math.min(m - 1, 2 - m) / 0.08, 0, 1); this.night = this.u.night.value = day ? 0 : edge;
     mix(this.sun.color, 'sun'); this.sun.intensity = lerp(a.si, b.si, k) * (day ? 1 : edge); mix(this.hemi.color, 'sky'); mix(this.hemi.groundColor, 'gnd'); this.hemi.intensity = this.hemiBase = lerp(a.hi, b.hi, k);
-    mix(this.u.top.value, 'top'); mix(this.u.hor.value, 'hor'); mix(this.u.sunC.value, 'sun'); mix(this.u.land.value, 'gnd'); this.haze.copy(this.u.hor.value);
+    mix(this.u.top.value, 'top'); mix(this.u.hor.value, 'hor'); mix(this.u.sunC.value, 'sun'); mix(this.u.land.value, 'gnd'); this.hor.copy(this.u.hor.value); this.#clear();
   }
   /** Soft reflections for brass, eyes and glass, taken from the sky itself. */
   bakeReflections() { const s = new THREE.Scene(), d = this.dome.clone(); s.add(d); const old = this.scene.environment; this.scene.environment = this.pmrem.fromScene(s, 0.02, 0.1, 2000).texture; this.scene.environmentIntensity = 0.32; for (const m of this.mirrors) { m.envMap = this.scene.environment; m.needsUpdate = true; } old?.dispose(); }
   /** Paint, chrome and water reflect more of the sky than plaster does. */
   reflect(...m) { this.mirrors.push(...m); for (const q of m) q.envMap = this.scene.environment; }
 
+  /** Dust hangs over the old town. By the sea, in the jungle and in the city the air is clearer, and the horizon is the colour of the sky. */
+  #clear() { const k = this.away; this.u.away.value = k; this.u.hor.value.copy(this.hor).lerp(this.u.top.value, 0.4 * k); this.haze.copy(this.u.hor.value); this.u.haze.value = this.thick() ** 2; }
+  thick() { return lerp(0.0072, 0.0049, this.away); }
   /** The haze belongs to wherever the camera is: warm above, the colour of old copper below, thick and green under water. It changes with the steps you take, never by itself. */
   #air(p, dt) {
     const b = p.y < -14 ? 1 : isBelow(p.x, p.z, p.y) ? smooth(-20.5, -29, p.z) : 0; this.cave += (b - this.cave) * damp(9, dt); if (Math.abs(b - this.cave) < 0.002) this.cave = b; const k = (this.u.cave.value = this.cave), fog = this.scene.fog;
-    if (this.under) { fog.density = 0.13 - 0.045 * k; fog.color.setHex(0x2b6a5e).lerp(B.setHex(0x0b4a47), k); } else { fog.density = lerp(0.0072, 0.0098, k); fog.color.copy(this.haze).lerp(B.setHex(DARK), k); }
+    if (this.under) { fog.density = 0.13 - 0.045 * k; fog.color.setHex(0x2b6a5e).lerp(B.setHex(0x0b4a47), k); } else { fog.density = lerp(this.thick(), 0.0098, k); fog.color.copy(this.haze).lerp(B.setHex(DARK), k); }
     fog.color.getRGB(this.u.dark.value, THREE.SRGBColorSpace); this.dustU.col.value.copy(this.sun.color).lerp(B.setHex(0x9a6a3a), k); this.renderer.toneMappingExposure = lerp(0.86, 1.12, k);
   }
 
   update(dt, focus, camera) {
-    const glow = this.night * smooth(600, 700, camera.position.x) * (1 - this.cave); this.hemi.intensity = this.hemiBase * (1 + glow * 1.7); // a city is never quite dark
-    this.#air(camera.position, dt);
+    const glow = this.night * smooth(1960, 2120, camera.position.x) * (1 - this.cave); this.hemi.intensity = this.hemiBase * (1 + glow * 1.7); // a city is never quite dark
+    const p = camera.position, want = this.wide && p.y > -4 ? smooth(196, 330, Math.max(Math.abs(p.x), Math.abs(p.z))) : 0; if (want !== this.away) { this.away += (want - this.away) * damp(2.5, dt); if (Math.abs(want - this.away) < 0.004) this.away = want; this.#clear(); } this.#air(p, dt);
     // The shadow frame moves in whole texels so edges never shimmer.
     const texel = (this.span * 2) / this.sun.shadow.mapSize.x, f = new THREE.Vector3(Math.round(focus.x / texel) * texel, focus.y, Math.round(focus.z / texel) * texel);
     this.sun.target.position.copy(f); this.sun.position.copy(f).addScaledVector(this.dir, 95); this.dome.position.copy(camera.position); this.dustU.off.value.copy(camera.position); this.dustU.time.value += dt;

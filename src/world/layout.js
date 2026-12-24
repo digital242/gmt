@@ -4,7 +4,8 @@ import { hash2, makeRng, noise2, smooth } from '../core/math.js';
 import { C, HALL, TOWER, belowGround, belowWater, ring, roofAt } from './below-plan.js';
 import { deepGround, deepRoof, deepWater, isDeep } from './deep-plan.js';
 import { HAVELI } from './estate-plan.js';
-import { GATE, inMetro, shape } from './metro-plan.js';
+import { GATE } from './metro-plan.js';
+import { country, deck, ups, walled, wetAt } from './atlas.js';
 
 export const CHUNK = 40;          // streaming cell size
 export const CELL = 2;            // terrain lattice size
@@ -26,20 +27,13 @@ export const STREETS_X = [[-176, 8], [-148, 4], [-110, 6], [-70, 4.5], [-33, 7],
 export const STREETS_Z = [[-176, 8], [-150, 4], [-112, 6], [-74, 4.5], [-36, 7], [36, 7], [74, 4.5], [112, 6], [150, 4], [176, 8]];
 export const isChowk = (x, z) => Math.abs(x) < 36.5 && Math.abs(z) < 39.5;
 
-export function terrainRaw(x, z) { return x > 184 ? shape(x, z, desert(x, z), desert) : desert(x, z); }
-function desert(x, z) {
-  const flat = smooth(30, 78, Math.max(Math.abs(x), Math.abs(z)));       // the chowk is level
-  let h = (noise2(x / 60, z / 60, 3) - 0.5) * 2.4 * flat;
-  h += 8 * smooth(150, 20, Math.hypot(x + 125, z + 120)) * flat;          // the old quarter climbs a hill
-  const out = Math.max(Math.abs(x), Math.abs(z)) - (HALF + 8);            // desert beyond the walls
-  if (out > 0) h += smooth(0, 90, out) * (noise2(x / 34, z / 34, 9) * 22 + 6);
-  return h;
-}
+/** Inside the walls the old town's own ground; everywhere else the open country, the city and the bed of the sea. */
+export const terrainRaw = (x, z) => (walled(x, z) ? ups(x, z) : country(x, z));
 const lattice = new Map();
 const latticeH = (i, j) => {
   const k = i * 100003 + j;
   let v = lattice.get(k);
-  if (v === undefined) lattice.set(k, (v = terrainRaw(i * CELL, j * CELL)));
+  if (v === undefined) { if (lattice.size > 400000) lattice.clear(); lattice.set(k, (v = terrainRaw(i * CELL, j * CELL))); }
   return v;
 };
 export const inWell = (x, z) => x > WELL.x0 && x < WELL.x1 && z > WELL.z0 && z < WELL.z1;
@@ -52,14 +46,20 @@ export const isBelow = (x, z, y) => y < -14 || (y < -4.2 && z < WELL.z0 && inSha
 export const inTank = (x, z, y = 0) => x > TANK.x0 && x < TANK.x1 && z > TANK.z0 && z < TANK.z1 && y > -8;
 export const inPit = (x, z) => inWell(x, z) || inTank(x, z);
 /** Surface of any water at this spot, or -Infinity where it is dry. */
-export const waterAt = (x, z, y = 0) => (isBelow(x, z, y) ? (isDeep(x, z) ? deepWater(x, z) : belowWater(x, z)) : inTank(x, z) ? TANK.level : -Infinity);
+export const waterAt = (x, z, y = 0) => (isBelow(x, z, y) ? (isDeep(x, z) ? deepWater(x, z) : belowWater(x, z)) : inTank(x, z) ? TANK.level : walled(x, z) ? -Infinity : wetAt(x, z));
 /** The rock over your head, or Infinity under the open sky. */
-export const rockAbove = (x, z, y) => (y < -14 && isDeep(x, z) ? deepRoof(x, z) : y < -14 && ring(x, z) > TOWER.out ? roofAt(x, z) : Infinity);
+export const rockAbove = (x, z, y) => (y < -14 && isDeep(x, z) ? deepRoof(x, z) : y < -14 && ring(x, z) > TOWER.out ? roofAt(x, z) : y >= -14 && !walled(x, z) ? under(x, z, y) : Infinity);
+/** The underside of a bridge, for whoever is beneath it. */
+const under = (x, z, y) => { const top = deck(x, z); return top > y + 0.7 ? top - 0.6 : Infinity; };
 
 /** Height of the exact triangles that are drawn, so feet never float or sink. y: about how high whoever asks is standing. */
 export function groundHeight(x, z, y = 0) {
   if (isBelow(x, z, y)) return isDeep(x, z) ? deepGround(x, z) : belowGround(x, z);
-  if (inWell(x, z)) return -WELL.depth; if (inTank(x, z)) return -TANK.depth;
+  if (!walled(x, z)) { const top = deck(x, z); if (top <= y + 0.62) return Math.max(top, lie(x, z)); }
+  if (inWell(x, z)) return -WELL.depth; if (inTank(x, z)) return -TANK.depth; return lie(x, z);
+}
+/** The ground itself, whatever has been built over it. */
+export function lie(x, z) {
   const gx = x / CELL, gz = z / CELL, i = Math.floor(gx), j = Math.floor(gz), u = gx - i, v = gz - j;
   const a = latticeH(i, j), b = latticeH(i + 1, j), c = latticeH(i, j + 1), d = latticeH(i + 1, j + 1);
   return u + v < 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);

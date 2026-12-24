@@ -1,7 +1,8 @@
 // What happens in Kharghar whether or not you have a story: somebody's bag is snatched, somebody's bumper is not where it was.
 // You can do something about it, or you can walk on. Pure logic: no rendering, no DOM.
 import { makeRng } from '../core/math.js';
-import { KERB, WALKS } from '../world/metro-plan.js';
+import { KERB } from '../world/metro-plan.js';
+import { WALKS } from '../world/net.js';
 
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export class StreetLife {

@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { CHUNK, HALF, propsIn } from '../world/layout.js';
 import { LAUNCHES } from '../world/deep-plan.js';
 import { KERBSIDE } from '../world/metro-plan.js';
+import { hash2 } from '../core/math.js';
+import { EDGES, along, cityAt, roadAt, townAt } from '../world/atlas.js';
 import { COMMUTE, COMMUTERS } from './commuters.js';
 import { DREAM } from './dream.js';
 import { LEFT } from '../world/showroom-plan.js';
@@ -69,4 +71,6 @@ function makeBoat(k = 0) {
 }
 export const MAKE = { ...DREAM, ...COMMUTE, boat: makeBoat,  ...MOTORS, rickshaw: makeAuto, wagon: (k) => makeTempo(false, k), van: (k) => makeTempo(true, k) };
 /** Where each of them stands when the years have passed. */
-export function parked() { const out = [], R = Math.ceil((HALF + 20) / CHUNK); for (let i = -R; i < R; i++) for (let j = -R; j < R; j++) for (const p of propsIn(i, j, 1)) if (MAKE[p.type]) out.push({ kind: p.type, x: p.x, z: p.z, yaw: p.yaw, k: Math.abs(p.seed ?? 0) }); return [...out, ...KERBSIDE.map((q) => ({ kind: q.kind, x: q.x, z: q.z, yaw: q.yaw, k: q.k })), ...LAUNCHES.map((q) => ({ kind: 'boat', x: q.x, z: q.z, yaw: q.yaw, k: q.id })), ...LEFT.map((q) => ({ kind: COMMUTERS[q.i].id, x: q.x, z: q.z, yaw: q.yaw, k: q.k }))]; } // the city's come last, so that older saved games still count the others the same way
+/** At the edge of the main roads, wherever people live: something is always left standing. */
+function kerbs() { const out = []; for (const e of EDGES) { if (e.c !== 1 || e.len < 70) continue; const n = Math.floor(e.len / 46); for (let i = 0; i < n; i++) { const r = hash2(e.id, i, 91); if (r > 0.44) continue; const s = 24 + ((i + 0.5) / n) * (e.len - 48), p = along(e, s), side = hash2(e.id, i, 92) < 0.5 ? -1 : 1, o = side * (e.half - 1.05), x = p.x - p.tz * o, z = p.z + p.tx * o; if (p.up > 0.01 || (cityAt(x, z) < 0.5 && townAt(x, z) < 6) || roadAt(x, z, e).gap < 9) continue; out.push({ kind: r < 0.1 ? 'hatch' : r < 0.17 ? 'taxi' : r < 0.24 ? 'rickshaw' : r < 0.29 ? 'saloon' : r < 0.33 ? 'jeep' : r < 0.36 ? 'van' : COMMUTERS[Math.floor(r * 1000) % 10].id, x, z, yaw: Math.atan2(p.tx, p.tz) + (side > 0 ? Math.PI : 0), k: Math.floor(r * 97) }); } } return out; }
+export function parked() { const out = [], R = Math.ceil((HALF + 20) / CHUNK); for (let i = -R; i < R; i++) for (let j = -R; j < R; j++) for (const p of propsIn(i, j, 1)) if (MAKE[p.type]) out.push({ kind: p.type, x: p.x, z: p.z, yaw: p.yaw, k: Math.abs(p.seed ?? 0) }); return [...out, ...KERBSIDE.map((q) => ({ kind: q.kind, x: q.x, z: q.z, yaw: q.yaw, k: q.k })), ...LAUNCHES.map((q) => ({ kind: 'boat', x: q.x, z: q.z, yaw: q.yaw, k: q.id })), ...LEFT.map((q) => ({ kind: COMMUTERS[q.i].id, x: q.x, z: q.z, yaw: q.yaw, k: q.k })), ...kerbs()]; } // the city's come last, so that older saved games still count the others the same way

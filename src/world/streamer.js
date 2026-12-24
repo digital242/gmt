@@ -7,6 +7,7 @@ import { buildChunk } from './build.js';
 import { DEEPS, buildDeep } from './deep-build.js';
 import { VOIDS, isDeep, voidAt } from './deep-plan.js';
 import { lamplit } from './lamplight.js';
+import { shape } from './plants.js';
 import { CHUNK, chunkKey, chunkOf, isBelow } from './layout.js';
 
 const LOAD = 185, DROP = 225, DETAIL = 95, SHADOW = 75, NEAR = 62;
@@ -67,7 +68,7 @@ export class Streamer {
     for (const [k, c] of this.chunks) {
       const d = this.dist(c, x, z);
       if (d > DROP) { this.#dispose(c); this.chunks.delete(k); this.col.remove(k); this.stats.dropped++; continue; }
-      c.detail.visible = d < DETAIL * this.scale;
+      c.detail.visible = d < DETAIL * this.scale; if (c.low) { const near = d < 58 * this.scale; c.low.near.visible = near; c.low.far.visible = !near; }
       const s = d < SHADOW; if (c.shadow !== s) { c.shadow = s; c.group.traverse((o) => { if (o.isMesh && !o.userData.flat) o.castShadow = s; }); }
     }
   }
@@ -86,13 +87,21 @@ export class Streamer {
     const t = data.terrain, g = new THREE.BufferGeometry(); if (t) {
     for (const [n, a, s] of [['position', t.pos, 3], ['normal', t.nor, 3], ['uv', t.uv, 2], ['color', t.col, 3], ['pave', t.pave, 1]]) g.setAttribute(n, new THREE.BufferAttribute(a, s));
     g.setIndex(t.idx); g.computeBoundingSphere(); const ground = new THREE.Mesh(g, this.mat.ground); ground.receiveShadow = true; ground.userData.flat = true; group.add(ground); }
-    for (const [batch, to] of [[data.shell, group], [data.detail, detail]]) for (const [m, geo] of batch.geometries()) { const mesh = new THREE.Mesh(geo, this.mat[m]); const thin = m === 'glow' || m === 'pool'; mesh.receiveShadow = !thin; mesh.userData.flat = thin || m === 'tar' || m === 'paintwork'; if (thin) mesh.renderOrder = 3; to.add(mesh); }
+    for (const [batch, to] of [[data.shell, group], [data.detail, detail]]) for (const [m, geo] of batch.geometries()) { const mesh = new THREE.Mesh(geo, this.mat[m]); const thin = m === 'glow' || m === 'pool' || m === 'cover'; mesh.receiveShadow = !thin; mesh.userData.flat = thin || m === 'tar' || m === 'paintwork'; if (thin) mesh.renderOrder = 3; to.add(mesh); }
     for (const s of data.signs) (s.far ? group : detail).add(this.#sign(s));
+    const low = data.plants?.length ? this.#plant(data.plants, group, detail) : null;
     group.add(detail); group.traverse((o) => { o.matrixAutoUpdate = false; });
     this.scene.add(group);
     if (old) this.#dispose(old);
     this.col.add(k, data.boxes);
-    this.chunks.set(k, { group, detail, era: this.era, x0: job.i * CHUNK, z0: job.j * CHUNK }); this.stats.built++;
+    this.chunks.set(k, { group, detail, low, era: this.era, x0: job.i * CHUNK, z0: job.j * CHUNK }); this.stats.built++;
+  }
+
+  /** What grows here: one drawing for all of a kind, however many there are. Near you they have leaves; further off they have a shape. */
+  #plant(list, group, detail) {
+    const kinds = new Map(), near = new THREE.Group(), far = new THREE.Group(), e = new THREE.Euler(), q = new THREE.Quaternion(), m = new THREE.Matrix4(), p = new THREE.Vector3(), s = new THREE.Vector3(); for (const t of list) { if (!kinds.has(t[0])) kinds.set(t[0], []); kinds.get(t[0]).push(t); }
+    for (const [kind, L] of kinds) for (const [other, to] of [[false, shape(kind, true) ? near : detail], [true, far]]) { const parts = shape(kind, other); if (!parts) continue; for (const [mat, geo] of parts) { const o = new THREE.InstancedMesh(geo, this.mat[mat], L.length); L.forEach(([, x, y, z, k, a], i) => { m.compose(p.set(x, y, z), q.setFromEuler(e.set(0, a, 0)), s.set(k, k * (0.92 + ((i * 7) % 5) * 0.05), k)); o.setMatrixAt(i, m); }); o.computeBoundingSphere(); o.receiveShadow = true; o.userData.shared = true; if (to === detail) o.userData.flat = true; to.add(o); } }
+    far.visible = false; group.add(near, far); return { near, far };
   }
 
   #sign({ text, at, n, w, h, bg, fg, neon, lit }) {
@@ -109,7 +118,7 @@ export class Streamer {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), m); mesh.position.set(...at); mesh.rotation.y = Math.atan2(n[0], n[1]); mesh.receiveShadow = true; mesh.updateMatrix(); return mesh;
   }
 
-  #dispose(c) { this.scene.remove(c.group); c.group.traverse((o) => o.geometry?.dispose()); }
+  #dispose(c) { this.scene.remove(c.group); c.group.traverse((o) => { if (o.userData.shared) o.dispose(); else o.geometry?.dispose(); }); }
 
   /** The boards of the city light up with the lamps. */
   dusk(night) { if (this.night === night) return; this.night = night; for (const m of this.lit) m.emissiveIntensity = night * 0.85; }
