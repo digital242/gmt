@@ -71,7 +71,7 @@ export class Crew {
 
   /** Nobody hits you all at once: one man at a time steps in on each of you, and the ones you cannot see hang back. */
   #order(dt, w) {
-    for (const o of [w.hero, w.mate]) {
+    for (const o of [w.hero, w.mate, ...(w.allies ?? [])]) {
       if (!o) continue; let t = this.turns.get(o); if (!t) this.turns.set(o, (t = { m: null, gap: 0.8, held: 0 })); t.gap -= dt; t.held += dt;
       if (t.m && (t.m.out || t.m.mind !== 'fight' || t.m.foe !== o || t.held > 4 || (t.went && t.m.f.state !== 'attack') || t.m.f.state === 'stagger' || t.m.f.down)) { t.m = null; t.gap = lerp(0.35, 1.05, this.rng()); }
       if (t.m || t.gap > 0 || o.down || this.truce > 0) continue; let best = null, cost = Infinity;
@@ -133,7 +133,8 @@ export class Crew {
 
   #fight(m, dt, w) {
     const f = m.f, p = m.pos; let o = m.foe; const mate = w.mate && !w.mate.down ? w.mate : null;
-    if (!o || (o !== w.hero && o !== w.mate) || (o.down && mate && o !== mate)) o = m.foe = w.hero.down && mate ? mate : w.hero; if (o === w.mate && !mate) o = m.foe = w.hero;
+    const own = w.allies ?? []; if (own.includes(o) && o.down) o = m.foe = w.hero; if (own.length && o === w.hero && this.fighting.filter((q) => q.foe === w.hero).length > 1) { const a = own.find((q) => !q.down && q.far(f) < 9 && !this.men.some((k) => k !== m && !k.out && k.foe === q)); if (a) o = m.foe = a; }
+    if (!o || (o !== w.hero && o !== w.mate && !own.includes(o)) || (o.down && mate && o !== mate)) o = m.foe = w.hero.down && mate ? mate : w.hero; if (o === w.mate && !mate) o = m.foe = w.hero;
     if (mate && o === w.hero && !this.men.some((q) => q !== m && !q.out && q.foe === mate) && this.fighting.length > 1 && f.far(mate) + 1 < f.far(o)) o = m.foe = mate;
     const d = f.far(o), dy = o.pos.y - p.y, a = f.angle(o), sight = this.arena.clear(p, o.pos), high = Math.abs(dy) > 1.5 || o.ctrl.mode !== 'ground';
     if (sight) { m.lost = 0; m.last = { ...o.pos }; } else m.lost += dt; m.apart = high && d < 9 ? m.apart + dt : Math.max(0, m.apart - dt);

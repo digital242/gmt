@@ -292,3 +292,15 @@ Object.assign(CAST, {
   suit_a: man({ height: 1.8, muscle: ['maxmuscle', 0.4], skin: 0x8a583a, beard: 0.25, hair: { ...short, color: 0x100c0a, thick: 0.008, lift: 0.005, length: 0.045, flow: comb(-1.6, 0.4, 0.15) }, detail: { 'expression/units/caucasian/mouth-corner-puller': -0.15, 'chin/chin-width-incr': 0.3, ...both('cheek', { 'cheek-bones-incr': 0.4 }) }, shades: 0x1a1a1c, garments: suit(0x15161a, 0xe4e0d6, 0x101012) }),
   suit_b: man({ shades: 0x1a1a1c, height: 1.98, muscle: ['maxmuscle', 0.95], weight: ['maxweight', 0.45], skin: 0x6f4329, beard: 0.8, hair: { ...short, tufts: 200, length: 0.012, thick: 0.003, lift: 0.001 }, detail: { 'expression/units/caucasian/mouth-corner-puller': -0.3, 'neck/neck-scale-horiz-incr': 0.8, 'chin/chin-width-incr': 0.6 }, garments: suit(0x1c1d21, 0x14151a, 0, { open: 0.045, fit: 0.019 }), rings: kada.map((r) => ({ ...r, r: 0.043, t: 0.006 })) }),
 });
+
+// ------------------------------------------------------------------ whoever comes when you call, and whoever stops you when you go by
+Object.assign(CAST, {
+  // The traffic police of Kharghar: white shirt, khaki trousers, a white belt, and all the time in the world.
+  cop: man({ height: 1.77, weight: ['maxweight', 0.35], skin: 0x80502f, beard: 0.15, moustache: { w: 1.5, curl: 0.22, span: 1.15 }, hair: { ...short, tufts: 220, length: 0.014, thick: 0.004, lift: 0.001 }, shades: 0x3a3a3c, garments: [
+    bottom({ to: 0.0, fit: 0.0115, fold: 0.0025, fabric: { kind: 'plain', base: 0x8a7248, weave: 0.25 }, tile: 0.1, shade: creases(0.3) }), belt(0xe8e4d8),
+    top({ sleeve: 0.45, hem: -0.035, collar: 0.016, fit: 0.0135, fold: 0.0022, fabric: { kind: 'plain', base: 0xf2f0ea, weave: 0.2 }, tile: 0.12, shade: creases(0.2), cuts: [(p, r, t) => (arm.test(r) ? t.along(p, side(r)) - 0.4 : 0.008 * t.H - Math.abs(p[0]))], ...band(0x1f3a6a, (p, r, t) => arm.test(r) && t.along(p, side(r)) > 0.4) }),
+    shoes({ upper: 0x5a2f1a, trim: 0x3a1c10, top: 0.03 })] }),
+  // Kabir, twenty-four years on: still loud, still first over a wall, and he has never once asked for the kite back.
+  kabir_man: man({ age: { young: 1 }, height: 1.79, muscle: ['maxmuscle', 0.6], skin: 0x7a4b30, lips: 0x6b3f33, beard: 0.75, moustache: { w: 1.1, curl: 0.05, span: 1.0 }, brows: 0.95, hair: { ...short, tufts: 620, thick: 0.012, lift: 0.01, length: 0.062, flow: comb(0.5, 0.9, 1.1) }, detail: { 'expression/units/caucasian/mouth-corner-puller': 0.4 },
+    garments: [bottom({ to: 0.0, fit: 0.0115, fold: 0.0025, fabric: { kind: 'denim', base: 0x33475a, motif: 0x4a6078 }, tile: 0.08, shade: creases(0.35) }), belt(0x2e1d13), top({ sleeve: 0.46, hem: 0.02, collar: 0.012, open: 0.02, fit: 0.0135, fold: 0.0025, fabric: { kind: 'check', base: 0xd9a03a, motif: 0xa8452a, accent: 0xf2e2bc }, tile: 0.15, shade: creases(0.22) }), shoes({ upper: 0x7a4a2a, trim: 0x4a2c1a, top: 0.03 })], rings: kada }),
+});

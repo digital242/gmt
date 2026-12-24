@@ -5,6 +5,8 @@ import { TRIM, mul, prop, solid, tree } from './build.js';
 import { groundHeight, terrainRaw } from './layout.js';
 import { AVES_X, AVES_Z, CITY, FLOORS, FRONT, KERB, LIFT, METRO, PLACES, POSTS, ROAD, TOWERS, WAY, cliffH, cliffZ, plot, roadZ, span } from './metro-plan.js';
 import { METRO_STATE as NOW } from './metro-state.js';
+import { ROOMS } from './showroom-plan.js';
+import { shop } from './showroom-build.js';
 
 const CONCRETE = 0xa8a49a, TAR = 0x2e2f32, LINE = 0xd8d4c4, STEEL = 0x8c9094, SLAB = 0xb4aea0;
 const SHOPS = ['KHARGHAR CAFE', 'NATIONAL MEDICALS', 'STAR MOBILES', 'PUNJAB DHABA', 'BOMBAY TAILORS', 'CITY OPTICALS', 'ROYAL SHOES', 'NEW FASHION', 'HOTEL SANGAM', 'LUCKY ELECTRICALS', 'QUICK COURIER', 'ANAND SWEETS', 'MODERN BOOKS', 'GALAXY MUSIC', 'SKYLINE TRAVELS', 'PRIYA SALON', 'IRANI BAKERY', 'LAXMI JEWELLERS', 'METRO GYM', 'SPICE GARDEN'];
@@ -46,7 +48,7 @@ function lamp(out, q, y = KERB) {
 
 // ------------------------------------------------------------------ buildings
 function* build(out, p) {
-  const k = p.kind; if (k === 'plaza') return plaza(out, p); if (k === 'kesari') { yield* tower(out); return plaza(out, p); } if (k === 'park') return park(out, p); if (k === 'parking') return parking(out, p); if (k === 'site') return site(out, p); if (k === 'bank') return bank(out, p); if (k === 'cinema') return cinema(out, p); if (k === 'press') return press(out, p);
+  const k = p.kind; if (k === 'plaza') return plaza(out, p); if (k === 'kesari') { yield* tower(out); return plaza(out, p); } if (k === 'park') return park(out, p); if (k === 'parking') return parking(out, p); if (k === 'site') return site(out, p); if (k === 'bank') return bank(out, p); if (k === 'cinema') return cinema(out, p); if (k === 'press') return press(out, p); if (ROOMS[k]) return shop(out, p, { facade, roofline });
   if (k === 'office') office(out, p); else flats(out, p); yield;
 }
 const wallsOf = (p, b, x0 = p.x0, x1 = p.x1, z0 = p.z0, z1 = p.z1) => p.faces.map((f) => new Wall(b, f, x0, x1, z0, z1));

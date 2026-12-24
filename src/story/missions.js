@@ -4,6 +4,7 @@ import { BASKET, FUSES, MOTI, PALACEDOOR, PARI, RIVERGATE, ROPEHOUSE, SALIM, SLE
 import { HAVELI, SHOP } from '../world/estate-plan.js';
 import { GYM } from '../world/gym-plan.js';
 import { isBelow } from '../world/layout.js';
+import { FLEET, RACE, ROOMS, piece } from '../world/showroom-plan.js';
 import { GATE as EAST, PLACES } from '../world/metro-plan.js';
 
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
@@ -26,8 +27,13 @@ export function missions(g) {
     add('water', 'side', 'The seal of Water', ['Salim, at the black docks', `${D.ashore.filter(Boolean).length} of 3 people brought across`, 'Won'][D.water], SALIM, D.water === 2); if (D.water === 1) SLEEPERS.forEach((s, i) => { if (!D.aboard[i]) add(`person ${i}`, 'side', s.name, 'Waiting for a boat', s, D.ashore[i], { small: true }); });
     const b = near(g, g.boats ?? []); if (b) add('boat', 'ride', 'Machhli', 'A boat with an engine', { ...b, y: -56 });
   }
-  if (g.car) add('car', 'ride', 'The Maharani', 'Tara’s car', g.car); if (g.bike) add('bike', 'ride', 'The Bijlee', 'A motorbike', g.bike); return out;
+  const P = g.pocket; if (P) {
+    add('helmets', 'side', 'A helmet', P.style ? 'He puts it on by himself' : 'Head Office, on the first avenue. The police fine bare heads', { x: ROOMS.helmets.seller.x, z: 26 }, !!P.style); add('motors', 'side', 'Shehzada Motors', `Super cars and vintage cars. ${sold(P, 'motors')}`, { x: 705.7, z: 53 }, FLEET.every((q) => q.from !== 'motors' || P.has(q.id))); add('cycles', 'side', 'Toofani Two-Wheelers', `Super bikes and scooters. ${sold(P, 'cycles')}`, { x: 705.7, z: 27 }, FLEET.every((q) => q.from !== 'cycles' || P.has(q.id)));
+    add('nawab', 'side', 'The car nobody can wake', P.has('nawab') ? 'The Nawab is yours' : `Begum Sahiba’s vintage car, ${P.nawab} of 3 mended`, piece('nawab'), P.has('nawab')); add('race', 'side', 'Once round the city', P.has('naagin') ? `Naagin is yours. Best time ${P.best.toFixed(1)} seconds` : 'Beat Billu’s clock on two wheels and win his super bike', RACE.start, P.has('naagin')); add('titli', 'side', 'Under the sheet', P.has('titli') ? 'Titli is yours' : `Mend three engines for Iqbal, ${Math.min(3, w.jobs ?? 0)} of 3`, { x: SHOP.listen.x, z: SHOP.listen.z + 3 }, P.has('titli'));
+  }
+  for (const q of g.fine ?? []) add(`own ${q.id}`, 'ride', q.name, q.what, q); if (g.car) add('car', 'ride', 'The Maharani', 'Tara’s car', g.car); if (g.bike) add('bike', 'ride', 'The Bijlee', 'A motorbike', g.bike); return out;
 }
+const sold = (P, from) => { const L = FLEET.filter((q) => q.from === from); return `${L.filter((q) => P.has(q.id)).length} of ${L.length} bought`; };
 const near = (g, list) => list.reduce((a, b) => (!a || Math.hypot(b.x - g.hero.x, b.z - g.hero.z) < Math.hypot(a.x - g.hero.x, a.z - g.hero.z) ? b : a), null);
 /** What to point at on the way to something: itself, or the way between the two cities. */
 export function lead(m, p, passage) {

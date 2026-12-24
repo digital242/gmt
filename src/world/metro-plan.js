@@ -28,7 +28,7 @@ export const LIFT = { x: 880, z: 3.1, half: 1.7, top: TOWERS.kesari.h, speed: 6.
 export const PLACES = {
   bank: { x: 814.5, z: 30.5, yaw: Math.PI }, lion: { x: 880, z: 19 }, lobby: { x: 880, z: 6.4 }, roof: { x: 880, z: -10, y: TOWERS.kesari.h }, den: { x: 734.5, z: 112.2 }, press: { x: 814.5, z: 131.6 }, lot: { x: 946, z: -22 },
 };
-const SPECIAL = { '20,0': 'bank', '22,-1': 'kesari', '21,-1': 'plaza', '21,0': 'plaza', '22,0': 'plaza', '18,2': 'cinema', '23,1': 'park', '24,1': 'park', '23,2': 'park', '24,2': 'park', '23,-1': 'parking', '20,3': 'press', '18,-3': 'site', '17,3': 'low', '19,2': 'low', '19,1': 'mid' };
+const SPECIAL = { '20,0': 'bank', '22,-1': 'kesari', '21,-1': 'plaza', '21,0': 'plaza', '22,0': 'plaza', '18,2': 'cinema', '23,1': 'park', '24,1': 'park', '23,2': 'park', '24,2': 'park', '23,-1': 'parking', '20,3': 'press', '18,-3': 'site', '17,3': 'low', '19,2': 'low', '19,1': 'mid', '17,1': 'motors', '17,0': 'cycles', '18,0': 'helmets' };
 const WALLS = [0xb9b2a6, 0xc9b79a, 0xa9a9a4, 0x9fb0b4, 0xc7a58c, 0xd8cdb8, 0x8f9aa0, 0xb58f78], GLASS = [0x32505c, 0x2f4a42, 0x3d4a66, 0x55493c, 0x3a3f46];
 export const span = (a, side) => { const lo = a * 40, odd = ((a % 2) + 2) % 2 === 1; return side && !odd ? [lo, lo + 40 - FRONT] : side ? [lo + FRONT, lo + 40] : [lo, lo + 40]; };
 /** The plot in this chunk: { x0..z1, kind, floors, color, faces: the sides that look at a street }. */
@@ -37,7 +37,7 @@ export function plot(i, j) {
   const [x0, x1] = span(i, inZ), [z0, z1] = span(j, inX || west), kind = SPECIAL[`${i},${j}`] ?? null, rng = makeRng(i, j, 701), away = Math.hypot(i * 40 + 20 - HUB.x, j * 40 + 20 - HUB.z), faces = [];
   if (inZ) faces.push(oddI ? 'W' : 'E'); if (inX || west) faces.push(oddJ ? 'N' : 'S');
   const r = rng(), k = kind ?? (!inX || !inZ ? (r < 0.6 ? 'mid' : 'low') : away < 150 && r < 0.62 ? 'office' : r < 0.86 ? 'mid' : 'low');
-  const floors = k === 'office' ? Math.round(lerp(21, 9, clamp(away / 170, 0, 1)) + rng.range(-3, 4)) : k === 'mid' ? 5 + Math.floor(rng() * 5) : k === 'low' ? 3 + Math.floor(rng() * 2) : { bank: 5, press: 4, cinema: 4 }[k] ?? 0;
+  const floors = k === 'office' ? Math.round(lerp(21, 9, clamp(away / 170, 0, 1)) + rng.range(-3, 4)) : k === 'mid' ? 5 + Math.floor(rng() * 5) : k === 'low' ? 3 + Math.floor(rng() * 2) : { bank: 5, press: 4, cinema: 4, motors: 5, cycles: 4, helmets: 4 }[k] ?? 0;
   return { i, j, x0, x1, z0, z1, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, kind: k, floors, faces, color: k === 'office' ? rng.pick(GLASS) : rng.pick(WALLS), seed: Math.floor(rng() * 1e6), inX, inZ };
 }
 export const PLOTS = []; for (let i = 16; i < 26; i++) for (let j = -4; j < 6; j++) PLOTS.push(plot(i, j));

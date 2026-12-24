@@ -37,7 +37,7 @@ export function vehicleMaterials() {
   if (mats) return mats; const std = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
   mats = {
     paint: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04 }), chrome: std({ roughness: 0.13, metalness: 0.96 }), dark: std({ roughness: 0.85 }), rubber: std({ roughness: 0.92 }), leather: std({ roughness: 0.55 }),
-    glass: new THREE.MeshPhysicalMaterial({ color: 0x3a4640, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false, specularIntensity: 1 }), lamp: std({ roughness: 0.15, metalness: 0.3, emissive: 0xffe2a8, emissiveIntensity: 0.35 }), red: std({ roughness: 0.2, emissive: 0xff2010, emissiveIntensity: 0.12 }),
+    glass: new THREE.MeshPhysicalMaterial({ color: 0x3a4640, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false, specularIntensity: 1 }), visor: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.2, transparent: true, opacity: 0.86, side: THREE.DoubleSide, clearcoat: 1 }), lamp: std({ roughness: 0.15, metalness: 0.3, emissive: 0xffe2a8, emissiveIntensity: 0.35 }), red: std({ roughness: 0.2, emissive: 0xff2010, emissiveIntensity: 0.12 }),
   };
   for (const [k, m] of Object.entries(mats)) { m.name = `vehicle ${k}`; m.envMapIntensity = { paint: 0.62, chrome: 0.95, glass: 1.4 }[k] ?? 0.4; lamplit(m); } return mats;
 }

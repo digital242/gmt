@@ -19,7 +19,7 @@
     <div id="boss"><b></b><i><span></span></i><small></small></div>
     <div id="hint"></div>
     <div id="stick"><i></i></div>
-    <nav id="touch"><button id="tRun">Run</button><button id="tJump">Jump</button><button id="tDuck">Crouch</button><button id="tHit">Hit</button><button id="tHeavy">Heavy</button><button id="tGuard">Guard</button><button id="tUse" hidden>Get in</button><button id="tMap">Map</button><button id="tPause" aria-label="Pause">II</button></nav>
+    <nav id="touch"><button id="tRun">Run</button><button id="tJump">Jump</button><button id="tDuck">Crouch</button><button id="tHit">Hit</button><button id="tHeavy">Heavy</button><button id="tGuard">Guard</button><button id="tUse" hidden>Get in</button><button id="tMap">Map</button><button id="tPhone">Phone</button><button id="tPause" aria-label="Pause">II</button></nav>
     <pre id="debug" hidden></pre>
   </div>
   <section id="menu" hidden aria-label="Paused">
@@ -51,6 +51,14 @@
       <p class="turn"><button id="mapAbove" type="button">Above ground</button><button id="mapBelow" type="button">Neeche, below</button><button id="mapHere" type="button">Where I am</button></p>
       <div id="missions"></div>
     </aside>
+  </section>
+  <section id="phone" hidden aria-label="Phone">
+    <div class="set">
+      <header><h2>Phone</h2><span id="phoneTime"></span></header>
+      <p class="note"></p>
+      <ol></ol>
+      <button id="phoneBack" type="button">Put away</button>
+    </div>
   </section>
   <script type="module" src="/src/main.js"></script>
 </body>

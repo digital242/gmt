@@ -1,12 +1,12 @@
 // Keyboard and mouse, gamepad and touch, folded into one small state object.
 const MOVE = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
-const PRESS = { Space: 'jump', KeyQ: 'pace', KeyT: 'age', KeyV: 'swap', KeyO: 'outfit', KeyB: 'save', KeyM: 'map', KeyY: 'gift', KeyN: 'summon', KeyG: 'city', KeyU: 'under', KeyE: 'use', KeyF: 'heavy', KeyK: 'heavy', KeyJ: 'light', KeyR: 'lock', Tab: 'lock', KeyC: 'duck', Escape: 'pause', KeyP: 'pause', F1: 'help', KeyH: 'help', F3: 'debug', Backquote: 'debug' };
+const PRESS = { Space: 'jump', KeyQ: 'pace', KeyT: 'age', KeyV: 'swap', KeyO: 'outfit', KeyB: 'save', KeyM: 'map', KeyY: 'gift', KeyN: 'summon', KeyG: 'city', KeyU: 'under', KeyE: 'use', KeyF: 'heavy', KeyK: 'heavy', KeyJ: 'light', KeyR: 'lock', Tab: 'lock', KeyC: 'duck', Escape: 'pause', KeyP: 'phone', F1: 'help', KeyH: 'help', F3: 'debug', Backquote: 'debug' };
 
 export class Input {
   constructor(el) {
     this.el = el; this.keys = new Set(); this.pressed = new Set(); this.look = { x: 0, y: 0 }; this.zoom = 0; this.device = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys'; this.enabled = true;
     this.stick = { x: 0, y: 0 }; this.touchJump = this.touchRun = this.touchDuck = this.touchGuard = this.mouseGuard = false; this.dragging = false; this.padWas = {}; this.first = null; this.any = () => { const f = this.first; this.first = null; f?.(); };
-    addEventListener('keydown', (e) => { if (e.target.closest?.('input, select, textarea, summary, #menu button')) { if (e.code !== 'Escape') return; } if (!this.enabled && !['pause', 'help', 'map'].includes(PRESS[e.code])) return; /* paused: the menu has the keyboard */ if (PRESS[e.code] || MOVE[e.code]) e.preventDefault(); if (e.repeat) return; this.device = 'keys'; this.keys.add(e.code); if (PRESS[e.code]) this.pressed.add(PRESS[e.code]); this.any(); });
+    addEventListener('keydown', (e) => { if (e.target.closest?.('input, select, textarea, summary, #menu button, #phone button')) { if (e.code !== 'Escape' && !(e.code === 'KeyP' && e.target.closest('#phone'))) return; } if (!this.enabled && !['pause', 'help', 'map', 'phone'].includes(PRESS[e.code])) return; /* paused: the menu has the keyboard */ if (PRESS[e.code] || MOVE[e.code]) e.preventDefault(); if (e.repeat) return; this.device = 'keys'; this.keys.add(e.code); if (PRESS[e.code]) this.pressed.add(PRESS[e.code]); this.any(); });
     addEventListener('keyup', (e) => this.keys.delete(e.code)); addEventListener('blur', () => { this.keys.clear(); this.dragging = this.mouseGuard = false; });
     // Mouse: captured when the browser allows it, otherwise hold a button and drag.
     // Once it is captured the left button strikes and the right one guards; where capture is refused, a quick click strikes.
