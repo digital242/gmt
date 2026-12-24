@@ -5,6 +5,8 @@ import { HAVELI } from '../world/estate-plan.js';
 import { GYM } from '../world/gym-plan.js';
 import { ROOMS } from '../world/showroom-plan.js';
 import { SITES } from '../world/sites.js';
+import { METRO, RAIL } from '../world/rail.js';
+import { yards } from '../world/farm-plan.js';
 
 const place = (k) => SITES.filter((q) => q.kind === k), civic = (k) => CIVIC.filter((q) => q.kind === k), room = (...ids) => ids.map((i) => ROOMS[i]).map((r) => ({ name: r.name, x: (r.x0 + r.x1) / 2, z: r.front }));
 /** kind, what it is called, its colour, its picture on a field 24 across, and where they are. */
@@ -17,7 +19,10 @@ export const LEGEND = [
   ['mosque', 'Mosque', '#1f8a6a', 'M12 3 C12.8 5 17.5 7 17.5 11.5 H20 V21.5 H14.4 V18 C14.4 16.4 13.2 15.4 12 15.4 C10.8 15.4 9.6 16.4 9.6 18 V21.5 H4 V11.5 H6.5 C6.5 7 11.2 5 12 3 Z M2 6 L3 4 L4 6 V10 H2 Z M20 6 L21 4 L22 6 V10 H20 Z', place('mosque')],
   ['church', 'Church', '#5a6ac0', 'M11 1.5 H13 V3.8 H15.2 V5.8 H13 V8 L18 12 V14 L21.5 16 V21.5 H14 V18 C14 16.6 13 16 12 16 C11 16 10 16.6 10 18 V21.5 H2.5 V16 L6 14 V12 L11 8 V5.8 H8.8 V3.8 H11 Z', place('church')],
   ['sights', 'Famous places', '#c8982a', 'M3 4 H21 V7 H19.5 V21.5 H15.5 V13.5 C15.5 11.4 14 10 12 10 C10 10 8.5 11.4 8.5 13.5 V21.5 H4.5 V7 H3 Z', [...place('gate'), ...place('hotel'), { name: 'The sea road', x: 2462, z: 470 }]],
-  ['station', 'Railway station', '#3a4a5a', 'M7 2.5 H17 C18.7 2.5 20 3.8 20 5.5 V15 C20 16.7 18.7 18 17 18 L19 21 H16.8 L15.6 19 H8.4 L7.2 21 H5 L7 18 C5.3 18 4 16.7 4 15 V5.5 C4 3.8 5.3 2.5 7 2.5 Z M6.5 6 V11 H17.5 V6 Z M7 13.4 H9.6 V15.6 H7 Z M14.4 13.4 H17 V15.6 H14.4 Z', place('station')],
+  ['station', 'Railway station', '#3a4a5a', 'M7 2.5 H17 C18.7 2.5 20 3.8 20 5.5 V15 C20 16.7 18.7 18 17 18 L19 21 H16.8 L15.6 19 H8.4 L7.2 21 H5 L7 18 C5.3 18 4 16.7 4 15 V5.5 C4 3.8 5.3 2.5 7 2.5 Z M6.5 6 V11 H17.5 V6 Z M7 13.4 H9.6 V15.6 H7 Z M14.4 13.4 H17 V15.6 H14.4 Z', RAIL.stops.map((q) => ({ name: `${q.name} railway station`, x: q.x, z: q.z }))],
+  ['metro', 'Metro station', '#12757c', 'M3.5 20 V4 H7.6 L12 11.6 L16.4 4 H20.5 V20 H16.8 V10.4 L12.9 17 H11.1 L7.2 10.4 V20 Z', METRO.stops.map((q) => ({ name: `${q.name} metro station`, x: q.x, z: q.z }))],
+  ['farm', 'Farms and horses', '#7a8a1e', 'M11 21 V13 C7.5 13 5.5 11 5.2 7.6 C8.6 7.6 10.6 9 11.4 11.4 C11 7.4 11.6 4.6 13.4 2 C15.6 5 16 8 14.4 11.2 C15.6 9.6 17.2 8.8 19.4 8.8 C19.2 12 17 14 13.4 14 V21 Z', yards.map((f, i) => ({ name: `Morgaon farm ${i + 1}`, x: f.x, z: f.z + 26 }))],
+  ['tower', 'Thermodrain', '#e73d25', 'M12 3 A9 9 0 1 0 12.01 3 Z M12 7 A5 5 0 1 1 11.99 7 Z', place('tower')],
   ['club', 'Clubs and bars', '#c02a8a', 'M3 3.5 H21 L13.4 12.5 V18.6 H17 V21 H7 V18.6 H10.6 V12.5 Z M7.6 6 L9.3 8 H14.7 L16.4 6 Z', [...place('club'), ...place('bar')]],
   ['school', 'School', '#b08a2a', 'M12 3 L23 8.5 L12 14 L1 8.5 Z M5.5 12.2 L12 15.6 L18.5 12.2 V17 C16.5 19 14.4 20 12 20 C9.6 20 7.5 19 5.5 17 Z', civic('school')],
   ['waste', 'Garbage department', '#5a8a3a', 'M9 3 H15 V5 H20 V7.5 H4 V5 H9 Z M5.5 9 H18.5 L17.3 21.5 H6.7 Z', civic('waste')],

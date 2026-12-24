@@ -10,6 +10,7 @@ import { GEAR, LOOKS } from '../world/wardrobe-plan.js';
 import { FLEET, RACE, ROOMS, piece } from '../world/showroom-plan.js';
 import { GATE as EAST, PLACES } from '../world/metro-plan.js';
 
+import { DESK, WAGE } from './delivery.js';
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 /** g: { era, hero: position, main: { head, sub, at }, crew, works, estate, house, training, shapes, feud, khar, deep, descent, passage, fans, life, car, bike, boats, iqbal }
  *  Returns [{ id, kind: 'story' | 'side' | 'ride', title, sub, x, y, z, under, done }]. */
@@ -31,6 +32,7 @@ export function missions(g) {
     add('water', 'side', 'The seal of Water', ['Salim, at the black docks', `${D.ashore.filter(Boolean).length} of 3 people brought across`, 'Won'][D.water], SALIM, D.water === 2); if (D.water === 1) SLEEPERS.forEach((s, i) => { if (!D.aboard[i]) add(`person ${i}`, 'side', s.name, 'Waiting for a boat', s, D.ashore[i], { small: true }); });
     const b = near(g, g.boats ?? []); if (b) add('boat', 'ride', 'Machhli', 'A boat with an engine', { ...b, y: -56 });
   }
+  const J = g.delivery; if (J) add('thermo', 'side', 'Deliver for Thermodrain', J.n ? `${J.n} covers delivered, Rs ${WAGE} each` : `His first steady job. Ask at the desk, Rs ${WAGE} a cover`, J.goal(g.van)?.at ?? DESK);
   const C = g.closet; if (C) add('clothes', 'side', 'Raat Tailors', `Fifteen outfits, and gear to go over them. ${C.looks.size + C.gear.size} of ${LOOKS.length + GEAR.length} yours`, { x: ROOMS.wear.seller.x, z: 53 }, C.looks.size + C.gear.size === LOOKS.length + GEAR.length);
   const P = g.pocket; if (P) {
     add('helmets', 'side', 'A helmet', P.style ? 'He puts it on by himself' : 'Head Office, on the first avenue. The police fine bare heads', { x: ROOMS.helmets.seller.x, z: 26 }, !!P.style); add('motors', 'side', 'Shehzada Motors', `Super cars and vintage cars. ${sold(P, 'motors')}`, { x: 2465.7, z: 53 }, FLEET.every((q) => q.from !== 'motors' || P.has(q.id))); add('cycles', 'side', 'Toofani Two-Wheelers', `Super bikes and scooters. ${sold(P, 'cycles')}`, { x: 2465.7, z: 27 }, FLEET.every((q) => q.from !== 'cycles' || P.has(q.id)));

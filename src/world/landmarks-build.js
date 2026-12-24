@@ -5,6 +5,8 @@ import { EDGES, along, ashore, cityAt, roadAt, shore } from './atlas.js';
 import { Batch, Wall } from './batch.js';
 import { MAKERS } from './makers.js';
 import { SITES } from './sites.js';
+import { tower } from './tower-build.js';
+import { works } from './works-build.js';
 
 const C = 40, G = 0.14, mul = (hex, k) => ((Math.min(255, ((hex >> 16) & 255) * k) << 16) | (Math.min(255, ((hex >> 8) & 255) * k) << 8) | Math.min(255, (hex & 255) * k)) >>> 0;
 const WHITE = 0xf0ece0, MARBLE = 0xe8e2d4, GOLD = 0xd8a840, SANDY = 0xd8a878, PINK = 0xc98a6e, BASALT = 0xc0a070, GREY = 0xa8a49a, DARK = 0x4a4540, TILE = 0xa8452e, WOOD = 0x6b4426;
@@ -174,7 +176,7 @@ function arms(q, a) {
   for (const s of [-1, 1]) { const x = s * (x1 - 0.42); D.box('wood', Math.min(x, x - s * 0.06), 0.95, -2.5, Math.max(x, x - s * 0.06), 3.1, 5, 0x5a3a24, { skip: '' }); for (const y of [1.0, 2.05, 3.05]) D.box('metal', Math.min(x - s * 0.06, x - s * 0.1), y, -2.5, Math.max(x - s * 0.06, x - s * 0.1), y + 0.04, 5, 0xc99b46, { skip: '' }); a.block('wood', s > 0 ? x1 - 1.05 : -x1 + 0.4, G, -2.5, s > 0 ? x1 - 0.4 : -x1 + 1.05, 0.9, 5, 0x4a2e1c, { fine: true, skip: '' }); for (let i = 0; i < 9; i++) D.box('paint', s * 5.66 - 0.16, 0.9, -2.2 + i * 0.8, s * 5.66 + 0.16, 1.02 + (i % 3) * 0.05, -1.75 + i * 0.8, [0x7a2a1c, 0x3a5a3a, 0xc99b46][i % 3], { skip: '' }); }
   a.block('wood', -4.2, G, -3.3, 4.2, G + 1.02, -2.6, 0x4a2e1c); D.box('metal', -4.3, G + 1.02, -3.4, 4.3, G + 1.08, -2.5, 0x8a8a8e, { skip: '' }); D.box('dark', 1.6, G + 1.08, -3.2, 2.5, G + 1.36, -2.75, 0x2a2c30, { skip: '' }); D.box('metal', -2.6, G + 1.08, -3.1, -2.1, G + 1.2, -2.8, 0xb0281e, { skip: '' }); a.post('bouncer', 1.7, z1 + 0.9, 0, [0, 24], { exit: { x: 0, z: 9 }, tall: 1.06 });
 }
-const MAKE = { arms, temple, mosque, church, hotel, gate, station, club, bar };
+const MAKE = { works, tower, arms, temple, mosque, church, hotel, gate, station, club, bar };
 
 // ------------------------------------------------------------------ the promenade of the sea road, and the beach
 const PROM = [805, 829, 871, 956, 962, 968];
@@ -200,7 +202,7 @@ function beach(out, ci, cj, a) {
 }
 /** Everything of this sort whose middle lies in this square. */
 export function* landmarks(out, ci, cj) {
-  const a = new Site(out); for (const q of SITES) if (Math.floor(q.x / C) === ci && Math.floor(q.z / C) === cj) { let hi = -1e9; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const u = (i * q.w) / 4, v = (j * q.d) / 4; hi = Math.max(hi, MAKERS.groundHeight(q.x + u * q.c + v * q.s, q.z - u * q.s + v * q.c)); } const y = cityAt(q.x, q.z) >= 1 ? 0 : hi - G; a.trees = []; MAKERS.turned(out, { x: q.x, y, z: q.z, yaw: q.yaw, low: -1.5 }, () => { MAKE[q.kind](q, a); if (q.kind === 'station') path(a, -44, 4, 44, 21, 0xc8bca8); else if (q.kind === 'hotel') path(a, -29, 6, 29, 15, 0xd0c4b0); else if (q.kind === 'club' || q.kind === 'bar' || q.kind === 'arms') path(a, -q.w / 2, q.kind === 'club' ? 12 : q.kind === 'arms' ? 5.6 : 7, q.w / 2, q.d / 2, 0xb8ac9c); else if (q.kind !== 'gate') path(a, -2.6, q.kind === 'temple' ? 12.8 : 12, 2.6, q.d / 2, 0xc8bca8); }); for (const [kind, x, z, k] of a.trees) { const X = q.x + x * q.c + z * q.s, Z = q.z - x * q.s + z * q.c; (out.plants ??= []).push([kind, X, MAKERS.groundHeight(X, Z), Z, k, x]); if (kind !== 'bush') out.boxes.push({ x0: X - 0.3, x1: X + 0.3, z0: Z - 0.3, z1: Z + 0.3, y0: -2, y1: y + 6, soft: true, sheer: true }); } yield; }
+  const a = new Site(out); for (const q of SITES) if (Math.floor(q.x / C) === ci && Math.floor(q.z / C) === cj) { let hi = -1e9; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const u = (i * q.w) / 4, v = (j * q.d) / 4; hi = Math.max(hi, MAKERS.groundHeight(q.x + u * q.c + v * q.s, q.z - u * q.s + v * q.c)); } const y = cityAt(q.x, q.z) >= 1 ? 0 : hi - G; a.trees = []; MAKERS.turned(out, { x: q.x, y, z: q.z, yaw: q.yaw, low: -1.5 }, () => { MAKE[q.kind](q, a); if (q.kind === 'station') path(a, -44, 4, 44, 21, 0xc8bca8); else if (q.kind === 'tower') path(a, -18, 8.1, 18, 12.7, 0xd0ccc0); else if (q.kind === 'hotel') path(a, -29, 6, 29, 15, 0xd0c4b0); else if (q.kind === 'club' || q.kind === 'bar' || q.kind === 'arms') path(a, -q.w / 2, q.kind === 'club' ? 12 : q.kind === 'arms' ? 5.6 : 7, q.w / 2, q.d / 2, 0xb8ac9c); else if (q.kind !== 'gate' && q.kind !== 'works') path(a, -2.6, q.kind === 'temple' ? 12.8 : 12, 2.6, q.d / 2, 0xc8bca8); }); for (const [kind, x, z, k] of a.trees) { const X = q.x + x * q.c + z * q.s, Z = q.z - x * q.s + z * q.c; (out.plants ??= []).push([kind, X, MAKERS.groundHeight(X, Z), Z, k, x]); if (kind !== 'bush') out.boxes.push({ x0: X - 0.3, x1: X + 0.3, z0: Z - 0.3, z1: Z + 0.3, y0: -2, y1: y + 6, soft: true, sheer: true }); } yield; }
   promenade(out, ci, cj, a); beach(out, ci, cj, a); yield;
 }
 export { Batch, hash2 };

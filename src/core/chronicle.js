@@ -24,8 +24,9 @@ const FIGHTER = ['hp', 'wind', 'spent', 'armed', 'weapon'];
 
 /** w: { crew, story, descent, passage, training, fans, mate, works, house, youth, feud } */
 export function capture(w) {
-  const { crew, story, descent, passage, training, fans, mate, works, house, youth, feud, khar, deep, pocket, closet, law, arsenal } = w;
+  const { crew, story, descent, passage, training, fans, mate, works, house, youth, feud, khar, deep, pocket, closet, law, arsenal, delivery } = w;
   return {
+    ...(delivery && { delivery: delivery.save() }),
     ...(arsenal && { arsenal: arsenal.save() }),
     ...(law && { law: law.save() }),
     ...(closet && { closet: closet.save() }),
@@ -39,7 +40,7 @@ export function capture(w) {
 }
 /** Put it all back. The caller has already made it the right year, and hands in the hero's fighter. */
 export function apply(w, s) {
-  const { crew, story, descent, passage, training, fans, mate, works, house, arena, trail, youth, feud, khar, deep, pocket, closet, law, arsenal } = w; law?.load(s.law); arsenal?.load(s.arsenal); crew.dismiss(); closet?.load(s.closet); pocket?.load(s.pocket); deep?.load(s.deep); youth?.load(s.youth); feud?.load(s.feud); khar?.load(s.khar); Object.assign(ESTATE, s.estate); works.load(s.works); house.load(s.house); Object.assign(training, s.training); training.set = null;
+  const { crew, story, descent, passage, training, fans, mate, works, house, arena, trail, youth, feud, khar, deep, pocket, closet, law, arsenal, delivery } = w; delivery?.load(s.delivery); law?.load(s.law); arsenal?.load(s.arsenal); crew.dismiss(); closet?.load(s.closet); pocket?.load(s.pocket); deep?.load(s.deep); youth?.load(s.youth); feud?.load(s.feud); khar?.load(s.khar); Object.assign(ESTATE, s.estate); works.load(s.works); house.load(s.house); Object.assign(training, s.training); training.set = null;
   Object.assign(story, s.story, { told: new Set(s.story.told), queue: [], words: [], cues: [], calm: 0, page: null, t: 0 }); if (story.stage === 'dash') story.stage = 'wait'; Object.assign(descent, s.descent, { said: new Set(s.descent.said), lines: [], words: [], cues: [], hush: 6, arrive: -9, t: 0 });
   Object.assign(passage, s.passage, { door: s.passage.doorOpen ? 1 : 0, gate: s.passage.gateOpen ? 1 : 0 }); passage.set(s.era);
   if (crew.here) for (const m of crew.men) arena.remove(m.f); crew.turns.clear(); crew.here = s.era && s.here >= 0 ? crew.posts[s.here] : null; crew.truce = s.truce; crew.words = []; crew.drops = s.drops.map((d) => ({ ...d })); crew.won = null;

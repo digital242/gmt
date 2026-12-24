@@ -9,6 +9,7 @@ import { AVES_X, AVES_Z, METRO, inMetro } from './metro-plan.js';
 const C = 40, HALF = 180, STREETS_X = [-176, -110, -33, 0, 33, 110, 176], STREETS_Z = [-176, -112, -36, 36, 112, 176];
 /** Every kind, in the order of the picture that all of them share, and how big it is with its frame. */
 export const KINDS = ['square', 's450', 'rect', 'grate', 'r600', 'round']; const SIZE = { square: [0.68, 0.68], s450: [0.56, 0.56], rect: [0.68, 0.53], grate: [0.71, 0.81], r600: [0.7, 0.7], round: [1.08, 1.08] }, PIC = Object.fromEntries(KINDS.map((k, i) => [k, [(i % 4) / 4 + 0.0015, i < 4 ? 0.503 : 0.003, (i % 4) / 4 + 0.2485, i < 4 ? 0.997 : 0.497]]));
+export { PIC };
 /** Which of the square ones, and which of the round ones, lies here. */
 const which = (kind, x, z) => (kind === 'grate' ? kind : (kind === 'square' ? ['square', 's450', 'rect'] : ['round', 'r600', 'round'])[Math.floor(hash2(Math.round(x * 3), Math.round(z * 3), 67) * 3)]);
 /** One of them, flat on whatever is there. yaw: which way the writing runs. y: a function of the place. */

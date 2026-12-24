@@ -9,6 +9,7 @@ import { VOIDS, isDeep, voidAt } from './deep-plan.js';
 import { lamplit } from './lamplight.js';
 import { shape } from './plants.js';
 import { paintAd } from './billboards.js';
+import { paintWay } from './road-signs.js';
 import { CHUNK, chunkKey, chunkOf, isBelow } from './layout.js';
 
 const LOAD = 185, DROP = 225, DETAIL = 95, SHADOW = 75, NEAR = 62;
@@ -104,10 +105,10 @@ export class Streamer {
     far.visible = false; group.add(near, far); return { near, far };
   }
 
-  #sign({ text, at, n, w, h, bg, fg, neon, lit, ad }) {
-    const key = ad ? `ad ${ad}` : `${text}${bg}${fg}${(w / h).toFixed(1)}${lit ? 'lit' : ''}`; let m = this.signs.get(key);
+  #sign({ text, at, n, w, h, bg, fg, neon, lit, ad, rows, hue }) {
+    const key = rows ? `way ${JSON.stringify(rows)}${w}` : ad ? `ad ${ad}` : `${text}${bg}${fg}${(w / h).toFixed(1)}${lit ? 'lit' : ''}`; let m = this.signs.get(key);
     if (!m) {
-      const c = document.createElement('canvas'); const W = ad ? 1024 : 512, z = W / 1024; c.width = W; c.height = ad ? 512 : Math.round(W * h / w); const x = c.getContext('2d'); if (ad) paintAd(x, 1024, 512, ad, this.covers, this.screens); else { x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height);
+      const c = document.createElement('canvas'); const W = ad ? 1024 : 512, z = W / 1024; c.width = W; c.height = ad ? (ad.startsWith('logo') ? 256 : 512) : Math.round(W * h / w); const x = c.getContext('2d'); if (rows) paintWay(x, c.width, c.height, rows, hue); else if (ad) paintAd(x, 1024, c.height, ad, this.covers, this.screens); else { x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height);
       x.strokeStyle = fg; x.lineWidth = 7 * z; x.strokeRect(15 * z, 15 * z, c.width - 30 * z, c.height - 30 * z);
       let size = c.height * 0.6; do { x.font = `700 ${size}px Inter`; size -= 3; } while (x.measureText(text).width > c.width - 110 * z);
       x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, c.width / 2, c.height * 0.53);
@@ -115,7 +116,8 @@ export class Streamer {
       else for (let i = 0; i < 160; i++) { x.fillStyle = `rgba(70,45,20,${(i % 7) * 0.012})`; x.fillRect((i * 733) % c.width, (i * 391) % c.height, 3 + i % 26, 2 + i % 6); } }
       const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; this.signs.set(key, (m = neon ? new THREE.MeshBasicMaterial({ map, color: new THREE.Color(1.5, 1.5, 1.5) }) : lamplit(new THREE.MeshStandardMaterial({ map, roughness: 0.75, ...(lit && { emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0 }) })))); if (lit) this.lit.push(m);
     }
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), m); mesh.position.set(...at); mesh.rotation.y = Math.atan2(n[0], n[1]); mesh.receiveShadow = true; mesh.updateMatrix(); mesh.matrixWorld.copy(mesh.matrix); return mesh;
+    this.blank ??= new THREE.MeshStandardMaterial({ color: 0x6a6e72, roughness: 0.6, metalness: 0.3 });
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), rows && !hue ? [this.blank, this.blank, this.blank, this.blank, m, this.blank] : m); mesh.position.set(...at); mesh.rotation.y = Math.atan2(n[0], n[1]); mesh.receiveShadow = true; mesh.updateMatrix(); mesh.matrixWorld.copy(mesh.matrix); return mesh;
   }
 
   #dispose(c) { this.scene.remove(c.group); c.group.traverse((o) => { if (o.userData.shared) o.dispose(); else o.geometry?.dispose(); }); }

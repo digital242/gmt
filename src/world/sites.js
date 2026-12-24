@@ -22,6 +22,13 @@ export const SITES = [
   { id: 'arms2', kind: 'arms', name: 'Gabbar Weapons Shop, Bada Bazaar', sign: 'GABBAR WEAPONS SHOP', x: 2719.9, z: -2027.9, yaw: 1.547, w: 15, d: 20, hue: 0x3a4a3a },
   { id: 'arms3', kind: 'arms', name: 'Gabbar Weapons Shop, downtown', sign: 'GABBAR WEAPONS SHOP', x: 2828.5, z: 33.7, yaw: -1.571, w: 20, d: 15.5, hue: 0x5a2a22 },
   { id: 'arms4', kind: 'arms', name: 'Gabbar Weapons Shop, Station Road', sign: 'GABBAR WEAPONS SHOP', x: 3801.9, z: -2469.2, yaw: -1.329, w: 15, d: 13.6, hue: 0x2f4256 },
+  { id: 'works1', kind: 'works', name: 'The building site, Mill Road', x: 3038, z: -1124, yaw: -2.25, w: 31, d: 30 },
+  { id: 'works2', kind: 'works', name: 'The building site, Bada Bazaar', x: 2771, z: -2217, yaw: -1.619, w: 33.8, d: 25.8 },
+  { id: 'works3', kind: 'works', name: 'The building site, Station Road', x: 3865, z: -2401, yaw: 0.228, w: 33.4, d: 31.2 },
+  { id: 'works4', kind: 'works', name: 'The building site, Highway Colony', x: 4208, z: -2887, yaw: -1.464, w: 25, d: 26 },
+  { id: 'works5', kind: 'works', name: 'The building site, Naya Kharghar', x: 2688, z: -3621, yaw: -3.005, w: 35.5, d: 25.5 },
+  { id: 'works6', kind: 'works', name: 'The building site, Race Course', x: 2614, z: -447, yaw: 1.59, w: 27.6, d: 30.3 },
+  { id: 'thermodrain', kind: 'tower', name: 'Thermodrain', x: 3189, z: -2817, yaw: 3.01, w: 36, d: 25.5 },
 ].map((q) => ({ ...q, s: Math.sin(q.yaw), c: Math.cos(q.yaw) }));
 export const HOLY = SITES.filter((q) => ['temple', 'mosque', 'church'].includes(q.kind));
 /** From the frame of a site to the world, and back. */
@@ -37,6 +44,7 @@ export const SEA_ROAD = { x0: 2330, x1: 2530, z0: 262, z1: 668 };
 export const OPEN = { club: [20, 4], bar: [16, 2] };
 /** Lamps inside and in front of these places, in their own frames: [x, y, z, how bright, only at night]. */
 const LIT = {
+  tower: [[-8, 6, 4, 3, false], [0, 6, 4, 3.4, false], [8, 6, 4, 3, false], [0, 3.4, -5, 2.4, false], [-9, 7.6, -6, 3, false], [0, 7.6, -6, 3, false], [8, 7.6, -6, 3, false], [0, 5, 11, 2.8, true]],
   temple: [[0, 4.4, 2, 2, false], [0, 3.4, -12, 2.6, false], [-9, 4.4, 18.5, 2.4, true], [9, 4.4, 18.5, 2.4, true]], mosque: [[0, 4.2, -14, 2.8, false], [-9, 4.2, -14, 2.4, false], [9, 4.2, -14, 2.4, false], [-8.5, 4.4, 17.4, 2.4, true], [8.5, 4.4, 17.4, 2.4, true]], church: [[0, 5, 2, 2.6, false], [0, 5, -7, 2.6, false], [0, 4, -16, 2.8, false], [-4.2, 4.4, 17.4, 2.2, true], [4.2, 4.4, 17.4, 2.2, true]],
   station: [[0, 8, -9, 3.6, false], [0, 8, 0, 3.6, false], [0, 8, 6, 3, false], [-20, 4.4, -18, 2.4, true], [20, 4.4, -18, 2.4, true], [-18, 5, 14.4, 2.6, true], [18, 5, 14.4, 2.6, true]], hotel: [[-4, 4.4, 13, 2.6, true], [4, 4.4, 13, 2.6, true], [-16, 4.4, 13, 2.4, true], [16, 4.4, 13, 2.4, true], [0, 4, 8, 2.6, true]], gate: [[-24, 5, -26, 2.6, true], [24, 5, -26, 2.6, true], [-24, 5, 2, 2.6, true], [24, 5, 2, 2.6, true], [0, 6, 14, 3, true], [-24, 5, 26, 2.4, true], [24, 5, 26, 2.4, true]],
   club: [[11, 3.6, -7, 3, false], [11, 3.6, 1, 3, false], [-10, 3.2, 3, 2.6, false], [-10, 3.2, -7, 2.6, false], [0, 4.6, -4, 3.4, false], [0, 4, 8, 3, false], [0, 4, 16, 2.6, true]], arms: [[-3.4, 3.2, -2, 2.6, false], [3.4, 3.2, -2, 2.6, false], [0, 3.2, 2.6, 2.4, false], [0, 3.6, 7.4, 2, true]], bar: [[-4, 3, -4, 2.2, false], [4, 3, -4, 2.2, false], [0, 3, 3, 2.2, false], [0, 3.6, 10, 2, true]],

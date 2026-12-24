@@ -15,7 +15,7 @@ export class Ally extends Companion {
 }
 export const PLACES = [
   { name: 'Iqbal & Son', sub: 'The garage', x: 33, z: 54 }, { name: 'The stepwell', sub: 'The square in the middle of Dheradhun', x: 8, z: 36 }, { name: 'The haveli', sub: 'Your own gate', x: -33, z: 16 },
-  { name: 'The showrooms', sub: 'Cars, bikes, helmets and clothes, Kharghar', x: 2472, z: 40 }, { name: 'Naaz Talkies', sub: 'Nargis’s lanes, Kharghar', x: 2496, z: 120 }, { name: 'The lion square', sub: 'Under Kesari Tower, Kharghar', x: 2632, z: 40 }, { name: 'Billu’s corner', sub: 'Where the races start, Kharghar', x: 2672, z: 200 },
+  { name: 'The showrooms', sub: 'Cars, bikes, helmets and clothes, Kharghar', x: 2472, z: 40 }, { name: 'Naaz Talkies', sub: 'Nargis’s lanes, Kharghar', x: 2496, z: 120 }, { name: 'The lion square', sub: 'Under Kesari Tower, Kharghar', x: 2632, z: 40 }, { name: 'Thermodrain', sub: 'The Glass Mile, Kharghar', x: 3192, z: -2836 }, { name: 'Dheradhun railway station', sub: 'Trains to the villages and to Kharghar', x: 40, z: -632 }, { name: 'Billu’s corner', sub: 'Where the races start, Kharghar', x: 2672, z: 200 },
 ];
 const BACKUP = { boys: [['Kabir', 'kabir_man'], ['Harish', 'town_c'], ['Mohan', 'town_e']], suits: [['Your father’s man', 'suit_a'], ['Your father’s man', 'suit_a'], ['Your father’s man', 'suit_b']] };
 export class Calls {

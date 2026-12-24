@@ -11,6 +11,7 @@ import { landmarks } from './landmarks-build.js';
 import { siteAt } from './sites.js';
 import { railAt } from './rail.js';
 import { farms } from './farm-build.js';
+import { roadSigns } from './signs-build.js';
 import { CROPS, farmAt, fieldAt } from './farm-plan.js';
 
 const RANK = [0, 1, 3, 4, 2], C = 40, TAR = 0x2e2f32, WORN = 0x4a4540, TRACK = 0x8a6c48, LINE = 0xd8d4c4, GOLD = 0xe0b040, SLAB = 0xb4aea0, STONE = 0xa8a090;
@@ -169,7 +170,7 @@ function* green(out, ci, cj) {
 /** Is there anything here for this builder? */
 export const country = (ci, cj) => Math.max(Math.abs(ci * C + 20), Math.abs(cj * C + 20)) > 150;
 export function* buildLand(out, ci, cj, era) {
-  if (era) { yield* streets(out, ci, cj); yield; for (const q of lampsIn(ci, cj)) MAKERS.lamp(out, { ...q, way: true, flat: true }, q.y); for (const q of plotsIn(ci, cj)) { raise(out, q, era); yield; } if (cityAt(ci * C + 20, cj * C + 20) > 0) { tarmac(out, ci, cj); things(out, ci, cj); containers(out, ci, cj); perimeter(out, ci, cj); yield; } { const R = roadsIn(ci, cj); covers(out, ci, cj, R); billboards(out, ci, cj, R); } yield* landmarks(out, ci, cj); yield* farms(out, ci, cj); soldiers(out, ci, cj); }
+  if (era) { yield* streets(out, ci, cj); yield; for (const q of lampsIn(ci, cj)) MAKERS.lamp(out, { ...q, way: true, flat: true }, q.y); for (const q of plotsIn(ci, cj)) { raise(out, q, era); yield; } if (cityAt(ci * C + 20, cj * C + 20) > 0) { tarmac(out, ci, cj); things(out, ci, cj); containers(out, ci, cj); perimeter(out, ci, cj); yield; } { const R = roadsIn(ci, cj); covers(out, ci, cj, R); billboards(out, ci, cj, R); } yield* landmarks(out, ci, cj); yield* farms(out, ci, cj); yield* roadSigns(out, ci, cj); soldiers(out, ci, cj); }
   yield* green(out, ci, cj);
 }
 /** The colour of the open ground: r, g, b, and how much of it is paved. */

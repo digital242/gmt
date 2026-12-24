@@ -4,6 +4,10 @@ import { hash2 } from '../core/math.js';
 import { along, cityAt, cuts, dirtAt, roadAt, shore, townAt } from './atlas.js';
 import { MAKERS } from './makers.js';
 
+/** A small poster to stick on a wall: three of them. */
+export function paintPoster(x, W, H, i, covers) {
+  const dark = i === 1, ink = dark ? '#ffffff' : NAVY, type = (t, Y, size, c) => { let s = size; do { x.font = `700 ${s}px Inter`; s -= 2; } while (x.measureText(t).width > W * 0.88); x.fillStyle = c; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, W / 2, Y); }; x.fillStyle = dark ? NAVY : '#ffffff'; x.fillRect(0, 0, W, H); x.fillStyle = YELLOW; x.fillRect(0, H * 0.88, W, H * 0.12); x.fillStyle = RED; x.fillRect(0, H * 0.865, W, H * 0.015); logo(x, W * 0.08, H * 0.05, W * 0.84, ink); const n = [0, 5, 3][i], a = (n % 4) * 512 + 3, b = Math.floor(n / 4) * 512 + 3, w = W * 0.66; if (covers) x.drawImage(covers, a, b, 506, 506, (W - w) / 2, H * 0.24, w, w); type(['SOLID TOP COVERS', 'MADE IN INDIA', 'GRATINGS'][i], H * 0.755, W * 0.105, dark ? YELLOW : RED); type(['600 x 600 WITH FRAME', 'FRP MANHOLE COVERS', 'AND DRAIN CHANNELS'][i], H * 0.825, W * 0.07, ink); type('www.frpmanholecover.com', H * 0.94, W * 0.07, NAVY);
+}
 export const BOARDS = ['solid', 'round', 'grating', 'app', 'years', 'match', 'near'];
 const C = 40;
 /** On a pole beside the road, one face for each direction. */
@@ -16,6 +20,7 @@ const LETTERS = 'M1862 336L1844 336L1835 334L1821 329L1810 321L1801 312L1795 303
 function logo(x, X, Y, W, ink) { word ??= new Path2D(LETTERS); const k = W / 1808; x.save(); x.translate(X, Y); x.scale(k, k); x.translate(-112, -204); x.fillStyle = ink; x.fill(word, 'evenodd'); for (const [r, c] of [[199.5, RED], [180.5, YELLOW]]) { x.beginPath(); x.arc(964, 418, r, 0, Math.PI * 2); x.moveTo(1101, 418); x.arc(964, 418, 137, 0, Math.PI * 2); x.fillStyle = c; x.fill('evenodd'); } x.restore(); }
 /** x: the picture's canvas, W by H. covers: the drawing the manhole covers use. app: two screens of the app. */
 export function paintAd(x, W, H, key, covers, app) {
+  if (key === 'logo' || key === 'logodark') { const dark = key === 'logodark'; x.fillStyle = dark ? NAVY : '#ffffff'; x.fillRect(0, 0, W, H); x.fillStyle = RED; x.fillRect(0, H - 14, W, 14); x.fillStyle = YELLOW; x.fillRect(0, H - 22, W, 8); const w = W * 0.8; logo(x, (W - w) / 2, (H - 22 - (w / 1808) * 420) / 2, w, dark ? '#ffffff' : NAVY); return; }
   const type = (t, X, Y, size, w, c, align = 'left') => { let s = size; do { x.font = `700 ${s}px Inter`; s -= 2; } while (x.measureText(t).width > w); x.fillStyle = c; x.textAlign = align; x.textBaseline = 'middle'; x.fillText(t, X, Y); }, pic = (k, X, Y, w, h, turn = 0) => { const i = ['square', 's450', 'rect', 'grate', 'r600', 'round'].indexOf(k), a = (i % 4) * 512 + 3, b = Math.floor(i / 4) * 512 + 3, c = 506, d = 506; x.save(); x.translate(X, Y); x.rotate(turn); x.shadowColor = 'rgba(0,0,0,.42)'; x.shadowBlur = 26; x.shadowOffsetY = 12; if (covers) x.drawImage(covers, a, b, c, d, -w / 2, -h / 2, w, h); else { x.fillStyle = '#cfc4b2'; x.fillRect(-w / 2, -h / 2, w, h); } x.restore(); };
   const dark = ['app', 'grating', 'near'].includes(key), ink = dark ? '#ffffff' : NAVY, hot = dark ? YELLOW : RED, y = H - 78; x.fillStyle = dark ? NAVY : '#ffffff'; x.fillRect(0, 0, W, H); x.fillStyle = YELLOW; x.fillRect(0, y, W, 78); x.fillStyle = RED; x.fillRect(0, y - 9, W, 9); type('www.frpmanholecover.com', W / 2, H - 38, 42, W - 80, NAVY, 'center'); logo(x, 44, 28, 540, ink);
   const say = (L) => L.forEach((t, i) => type(t, 48, 216 + i * 68, 56, W * 0.52, i ? ink : hot));

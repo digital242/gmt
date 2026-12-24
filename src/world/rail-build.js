@@ -2,6 +2,7 @@
 // up there with their platforms, roofs, benches, boards and stairs.
 import { roadAt } from './atlas.js';
 import { MAKERS } from './makers.js';
+import { stationSigns } from './signs-build.js';
 import { EDGE, HALF, LINES, PLAT, STOPS, WIDE, inTo, outOf, piecesIn, sidesOf } from './rail.js';
 
 const C = 40, mul = (hex, k) => ((Math.min(255, ((hex >> 16) & 255) * k) << 16) | (Math.min(255, ((hex >> 8) & 255) * k) << 8) | Math.min(255, (hex & 255) * k)) >>> 0, DEEP = 1.1, STONE = 0xb4b0a6, IRON = 0x3a3d40, YELLOW = 0xf0c030;
@@ -50,6 +51,7 @@ function station(out, q) {
       for (const o of [e, E]) { const o1 = o + (o === e ? -0.1 : 0), n = Math.ceil(f.n / 6), y = (k) => PLAT - Math.min(f.n, k * 6) * f.rise, z = (k) => f.z0 + f.dir * Math.min(f.n, k * 6) * f.run; for (let k = 0; k < n; k++) { const c = [[x(o1 + 0.05), y(k) - 0.5, z(k)], [x(o1 + 0.05), y(k + 1) - 0.5, z(k + 1)], [x(o1 + 0.05), y(k + 1) + 0.95, z(k + 1)], [x(o1 + 0.05), y(k) + 0.95, z(k)]]; S.poly('slab', c, [1, 0, 0], mul(hue, 1.2)); S.poly('slab', [...c].reverse(), [-1, 0, 0], mul(hue, 1.2)); D.rod('metal', [x(o1 + 0.05), y(k) + 1, z(k)], [x(o1 + 0.05), y(k + 1) + 1, z(k + 1)], 0.035, 0xb8bcc0, 5); solid(x(o1), y(k + 1) - 0.5, Math.min(z(k), z(k + 1)), x(o1 + 0.1), y(k) + 1.05, Math.max(z(k), z(k + 1)), true); } }
       for (const t of [0.36, 0.72]) { const i = Math.floor(f.n * t), y = PLAT - i * f.rise - 0.6, z = f.z0 + f.dir * i * f.run, g = MAKERS.groundHeight(x(e + 0.85), z); if (y - g < 2.6) continue; S.lathe('slab', x(e + 0.85), g - 1.5, z, [[0.3, 0], [0.3, y - g + 1.4], [0.8, y - g + 1.55]], STONE, 10); solid(x(e + 0.6), g - 1.5, z - 0.25, x(e + 1.1), y, z + 0.25, true); }
       const yb = PLAT - f.n * f.rise, zb = f.z1; for (const o of [e - 0.1, E + 0.1]) { D.rod('metal', [x(o), yb - 1, zb], [x(o), yb + 3.3, zb], 0.07, IRON, 7); solid(x(o - 0.07), yb - 1, zb - 0.07, x(o + 0.07), yb + 3, zb + 0.07, true); } const text = `${metro ? 'METRO' : 'RAILWAY'}: ${say}`; sign(text, x(e + 0.85), yb + 3.1, zb + f.dir * 0.06, [0, f.dir], 3.4, 0.62, metro ? '#12555c' : '#4a1f66', '#ffffff'); sign(text, x(e + 0.85), yb + 3.1, zb - f.dir * 0.06, [0, -f.dir], 3.4, 0.62, metro ? '#12555c' : '#4a1f66', '#ffffff'); }
+    stationSigns(out, q, F, PLAT, WIDE);
   });
 }
 /** Everything of the lines in this square. */

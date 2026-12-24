@@ -7,7 +7,7 @@ export class CollisionWorld {
   constructor() { this.cells = new Map(); this.holds = new Map(); this.owners = new Map(); }
 
   /** boxes: [{x0,x1,y0,y1,z0,z1, soft?, sheer?, grip?, wheels?}]. Soft boxes never block the camera, sheer ones cannot be climbed,
-   *  and grips are not solid at all: they are sills and ledges a hand can hold. Wheels: stops only a vehicle. */
+   *  and grips are not solid at all: they are sills and ledges a hand can hold. Wheels: stops only a vehicle; foot: only somebody walking. */
   add(owner, boxes) {
     this.remove(owner);
     const keys = new Set();
@@ -93,7 +93,7 @@ export class CollisionWorld {
     for (let pass = 0; pass < 3; pass++) {
       let moved = false;
       for (const b of this.query(p.x - r, p.x + r, p.z - r, p.z + r, tmpB)) {
-        if (b.y1 <= lo || b.y0 >= hi) continue; if (b.o) { if (askew(b.o, p, r)) { moved = any = true; hit?.(push.x, push.z, b); } continue; }
+        if (b.y1 <= lo || b.y0 >= hi || (wheels && b.foot)) continue; if (b.o) { if (askew(b.o, p, r)) { moved = any = true; hit?.(push.x, push.z, b); } continue; }
         const nx = Math.max(b.x0, Math.min(p.x, b.x1)), nz = Math.max(b.z0, Math.min(p.z, b.z1));
         let dx = p.x - nx, dz = p.z - nz, d = Math.hypot(dx, dz);
         if (d >= r - 1e-6) continue;
