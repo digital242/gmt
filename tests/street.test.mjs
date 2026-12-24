@@ -1,4 +1,5 @@
 // Crashes, fists, stars, cells, weapons and wages: what a street does to you, and what it never does to a child.
+import { SPORTS } from '../src/vehicles/car-plan.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Arena, Fighter } from '../src/combat/fighter.js';
@@ -30,9 +31,9 @@ const person = (kind, x, z, more = {}) => ({ kind, role: 'neighbour', pos: { x, 
 const street = (list = []) => { const col = new CollisionWorld(), crash = new Crash(col), traffic = new Traffic(0), crowd = { list }, v = new Vehicle('car', col, X, Z, Math.PI / 2, 'mine'); v.block(false); return { col, crash, traffic, crowd, v, step: (over = {}) => crash.update(H, { ride: v, traffic, parked: [v], crowd, hero: null, wet: 0, pos: v.pos, ...over }) }; };
 
 test('two cars that meet keep the momentum they brought, and lose some of the hurry', () => {
-  const a = car(0, 0, 15), b = car(0, 4.6, 0), hit = meet(a, b); assert.ok(hit, 'they touch'); const p0 = massOf(a) * 15, r = strike(a, b, hit); near(massOf(a) * a.vel.z + massOf(b) * b.vel.z, p0, 1, 'momentum'); assert.ok(b.vel.z > 6 && a.vel.z < 9 && r.speed > 14); assert.equal(strike(a, b, meet(a, b) ?? hit), null, 'they part once');
+  const a = car(0, 0, 15), b = car(0, 3.9, 0), hit = meet(a, b); assert.ok(hit, 'they touch'); const p0 = massOf(a) * 15, r = strike(a, b, hit); near(massOf(a) * a.vel.z + massOf(b) * b.vel.z, p0, 1, 'momentum'); assert.ok(b.vel.z > 6 && a.vel.z < 9 && r.speed > 14); assert.equal(strike(a, b, meet(a, b) ?? hit), null, 'they part once');
   const light = car(0, 4.4, 0, 0, 'rickshaw'), bus = car(0, 0, 9, 0, 'bus'); light.pos.z = 5.9; const h2 = meet(bus, light); assert.ok(h2); strike(bus, light, h2); assert.ok(light.vel.z > 9 && bus.vel.z > 8, 'a bus hardly notices a rickshaw');
-  const c = car(1.1, -4.3, 14), d = car(0, 0, 0); const h3 = meet(c, d); assert.ok(h3); strike(c, d, h3); assert.ok(Math.abs(d.whirl) > 0.2, 'a blow off the middle turns it round');
+  const c = car(1.1, -3.7, 14), d = car(0, 0, 0); const h3 = meet(c, d); assert.ok(h3); strike(c, d, h3); assert.ok(Math.abs(d.whirl) > 0.2, 'a blow off the middle turns it round');
 });
 test('grown-ups who are hit hard fall and stay down, softly touched ones get up, and no child is ever hit', () => {
   const w = street([person(BODY.man, X + 4, Z), person(BODY.lad, X + 7, Z + 0.3)]); w.v.vel.x = 14; for (let i = 0; i < 70; i++) { w.v.update(H, { gas: 0, steer: 0, hand: false }); w.step(); } assert.equal(w.crash.falls.length, 2); assert.ok(w.crash.falls.every((f) => f.dead && f.down > 0 && Math.abs(f.pos.y - w.col.floor(f.pos.x, f.pos.z, 0.15, 1)) < 0.2)); assert.equal(w.crowd.list.length, 0);
@@ -42,7 +43,7 @@ test('grown-ups who are hit hard fall and stay down, softly touched ones get up,
 });
 test('a super bike does 250 flat out, an ordinary bike and a car 120, and a corner taken too fast is lost', () => {
   const col = new CollisionWorld(), top = (kind) => { const v = new Vehicle(kind, col, 1200, 60, Math.PI / 2, kind); v.block(false); v.pos.y = 0; let m = 0; for (let i = 0; i < 60 * 45; i++) { v.pos.x = 1200; v.pos.z = 60; v.update(H, { gas: 1, steer: 0, push: true }); m = Math.max(m, Math.hypot(v.vel.x, v.vel.z)); } return m * 3.6; };
-  assert.ok(top('super') > 225 && top('super') <= 252, `${top('super')}`); for (const k of ['bike', 'car', 'hatch']) assert.ok(top(k) > 104 && top(k) <= 122, `${k} ${top(k)}`); assert.ok(FLAT.super > FLAT.racer);
+  assert.ok(top('super') > 225 && top('super') <= 252, `${top('super')}`); for (const k of ['bike', 'car', 'hatch']) assert.ok(top(k) > 104 && top(k) <= 122, `${k} ${top(k)}`); for (const q of SPORTS) assert.ok(top(q.id) > 350 && top(q.id) < 421, `${q.id} ${top(q.id)}`);
   const lat = (push, wet) => { const v = new Vehicle('car', col, 1200, 60, Math.PI / 2, 'c'); v.block(false); v.vel.x = push ? 31 : 12; let worst = 0; for (let i = 0; i < 50; i++) { v.update(H, { gas: 0.5, steer: 1, push, wet }); worst = Math.max(worst, v.over); } return worst; }; assert.ok(lat(true, 0) > 0.25 && lat(false, 0) < 0.05, `${lat(true, 0)} ${lat(false, 0)}`); assert.ok(lat(true, 1) > lat(true, 0) * 0.99, 'and worse in the rain');
 });
 test('stealing is one star, and one star is gone in a minute; being caught is a cell, two minutes at least, or bail', () => {

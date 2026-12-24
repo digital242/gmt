@@ -1,5 +1,6 @@
 // What falls out of people's pockets when they lose. Nobody dies of it: they sit up later and find themselves lighter.
 // Pure logic: no rendering, no DOM.
+import { nameOf } from '../vehicles/names.js';
 import { makeRng } from '../core/math.js';
 
 /** Odds and ends, and what somebody would give for them. */
@@ -7,7 +8,7 @@ export const THINGS = {
   ring: ['a gold ring', 180], lighter: ['a brass lighter', 60], watch: ['a wristwatch that runs backwards', 150], dice: ['a pair of loaded dice', 45], comb: ['a pocket comb', 10], photo: ['somebody’s family photograph', 5], ticket: ['a cinema ticket for tonight', 15], chain: ['a silver chain', 140], glasses: ['a pair of black glasses', 70], cigars: ['three good cigars', 90],
   whistle: ['a police whistle', 40], fines: ['a book of blank fines', 120], badge: ['a brass badge', 80], pearl: ['a river pearl', 220], wick: ['a wick of silver thread', 110],
 };
-const KEYS = { saloon: 'Black saloon', jeep: 'Jeep', wagon: 'Tempo', hatch: 'Hatchback', sipahi: 'Sipahi', raftaar: 'Raftaar', tarang: 'Tarang' };
+const KEYS = Object.fromEntries(['saloon', 'jeep', 'wagon', 'hatch', 'sipahi', 'raftaar', 'tarang'].map((k) => [k, nameOf(k)]));
 /** money: from and to. keys: how often, and to what. */
 const POCKETS = {
   rane: { money: [30, 90], keys: [0.14, ['wagon', 'sipahi', 'tarang']], things: [0.5, ['dice', 'comb', 'lighter', 'photo', 'ticket', 'chain']], tea: 0.3 },

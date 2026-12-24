@@ -3,16 +3,18 @@
 import { clamp, damp, makeRng, wrapAngle } from '../core/math.js';
 import { EDGES, NODES } from '../world/atlas.js';
 import { armOf, bustle, lane as laneAt, lanes, light, near as roadsNear, stream } from '../world/net.js';
+import { STREET } from './car-plan.js';
 import { COMMUTERS } from './commuters.js';
 import { SPEC } from './vehicle.js';
 
-const MIX = [['taxi', 0.14], ['hatch', 0.27], ['rickshaw', 0.38], ['police', 0.405], ['saloon', 0.44], ['jeep', 0.49], ['van', 0.52], ['bus', 0.55], ...COMMUTERS.map((c, i) => [c.id, 0.55 + (i + 1) * 0.0451])], PACE = { taxi: 10.5, hatch: 9.5, rickshaw: 7.5, saloon: 10.5, police: 10, jeep: 10, van: 8.5, bus: 8 }; for (const c of COMMUTERS) PACE[c.id] = c.scooter ? 9 : c.sport ? 11.5 : 10;
+/** Everyday cars only. Whatever stands in the showroom never comes this way by itself. */
+const SUM = STREET.reduce((a, q) => a + q.often, 0); let upTo = 0.1; const MIX = [['taxi', 0.1], ...STREET.map((q) => [q.id, (upTo += (q.often / SUM) * 0.24)]), ['hatch', 0.38], ['rickshaw', 0.45], ['police', 0.472], ['saloon', 0.49], ['jeep', 0.505], ['van', 0.527], ['bus', 0.55], ...COMMUTERS.map((c, i) => [c.id, 0.55 + (i + 1) * 0.0451])], PACE = { taxi: 10.5, hatch: 9.5, rickshaw: 7.5, saloon: 10.5, police: 10, jeep: 10, van: 8.5, bus: 8 }; for (const q of STREET) PACE[q.id] = Math.min(10.5, q.top * 0.56); for (const c of COMMUTERS) PACE[c.id] = c.scooter ? 9 : c.sport ? 11.5 : 10;
 const PULL = [0.82, 1, 1.5, 1, 1.45]; // how fast one goes on each kind of road
 const ahead = (e, dir) => NODES[dir > 0 ? e.b : e.a], TMP = {}, GAP = 3.4;
 export class Traffic {
   constructor(count = 22, seed = 4) { this.count = count; this.rng = makeRng(seed, 61); this.list = []; this.cues = []; this.t = 0; this.id = 0; this.calm = 0; this.cells = new Map(); }
   clear() { this.list.length = 0; }
-  #make(e, dir, lane, s) { const r = this.rng(); let kind = MIX.find((m) => r < m[1])[0]; if (kind === 'bus' && !e.c) kind = 'hatch'; const q = laneAt(e, dir, lane, s); return { id: this.id++, kind, k: Math.floor(this.rng() * 12), spec: SPEC[kind], who: Math.floor(this.rng() * 6), hat: this.rng() < 0.8, tone: this.rng.range(0.85, 1.08), pos: { x: q.x, y: q.y, z: q.z }, yaw: q.yaw, tilt: q.tilt, v: 4, e, dir, lane, s, turn: null, held: 0, spin: 0, steer: 0, hoot: 1 + this.rng() * 5, state: 'go', dive: 0 }; }
+  #make(e, dir, lane, s) { const r = this.rng(); let kind = MIX.find((m) => r < m[1])[0]; if ((kind === 'bus' || kind === 'lambi') && !e.c) kind = 'hatch'; const q = laneAt(e, dir, lane, s); return { id: this.id++, kind, k: Math.floor(this.rng() * 12), spec: SPEC[kind], who: Math.floor(this.rng() * 6), hat: this.rng() < 0.8, tone: this.rng.range(0.85, 1.08), pos: { x: q.x, y: q.y, z: q.z }, yaw: q.yaw, tilt: q.tilt, v: 4, e, dir, lane, s, turn: null, held: 0, spin: 0, steer: 0, hoot: 1 + this.rng() * 5, state: 'go', dive: 0 }; }
   /** The roads near p, with the long and the busy ones more often. Looked up again when p has gone a little way. */
   #roads(p) { const m = this.map; if (!m || Math.abs(m.x - p.x) + Math.abs(m.z - p.z) > 24) { const L = roadsNear(p, 130), w = []; let sum = 0; for (const e of L) { sum += Math.min(e.len, 200) * [0.35, 1, 1.9, 1.5, 1.3][e.c]; w.push(sum); } this.map = { x: p.x, z: p.z, L, w, sum, room: L.reduce((a, e) => a + Math.min(e.len, 220) * e.half, 0) }; } return this.map; }
   #any(m) { const r = this.rng() * m.sum; let i = m.w.findIndex((v) => v >= r); if (i < 0) i = m.L.length - 1; return m.L[i]; }

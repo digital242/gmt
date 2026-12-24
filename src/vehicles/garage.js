@@ -4,11 +4,14 @@ import { clamp, damp, smooth } from '../core/math.js';
 import { makeBijlee } from './bikes.js';
 import { SEATS, makeCar } from './models.js';
 import { Launch } from './boat.js';
+import { nameOf } from './names.js';
 import { SPEC, Vehicle } from './vehicle.js';
 import { MAKE, parked } from './fleet.js';
-import { FLEET, ROOMS } from '../world/showroom-plan.js';
+import { FLEET, NOW, ROOMS } from '../world/showroom-plan.js';
 
-const PARK = { car: [31.5, 43.6, Math.PI], bike: [31.1, 48.6, Math.PI - 0.5] }, GEARS = { car: [0, 5.5, 10, 15, 21, 34], bike: [0, 5.5, 10, 16, 23, 34], rickshaw: [0, 3.5, 6.5, 10, 13.5], wagon: [0, 4.5, 8, 12, 16], van: [0, 4.5, 8, 12, 15], taxi: [0, 5, 9, 13, 18], hatch: [0, 5, 9, 13.5, 18.5], saloon: [0, 6, 11, 16, 22], jeep: [0, 5, 9.5, 14, 19], bus: [0, 3.5, 6.5, 10, 15], boat: [0, 7, 13], super: [0, 15, 25, 36, 47, 58, 70], scooter: [0, 5, 9.5, 13.5], racer: [0, 11, 21, 32, 45, 64], vintage: [0, 4.5, 8.5, 12, 15.5] }, GRIP = { L: new THREE.Vector3(0.33, 0.185, -0.215), R: new THREE.Vector3(-0.33, 0.185, -0.215) };
+const PARK = { car: [31.5, 43.6, Math.PI], bike: [31.1, 48.6, Math.PI - 0.5] }, GEARS = { car: [0, 5.5, 10, 15, 21, 34], bike: [0, 5.5, 10, 16, 23, 34], rickshaw: [0, 3.5, 6.5, 10, 13.5], wagon: [0, 4.5, 8, 12, 16], van: [0, 4.5, 8, 12, 15], bus: [0, 3.5, 6.5, 10, 15], boat: [0, 7, 13], super: [0, 15, 25, 36, 47, 58, 70], scooter: [0, 5, 9.5, 13.5], vintage: [0, 4.5, 8.5, 12, 15.5] }, GRIP = { L: new THREE.Vector3(0.33, 0.185, -0.215), R: new THREE.Vector3(-0.33, 0.185, -0.215) };
+
+const SPORT = [0, 16, 30, 46, 64, 84, 114];
 
 export class Garage {
   constructor(scene, col) {
@@ -29,7 +32,7 @@ export class Garage {
   /** Bring one to life now, wherever it was left. */
   live(s) { if (s.v) return s.v; const q = (s.v = new Vehicle(s.kind, this.col, s.x, s.z, s.yaw, `own:${s.id}`)); q.home = s; q.set = true; q.model = this.#model(s); q.model.root.visible = this.out; if (!this.out) q.block(false); this.list.push(q); return q; }
   /** Which of the fine ones are his, and which still stand where they are sold. at: where his own were left. */
-  sync(owned, at = []) { for (const s of this.fine) if (s.v) this.#away(s); this.fine = FLEET.filter((q) => owned.has(q.id) || q.from !== 'iqbal').map((q) => { const p = at.find((o) => o.id === q.id) ?? q; return { ...q, x: p.x, z: p.z, yaw: p.yaw, stock: !owned.has(q.id), v: null, i: q.id }; }); }
+  sync(owned, at = []) { for (const s of this.fine) if (s.v) this.#away(s); this.fine = FLEET.filter((q) => owned.has(q.id) || q.from !== 'iqbal').map((q) => { const p = at.find((o) => NOW(o.id) === q.id) ?? q; return { ...q, x: p.x, z: p.z, yaw: p.yaw, stock: !owned.has(q.id), v: null, i: q.id }; }); }
   #away(s) { const v = s.v; Object.assign(s, { x: v.pos.x, z: v.pos.z, yaw: v.yaw, v: null }); v.block(false); v.model.root.visible = false; this.spare.push([s.kind, s.k, v.model]); this.list.splice(this.list.indexOf(v), 1); }
   /** It is his from now on, and it stands outside. */
   gain(id) { let s = this.fine.find((q) => q.id === id); const q = FLEET.find((o) => o.id === id); if (!s) this.fine.push((s = { ...q, v: null, i: id })); s.stock = false; const R = ROOMS[q.from]; if (R) { if (s.v) this.#away(s); const x = R.bay.xs.find((u) => !this.list.some((v) => Math.hypot(v.pos.x - u, v.pos.z - R.bay.z) < 5)) ?? R.bay.xs[0]; Object.assign(s, { x, z: R.bay.z, yaw: R.bay.yaw }); } return this.live(s); }
@@ -54,7 +57,7 @@ export class Garage {
   /** One step of whichever vehicle is being driven. */
   drive(dt, inp, limit, wet = 0) {
     const v = this.ride, hold = this.leaving; this.t += dt; v.update(dt, { gas: hold ? 0 : clamp((inp.ay ?? inp.y) + (inp.gas ?? 0), -1, 1), steer: inp.ax ?? inp.x, hand: hold || inp.jump, limit, wet, push: !!inp.sprint && !(inp.gas > 0) });
-    const s = Math.abs(v.v), g = GEARS[v.kind] ?? [0, 0.24, 0.45, 0.68, 0.85, 1].map((k) => k * v.spec.top); let i = 1; while (i < g.length - 1 && s > g[i] * 0.96) i++; if (i !== this.gear) { this.shifted = i > (this.gear ?? 1) ? 1 : -1; this.gear = i; } const want = s < 0.5 ? 0.04 + v.gas * 0.4 : 0.22 + 0.72 * clamp((s - g[i - 1] * 0.55) / (g[i] - g[i - 1] * 0.55), 0, 1); this.rev += (want - this.rev) * damp(9, dt); this.slip = v.air > 0 ? 0 : smooth(0.8, 3.5, Math.abs(v.vel.x * Math.cos(v.yaw) - v.vel.z * Math.sin(v.yaw))) + (inp.jump && s > 5 ? 0.35 : 0) + v.over * 0.6 + Math.min(0.6, Math.abs(v.whirl) * 0.3);
+    const s = Math.abs(v.v), g = GEARS[v.kind] ?? (v.spec.sport ? SPORT : null) ?? [0, 0.24, 0.45, 0.68, 0.85, 1].map((k) => k * v.spec.top); let i = 1; while (i < g.length - 1 && s > g[i] * 0.96) i++; if (i !== this.gear) { this.shifted = i > (this.gear ?? 1) ? 1 : -1; this.gear = i; } const want = s < 0.5 ? 0.04 + v.gas * 0.4 : 0.22 + 0.72 * clamp((s - g[i - 1] * 0.55) / (g[i] - g[i - 1] * 0.55), 0, 1); this.rev += (want - this.rev) * damp(9, dt); this.slip = v.air > 0 ? 0 : smooth(0.8, 3.5, Math.abs(v.vel.x * Math.cos(v.yaw) - v.vel.z * Math.sin(v.yaw))) + (inp.jump && s > 5 ? 0.35 : 0) + v.over * 0.6 + Math.min(0.6, Math.abs(v.whirl) * 0.3);
     return v;
   }
   /** Put the models where the vehicles are. */
@@ -81,6 +84,6 @@ export class Garage {
   ferry(root, v, i) { this.#aboard(root, v, null, 1); return { mode: 'passenger', seat: SEATS[`boat ${i}`], speed: v.v }; }
   /** In the back of a cab. side: 1 left, -1 right. */
   back(root, v, from, t, side = 1) { this.#aboard(root, v, from, smooth(0, 1, t / 0.45)); const S = SEATS['taxi beside']; return { mode: 'passenger', seat: { hip: [side * 0.34, 0.52, -0.98], feet: [S.feet[0], -0.38] }, speed: v.v }; }
-  get name() { return this.ride?.home?.name ?? this.ride?.spec.name; }
+  get name() { return this.ride && nameOf(this.ride.kind, this.ride.home?.id); }
 }
 export { SPEC };

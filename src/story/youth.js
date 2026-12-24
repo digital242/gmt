@@ -4,7 +4,7 @@ import { clamp, damp, lerp, wrapAngle } from '../core/math.js';
 import { Fighter } from '../combat/fighter.js';
 import { Controller } from '../player/controller.js';
 import { steer } from '../player/steer.js';
-import { KID, PAL } from './pal.js';
+import { KID, PAL, WHOLE } from './pal.js';
 import { LOTS, groundHeight } from '../world/layout.js';
 
 export const BIKE = ['Bell', 'Brake', 'Chain', 'Pedal', 'Wheel'];
@@ -100,7 +100,7 @@ export class Youth {
   priced() { this.beat = 'night'; this.t = 0; this.men = false; this.coin = true; this.lines.push(['A brass coin with a lion on it. It is warm, as if somebody had only just let go.', 6]); this.tell(['Hedzi', 'Who was that?'], ['Iqbal', 'Nobody. A man who counts things.'], ['Hedzi', 'Did he count me?'], ['Iqbal', 'Eat your bread.']); }
   offer(w, act) {
     const h = w.hero, p = h.pos, near = (q, r, y = 1.2) => Math.hypot(q.x - p.x, q.z - p.z) < r && Math.abs((q.y ?? p.y) - p.y) < y; if (!this.age || !h.ctrl.grounded || h.ctrl.mode !== 'ground') return null;
-    if (this.beat === 'hand' && this.t > 1.2 && near(this.pal.pos, 2.2)) return { text: 'Take his hand', short: 'Shake', go: () => { this.said.add('friend'); this.beat = 'gate'; this.t = 0; this.queue = []; this.cues.push('good', 'got'); this.tell([PAL, `${PAL}. I live behind the sweet shop. And you?`], ['Hedzi', 'Hedzi.'], [PAL, 'Good. Then that is settled. You are my best friend. Nobody asked you.']); this.lines.push([`${PAL} is with you now. He is not going to stop`, 5]); } };
+    if (this.beat === 'hand' && this.t > 1.2 && near(this.pal.pos, 2.2)) return { text: 'Take his hand', short: 'Shake', go: () => { this.said.add('friend'); this.beat = 'gate'; this.t = 0; this.queue = []; this.cues.push('good', 'got'); this.tell([PAL, `${WHOLE}. I live behind the sweet shop. And you?`], ['Hedzi', 'Hedzi.'], [PAL, 'Good. Then that is settled. You are my best friend. Nobody asked you.']); this.lines.push([`${PAL} is with you now. He is not going to stop`, 5]); } };
     if (this.beat === 'lesson' && near(SPOT.bike, 1.6)) return { text: 'Listen to the bicycle', short: 'Listen', go: act.listen }; if (this.beat === 'chase' && this.kite.s >= LINE.at(-1).s && near({ ...this.kite, y: p.y }, 1.7) && this.kite.y - p.y < 2.4) return { text: 'Take the kite', short: 'Take', go: () => { this.kite.held = true; this.beat = 'roof'; this.t = 0; this.cues.push('got'); this.tell(['Kabir', 'He got it! The dustbin boy got it!'], ['Munni', 'He has a name. What is your name?'], ['Hedzi', 'Hedzi.']); } };
     if (this.beat === 'roof') { const q = this.here.filter((o) => near(o.pos, 1.9)).sort((a, b) => a.d - b.d)[0]; if (q) return { text: 'Give the kite back', short: 'Give', go: () => { this.kite.held = false; this.kite.on = false; this.beat = 'given'; this.t = 0; this.cues.push('good'); this.tell(['Kabir', 'You caught it. It is yours.'], ['Hedzi', 'It is your string.'], ['Kabir', 'Then it is half yours. Come tomorrow, Hedzi. Bring the half.'], ['Munni', 'There are men at your house. One of them has silver on his stick.']); this.queue.push({ t: this.queue.at(-1).t + 3, s: () => { this.beat = 'home'; this.t = 0; this.cues.push('dusk'); } }); } }; }
     if (this.beat === 'home' && near(SPOT.hide, 1.7)) return { text: 'Hide behind the cart', short: 'Hide', go: act.hide }; if (this.beat === 'night' && !this.queue.length && near(SPOT.bike, 2.4)) return { text: 'Say goodnight', short: 'Goodnight', go: () => this.cues.push('grow') }; return null;

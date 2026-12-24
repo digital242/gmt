@@ -5,7 +5,7 @@ import { clamp, damp, wrapAngle } from '../core/math.js';
 import { BODY, KIDS } from '../world/roles.js';
 
 /** Kilograms, with whoever is in it. */
-export const MASS = { car: 1650, taxi: 1250, hatch: 1000, saloon: 1650, police: 1700, jeep: 1900, wagon: 1800, van: 2100, bus: 9800, rickshaw: 480, racer: 1300, vintage: 1500, super: 290, bike: 250, scooter: 190, boat: 900, tractor: 2400, horse: 520 };
+export const MASS = { car: 1650, taxi: 1250, hatch: 1000, saloon: 1650, police: 1700, jeep: 1700, golu: 1150, mendhaki: 720, parivar: 1500, sardar: 2000, fauji: 2200, mazdoor: 1950, dibba: 2100, purani: 1550, lambi: 2700, badshahi: 2600, shahi: 2100, akash: 2300, agni: 800, wagon: 1800, van: 2100, bus: 9800, rickshaw: 480, vintage: 1500, super: 290, bike: 250, scooter: 190, boat: 900, tractor: 2400, horse: 520 };
 export const massOf = (v) => MASS[v.kind] ?? (v.spec.wheels === 2 ? (v.spec.commuter ? 215 : 280) : 1400);
 /** Metres a second. above `shove` a person goes down; above `kill` they do not get up. `tumble`: a rider leaves the saddle. */
 export const HARD = { shove: 1.6, kill: 4.2, tumble: 6.5, wreck: 9.5, hurt: 6 };

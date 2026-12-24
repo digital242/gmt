@@ -1,7 +1,10 @@
 // One car and one motorbike. Forgiving arcade handling on the real collision world. Pure logic: no rendering, no DOM.
 import { clamp, damp, wrapAngle } from '../core/math.js';
 import { BIKES } from './bike-data.js';
+import { CARS } from './car-data.js';
+import { SPORTS, STREET } from './car-plan.js';
 import { MACHINES } from './machines.js';
+import { NAMES } from './names.js';
 import { SEA, ashore, shore } from '../world/atlas.js';
 import { groundHeight, waterAt } from '../world/layout.js';
 
@@ -17,18 +20,19 @@ Object.assign(SPEC, {
 SPEC.van = { ...SPEC.wagon, name: 'Delivery van', accel: 5.4, top: 15, high: 2.05, boxes: SPEC.wagon.boxes.map(([a, r]) => [a, r, 2.1]) };
 // What the city drives.
 Object.assign(SPEC, {
-  taxi: { name: 'Taxi', wheels: 4, discs: [[1.24, 0.8], [0.4, 0.82], [-0.4, 0.82], [-1.2, 0.8]], low: 0.3, high: 1.45, base: 2.44, track: 1.4, accel: 6.8, brake: 14, top: 18, reverse: 5.5, steer: 0.74, grip: 8, slide: 1.8, exit: [1.35, 2.6], reach: [2.7, 2.1], boxes: [[1.35, 0.76, 0.9], [0.5, 0.8, 1.5], [-0.4, 0.8, 1.54], [-1.25, 0.76, 1.3]] },
-  saloon: { name: 'Black saloon', wheels: 4, discs: [[1.6, 0.92], [0.55, 0.94], [-0.55, 0.94], [-1.6, 0.92]], low: 0.3, high: 1.4, base: 2.88, track: 1.56, accel: 8.4, brake: 16, top: 22, reverse: 6, steer: 0.72, grip: 8, slide: 1.7, exit: [1.45, 3.1], reach: [3.1, 2.3], boxes: [[1.7, 0.86, 0.94], [0.7, 0.9, 1.1], [-0.3, 0.9, 1.44], [-1.6, 0.86, 1]] },
-  jeep: { name: 'Jeep', wheels: 4, discs: [[1.3, 0.92], [0.45, 0.94], [-0.45, 0.94], [-1.35, 0.92]], low: 0.42, high: 1.8, base: 2.7, track: 1.6, accel: 7.4, brake: 14, top: 19, reverse: 6, steer: 0.7, grip: 7.5, slide: 1.8, exit: [1.5, 2.9], reach: [3, 2.3], boxes: [[1.5, 0.88, 1.12], [0.4, 0.92, 1.86], [-0.6, 0.92, 1.86], [-1.5, 0.88, 1.8]] },
   bus: { name: 'City bus', wheels: 4, discs: [[4, 1.12], [2.4, 1.2], [0.8, 1.2], [-0.8, 1.2], [-2.4, 1.2], [-3.95, 1.12]], low: 0.42, high: 3, base: 5.6, track: 2.1, accel: 4.2, brake: 11, top: 15, reverse: 4, steer: 0.62, grip: 9, slide: 2.4, exit: [1.9, 5.6], reach: [5.4, 2.6], boxes: [[4, 1.15, 3], [2.4, 1.2, 3], [0.8, 1.2, 3], [-0.8, 1.2, 3], [-2.4, 1.2, 3], [-4, 1.15, 3]] },
 });
-SPEC.hatch = { ...SPEC.taxi, name: 'Hatchback', accel: 7.2, top: 18.5 };
-SPEC.police = { ...SPEC.saloon, name: 'Police car', accel: 9, top: 24, grip: 9 };
+/** The measurements of a car as Blender made it, and how it goes. */
+function carSpec(id, q) { const D = CARS[id], [t, n] = D.ends, r = D.W * 0.98, a0 = n - r * 0.76, a1 = t + r * 0.76, N = Math.max(4, Math.round((a0 - a1) / 1.05) + 1), flat = D.high < 1.3, tall = D.high > 1.55, at = Array.from({ length: N }, (_, i) => a0 + ((a1 - a0) * i) / (N - 1)); return { wheels: 4, discs: at.map((a) => [a, r]), low: q.mud ? 0.42 : flat ? 0.24 : 0.3, high: Math.max(1.1, D.high - 0.05), base: D.Z[0] - D.Z[1], track: D.track * 2, brake: 14, reverse: 6, steer: D.Z[0] > 2 ? 0.62 : 0.72, grip: 8, slide: 1.8, exit: [D.W + 0.52, n - 0 > -t ? n + 0.75 : 0.75 - t], reach: [Math.max(n, -t) + 0.62, D.W + 1.38], boxes: at.map((a, i) => [a, r * 0.95, i === 0 ? D.high * (tall ? 0.64 : 0.66) : i === N - 1 && !tall ? D.high * 0.8 : D.high]), ...q }; }
+Object.assign(SPEC, { hatch: carSpec('chhota', { accel: 7.2, top: 18.5 }), taxi: carSpec('nagar', { accel: 6.8, top: 18 }), saloon: carSpec('safed', { accel: 8.4, top: 22, brake: 16 }), jeep: carSpec('jangli', { accel: 7.4, top: 19, grip: 7.5, mud: true }), police: carSpec('nagar', { accel: 9, top: 24, grip: 9, brake: 16 }) });
+for (const q of STREET) SPEC[q.id] = carSpec(q.id, { accel: q.accel, top: q.top });
+for (const q of SPORTS) SPEC[q.id] = carSpec(q.id, { sport: true, solo: !!q.solo, accel: q.accel, top: 42, brake: 24, reverse: 8, steer: 0.64, grip: 11, slide: 2 });
 for (const q of MACHINES) { const D = BIKES[q.id], [f, r] = D.Z, base = f - r, wide = q.quad ? 0.56 : 0.35; SPEC[q.id] = { ...SPEC.bike, name: q.name, made: true, quad: !!q.quad, accel: q.accel, top: q.top, steer: q.steer, brake: q.accel > 10 ? 16 : 13, base, track: q.quad ? 0.84 : 0.1, reverse: q.quad ? 4 : 2.2, low: q.mud ? 0.4 : 0.3, grip: q.mud ? 9 : 10.5, discs: [[f, wide], [(f + r) / 2, wide + 0.02], [r, wide]], exit: [q.quad ? 1 : 0.8, base * 0.5 + 0.85], reach: [base * 0.5 + 1.2, q.quad ? 1.9 : 1.7], boxes: [[f - 0.04, wide - 0.02, 0.8], [(f + r) / 2, wide + 0.01, 0.92], [r + 0.03, wide - 0.02, 0.82]] }; }
+for (const [kind, q] of Object.entries(SPEC)) if (NAMES[kind]) q.name = NAMES[kind][0];
 export const CENTRE = 9.8;
 /** How hard tyres can hold on sideways, dry and wet, in m/s². Ask for more and they let go. HARDER: what the right foot can still add. */
-/** Flat out, in metres a second: a super bike does 250 km/h, an ordinary bike or car 120. Nothing goes that fast unless it is pushed. */
-export const KMH = (v) => v / 3.6, FLAT = { super: KMH(250), racer: KMH(230), police: KMH(190), scooter: KMH(90), rickshaw: KMH(62), wagon: KMH(95), van: KMH(95), vintage: KMH(105), bus: KMH(80), ...Object.fromEntries(MACHINES.map((q) => [q.id, KMH(q.flat)])) };
+/** Flat out, in metres a second: a sports car does about 400 km/h, a super bike 250, an ordinary bike or car 120. Nothing goes that fast unless it is pushed. */
+export const KMH = (v) => v / 3.6, FLAT = { super: KMH(250), police: KMH(190), scooter: KMH(90), rickshaw: KMH(62), wagon: KMH(95), van: KMH(95), vintage: KMH(105), bus: KMH(80), ...Object.fromEntries([...MACHINES, ...SPORTS].map((q) => [q.id, KMH(q.flat)])) };
 export const TYRES = { four: 17, two: 15.5, wet: 0.42 }, HARDER = { top: 1.38, accel: 1.18 };
 
 export class Vehicle {
