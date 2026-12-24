@@ -220,7 +220,7 @@ To skip ahead, press T to grow up and Y for money: the first press of Y also fre
 npm test
 ```
 
-211 checks on the town, the city and what lies below, the districts and the map, movement, driving, the big map and its bridges, the sea, the roads a cab takes, shops, helmets, fines, theft and what people drop, fighting, training, story, the childhood, Rane, Kharghar's crowds, traffic and story, the garage, the haveli and saving.
+223 checks on the town, the city and what lies below, the districts and the map, movement, driving, the big map and its bridges, the sea, the roads a cab takes, shops, helmets, fines, theft and what people drop, fighting, training, story, the childhood, Rane, Kharghar's crowds, traffic and story, the garage, the haveli and saving.
 
 ```bash
 npm run build && npm run test:browser
