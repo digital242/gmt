@@ -1,4 +1,5 @@
 // The big map: roads that all join, houses that stand clear of them, bridges, the sea, and boxes that stand askew. No screen.
+import { LAWN } from '../src/world/circuit-plan.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { check, VERSION } from '../src/core/chronicle.js';
@@ -20,7 +21,7 @@ const middle = (P) => P.reduce((a, q) => [a[0] + q[0] / P.length, a[1] + q[1] / 
 
 test('one country: every road can be reached from the garage, and every part of the map has a road to it', () => {
   const { D } = reach(nearest({ x: 33, z: 54, y: 0 })[0]); assert.ok(D.every(Number.isFinite), 'a road that leads nowhere'); assert.ok(WEB.length > 20000); assert.ok(NODES.length > 2000 && EDGES.length > 3000);
-  for (const [n, P, m] of [['airport', AIR, 220], ['airfield', HELI, 160], ['base', BASE, 260], ['Lal Basti', POOR, 90], ...PORTS.map((p) => ['port', p, 160]), ...HILLS.map((p) => ['hills', p, 520]), ...LAKES.map((p) => ['lake', p, 420]), ...PARKS.map((p) => ['park', p, 130])]) { const [x, z] = middle(P), d = nearest({ x, z, y: 0 })[1]; assert.ok(d < m, `${n}: ${d.toFixed(0)} m from a road`); }
+  for (const [n, P, m] of [['airport', AIR, 220], ['airfield', HELI, 160], ['base', BASE, 260], ['Lal Basti', POOR, 90], ...PORTS.map((p) => ['port', p, 160]), ...HILLS.map((p) => ['hills', p, 520]), ...LAKES.map((p) => ['lake', p, 420]), ...PARKS.map((p) => ['park', p, p === LAWN ? 420 : 130])]) { const [x, z] = middle(P), d = nearest({ x, z, y: 0 })[1]; assert.ok(d < m, `${n}: ${d.toFixed(0)} m from a road`); }
   for (const v of VILLAGES) assert.ok(nearest({ x: v.x, z: v.z, y: 0 })[1] < 20, v.name); assert.ok(nearest({ x: PEAK.x, z: PEAK.z, y: 0 })[1] < 60, 'the road goes over the mountain'); assert.ok(lie(PEAK.x, PEAK.z) > 150, 'and it is a mountain'); for (const [n, x, z] of DISTRICTS) if (n !== 'Malabar') assert.ok(shore(x, z) > 0, `${n} is on land`); assert.ok(TRACK.lap.at(-1).s > 1200 && dirtAt(60, -1700).lap);
   for (const [x, z, re] of [[3300, -2480, /airport/], [5050, -1000, /military/], [0, 300, /beach/], [720, -1500, /Morgaon/], [1000, -900, /jungle/], [-190, -3080, /Baagh/], [1700, 700, /sea/], [2900, -2000, /Kharghar/]]) assert.match(regionName(x, z), re);
 });

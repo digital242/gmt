@@ -2,6 +2,7 @@
 // Pure data: no rendering, no DOM.
 import { SPORTS } from '../vehicles/car-plan.js';
 import { MACHINES } from '../vehicles/machines.js';
+import { BOOK, LEN, LINE, START, onLap } from './circuit-plan.js';
 import { KERB } from './metro-plan.js';
 
 const Y = KERB + 0.06;
@@ -26,7 +27,7 @@ export const FLEET = [
   ...SPORTS.filter((q) => q.id !== 'agni').map((q, i) => ({ id: q.id, kind: q.id, k: 0, name: q.name, what: q.what, price: q.price, from: 'motors', ...BAYS[i + 1] })), { id: 'agni', kind: 'agni', k: 0, name: 'Agni', what: 'Racing car', price: SPORTS.at(-1).price, from: 'motors', x: 2465.7, z: 60.9, yaw: Math.PI },
   { id: 'titli', kind: 'scooter', k: 0, name: 'Titli', what: 'Scooter', from: 'iqbal', x: 26.8, z: 38.2, yaw: -Math.PI / 2 + 0.35 },
   { id: 'nawab', kind: 'vintage', k: 0, name: 'Nawab', what: 'Vintage car', from: 'begum', x: -35.4, z: 60, yaw: 0 },
-  { id: 'naagin', kind: 'super', k: 1, name: 'Naagin', what: 'Super bike', from: 'race', x: 2695, z: 208.6, yaw: -Math.PI / 2 },
+  { id: 'naagin', kind: 'super', k: 1, name: 'Naagin', what: 'Super bike', from: 'race', x: BOOK.x + 3.4, z: BOOK.z - 1.2, yaw: Math.PI },
   ...[['chutki', 2456.1, 25.2, 0.4], ['pagdandi', 2478.0, 25.2, -0.4], ['cutting', 2453.4, 21.3, 0.4], ['bindaas', 2456.1, 21.3, 0.4], ['akhada', 2458.8, 21.3, 0.4], ['dhool', 2461.5, 21.3, 0.4], ['kachcha', 2469.9, 21.3, -0.4], ['thakur', 2472.6, 21.3, -0.4], ['gainda', 2475.3, 21.3, -0.4], ['maharathi', 2478.0, 21.3, -0.4], ['himgiri', 2453.4, 17.4, 0.4], ['lambardar', 2456.1, 17.4, 0.4], ['musafir', 2458.8, 17.4, 0.4], ['dabdaba', 2461.5, 17.4, 0.4], ['yatri', 2469.9, 17.4, -0.4]].map(([id, x, z, yaw]) => { const q = MACHINES.find((o) => o.id === id); return { id, kind: id, k: 0, name: q.name, what: q.what, price: q.price, from: 'cycles', x, z, yaw }; }),
 ];
 /** Two cars had other names once; an older save still calls them that. */
@@ -38,8 +39,8 @@ export const HELMETS = [{ id: 'plain', name: 'the white one', price: 150, x: 249
 export const OFFICERS = [
   { x: 172, z: 32.9, yaw: 0, name: 'the east gate', y: null }, { x: 2448.6, z: 31.4, yaw: 0.8, name: 'the first crossing' }, { x: 2528.6, z: 48.6, yaw: Math.PI + 0.8, name: 'the second crossing' }, { x: 2608.6, z: 111.4, yaw: 0.8, name: 'the Herald corner' }, { x: 2671.4, z: 48.6, yaw: Math.PI - 0.8, name: 'the park corner' }, { x: 2671.4, z: -48.6, yaw: -0.8, name: 'the north side' }, { x: 2511.4, z: 191.4, yaw: -0.8, name: 'the south side' },
 ];
-/** The race for the Naagin: once round the outside of the city, every gate in turn. */
-export const RACE = { x: 2690, z: 203, yaw: Math.PI / 2, time: 105, start: { x: 2688, z: 201.8 }, gates: [[2760, 200], [2760, 120], [2760, 40], [2760, -40], [2760, -120], [2680, -120], [2600, -120], [2520, -120], [2440, -120], [2440, -40], [2440, 40], [2440, 120], [2440, 200], [2520, 200], [2600, 200], [2680, 200]] };
+/** The race for the Naagin: once round the circuit on two wheels, every gate in turn. */
+export const RACE = { x: BOOK.x, z: BOOK.z, yaw: BOOK.yaw, time: 150, start: START, gates: Array.from({ length: 16 }, (_, i) => { const q = onLap(LINE + (i + 1) * (LEN / 16) - 0.5); return [q.x, q.z]; }) };
 export const inRoom = (p, r, m = 0) => p.x > r.x0 - m && p.x < r.x1 + m && p.z > r.z0 - m && p.z < r.z1 + m && p.y < r.top;
 /** Commuter bikes and scooters left at the kerb while their people are somewhere else. kind: the tenth-part of vehicles/commuters.js. */
 export const LEFT = [[2454, 47.6, 1.2], [2497, 47.7, 1.8], [2529.5, 7, 0.3], [2557, 32.2, -1.4], [2608.4, 62, 0.2], [2550, 111.8, 1.5], [2511.6, 148, -0.2], [2622, 128.3, 1.7], [2688.5, 84, 0.1], [2591.6, -72, 0.2], [2540, -32.2, 1.4], [2647, 112, -1.6], [-30.5, -58, 0], [-30.6, 101, 3.1], [-107.9, -60, 0.1], [4.9, -52, 3], [-4.9, 100, 0.1], [107.9, 62, 3.1], [60, 38.7, 1.55], [-62, 38.7, -1.55], [58, -38.7, 1.6], [-107.9, 84, 0]].map(([x, z, yaw], i) => ({ x, z, yaw, i: (i * 7) % 10, k: (i * 3 + 1) % 4 }));

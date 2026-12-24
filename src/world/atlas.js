@@ -3,6 +3,7 @@
 import { clamp, lerp, noise2, smooth } from '../core/math.js';
 import { DATA } from './atlas-data.js';
 import { HOUSES, LANES, farmAt } from './farm-plan.js';
+import { ISLE, LAWN, WAY } from './circuit-plan.js';
 import { inTheWay } from './rail.js';
 import { SEA_ROAD, SITES, into, out as siteOut, siteAt } from './sites.js';
 
@@ -12,6 +13,7 @@ export const HALVES = [3.6, 5.5, 8, 7, 4.6], PATHS = [2, 2.7, 2.7, 0, 0], LANE_A
 export const ZONES = ['port', 'poor', 'glass', 'villa', 'mid', 'old', 'town', 'village'];
 const nums = (s) => s.split(',').filter(Boolean).map(Number), ring = (s) => { const a = nums(s), out = []; for (let i = 0; i < a.length; i += 2) out.push([a[i], a[i + 1]]); return out; };
 export const LAND = DATA.land.map(ring), LAKES = DATA.lakes.map(ring), PARKS = DATA.parks.map(ring), HILLS = DATA.hills.map(ring), PORTS = DATA.port.map(ring), AIR = ring(DATA.air), HELI = ring(DATA.heli), BASE = ring(DATA.base), POOR = ring(DATA.poor), TOWN = ring(DATA.town);
+LAND.push(ISLE); PARKS.push(LAWN); // the island of the circuit, and its grass
 /** Three small places in the jungle, and the mountain whose road goes over the top. */
 export const VILLAGES = [{ name: 'Morgaon', x: 720, z: -1500, r: 124 }, { name: 'Pipalgaon', x: 1235, z: -3500, r: 130 }, { name: 'Nadigaon', x: -420, z: -1960, r: 138 }], PEAK = { x: -190, z: -3080, name: 'Baagh Pahad' };
 export const inside = (P, x, z) => { let on = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if (a[1] > z !== b[1] > z && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0]) on = !on; } return on; };
@@ -21,6 +23,7 @@ export const NODES = [], EDGES = [];
 { const n = nums(DATA.nodes); for (let i = 0; i < n.length; i += 2) NODES.push({ id: i / 2, x: n[i], z: n[i + 1], arms: [] });
   for (const q of DATA.edges.split(';')) { const [a, b, c, up, ...r] = nums(q), A = NODES[a], B = NODES[b], k = up ? 3 : 2, m = r.length - (up ? 2 : 0), pts = [{ x: A.x, z: A.z, up: up ? r[m] / 10 : 0 }]; for (let i = 0; i < m; i += k) pts.push({ x: r[i] / 10, z: r[i + 1] / 10, up: up ? r[i + 2] / 10 : 0 }); pts.push({ x: B.x, z: B.z, up: up ? r[m + 1] / 10 : 0 });
     let s = 0; pts.forEach((p, i) => { if (i) s += Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z); p.s = s; }); const e = { id: EDGES.length, a, b, c, half: HALVES[c], path: PATHS[c], pts, len: s, up: !!up }; EDGES.push(e); A.arms.push({ e, dir: 1 }); B.arms.push({ e, dir: -1 }); }
+  { const a = NODES.reduce((b, n) => (Math.hypot(n.x - WAY.from[0], n.z - WAY.from[1]) < Math.hypot(b.x - WAY.from[0], b.z - WAY.from[1]) ? n : b)), l = WAY.pts.at(-1), b = { id: NODES.length, x: l[0], z: l[1], arms: [] }; NODES.push(b); let s = 0; const pts = [{ x: a.x, z: a.z, up: 0 }, ...WAY.pts.map(([x, z]) => ({ x, z, up: 0 }))]; pts.forEach((p, i) => { if (i) s += Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z); p.s = s; }); const e = { id: EDGES.length, a: a.id, b: b.id, c: WAY.c, half: HALVES[WAY.c], path: PATHS[WAY.c], pts, len: s, up: false }; EDGES.push(e); a.arms.push({ e, dir: 1 }); b.arms.push({ e, dir: -1 }); } // and the road out to it
   /* arms in the order you would see them going round */
   for (const q of NODES) { for (const m of q.arms) { const P = m.e.pts, a = m.dir > 0 ? P[0] : P.at(-1); let b = m.dir > 0 ? P[1] : P.at(-2); for (let i = 1; i < P.length && Math.hypot(b.x - a.x, b.z - a.z) < 8; i++) b = m.dir > 0 ? P[i] : P[P.length - 1 - i]; m.at = Math.atan2(b.x - a.x, b.z - a.z); } q.arms.sort((a, b) => a.at - b.at); q.half = Math.max(...q.arms.map((m) => m.e.half)); for (const m of q.arms) { let k = q.arms.length > 1 ? m.e.half * 0.4 : 0; for (const o of q.arms) if (o !== m) { const t = Math.abs(((o.at - m.at + 9.42477796) % 6.28318531) - 3.14159265); if (t < 2.7) k = Math.max(k, (o.e.half + m.e.half * Math.cos(t)) / Math.max(0.3, Math.sin(t))); } m.back = Math.min(k + 1.2, 24, m.e.len * 0.46); } }
 }
