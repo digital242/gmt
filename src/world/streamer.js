@@ -95,7 +95,7 @@ export class Streamer {
     this.scene.add(group);
     if (old) this.#dispose(old);
     this.col.add(k, data.boxes);
-    this.chunks.set(k, { group, detail, low, era: this.era, x0: job.i * CHUNK, z0: job.j * CHUNK }); this.stats.built++;
+    this.chunks.set(k, { posts: data.posts ?? null, group, detail, low, era: this.era, x0: job.i * CHUNK, z0: job.j * CHUNK }); this.stats.built++;
   }
 
   /** What grows here: one drawing for all of a kind, however many there are. Near you they have leaves; further off they have a shape. */

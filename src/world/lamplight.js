@@ -8,6 +8,7 @@ import { groundHeight, propsIn } from './layout.js';
 import { POSTS } from './metro-plan.js';
 import { lampsIn } from './land-build.js';
 import { ROOMS } from './showroom-plan.js';
+import { PLACE_LAMPS } from './sites.js';
 import { LAMPS, LANTERNS, TOWER, ring } from './below-plan.js';
 import { LAMPS2, LANTERNS2 } from './deep-plan.js';
 
@@ -54,7 +55,7 @@ const shop = []; { const r = ROOMS.wear; for (const x of [2483.4, 2490.6, 2498.2
 const round = { x: 1e9, z: 1e9, list: [] }; function nearby(at) { if (Math.abs(at.x - round.x) + Math.abs(at.z - round.z) > 12) { round.x = at.x; round.z = at.z; const ci = Math.floor(at.x / 40), cj = Math.floor(at.z / 40); round.list = posts.filter((q) => Math.abs(q[0] - at.x) < 48 && Math.abs(q[2] - at.z) < 48); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of lampsIn(ci + i, cj + j)) round.list.push([q.x + q.dx * 2.1, q.y + (q.small ? 3.9 : 5.4), q.z + q.dz * 2.1, q.small ? 2 : 2.7, true]); } return round.list; }
 /** Choose them. night: 0..1. Indoors they burn all day; in the street they only count once the sun has gone. */
 export function burn(at, night, era) {
-  const list = [...(era ? estateLamps() : []), ...(era ? shop : []), ...(night > 0.02 ? nearby(at) : [])].map((q) => ({ q, d: Math.hypot(q[0] - at.x, (q[1] - at.y) * 2.2, q[2] - at.z) })).filter((q) => q.d < 30).sort((a, b) => a.d - b.d).slice(0, NEAR), v = LIGHT.yard.value;
+  const list = [...(era ? estateLamps() : []), ...(era ? PLACE_LAMPS.filter((q) => Math.abs(q[0] - at.x) < 32 && Math.abs(q[2] - at.z) < 32 && (!q[4] || night > 0.02)).map(([x, y, z, k, street, s]) => [x, y + Math.max(0, groundHeight(s.x, s.z)), z, k, street]) : []), ...(era ? shop : []), ...(night > 0.02 ? nearby(at) : [])].map((q) => ({ q, d: Math.hypot(q[0] - at.x, (q[1] - at.y) * 2.2, q[2] - at.z) })).filter((q) => q.d < 30).sort((a, b) => a.d - b.d).slice(0, NEAR), v = LIGHT.yard.value;
   LIGHT.yardOn.value = list.length; const edge = list.length === NEAR ? Math.max(12, list[NEAR - 1].d) : 30; v.forEach((o, i) => { const l = list[i]; if (!l) return o.set(0, -999, 0, 0); const [x, y, z, k, street] = l.q; o.set(x, y, z, k * (street ? night : 0.42 + night * 0.58) * Math.min(1, (edge - l.d) / 4 + (i < NEAR - 1 ? 0.12 : 0))); });
 }
 

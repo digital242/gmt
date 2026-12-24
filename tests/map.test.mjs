@@ -61,5 +61,5 @@ export { SPEC, townAt, inside };
 
 test('the legend: every public building stands on a real plot, beside a road, in the half of the country its name says', async () => {
   const { CIVIC, PLACES, roadAt, inCity } = await import('../src/world/atlas.js'); assert.ok(['police', 'hospital', 'fire', 'waste'].every((k) => CIVIC.some((q) => q.kind === k)));
-  for (const q of CIVIC) { const p = PLACES[q.id]; assert.equal(p.civic, q.kind); assert.ok(p.faces.length, q.name); assert.ok(roadAt(q.x, q.z).gap < 40, `${q.name}: ${roadAt(q.x, q.z).gap}`); assert.equal(q.x > 1700, !q.name.startsWith('Dheradhun'), q.name); void inCity; }
+  for (const q of CIVIC) { const p = PLACES[q.id]; assert.equal(p.civic, q.kind); assert.ok(p.faces.length, q.name); assert.ok(roadAt(q.x, q.z).gap < 40, `${q.name}: ${roadAt(q.x, q.z).gap}`); assert.equal(q.x > 1700, !/Dheradhun/.test(q.name), q.name); void inCity; }
 });

@@ -13,6 +13,11 @@ export const SITES = [
   { id: 'church1', kind: 'church', name: 'The church of the good shepherd', sign: 'GOOD SHEPHERD CHURCH', x: -305.9, z: 114.6, yaw: -Math.PI / 2, w: 34, d: 46 },
   { id: 'church2', kind: 'church', name: 'Hope church, Machhi Colony', sign: 'HOPE CHURCH', x: 2424.1, z: -3158.5, yaw: 1.322, w: 34, d: 46 },
   { id: 'church3', kind: 'church', name: 'Saint Mary by the lake', sign: 'SAINT MARY', x: 4065, z: -3254.5, yaw: 2.936, w: 34, d: 46 },
+  { id: 'club1', kind: 'club', name: 'Club Neelam', x: 2640, z: 567.1, yaw: Math.PI, w: 30, d: 34, hue: 0x3a8aff },
+  { id: 'club2', kind: 'club', name: 'Club Raat Rani', x: 3093.4, z: -2841.7, yaw: 2.806, w: 30, d: 34, hue: 0xff3a9a },
+  { id: 'bar1', kind: 'bar', name: 'The Anchor bar', x: 2763.8, z: 343.8, yaw: -3.009, w: 18, d: 22, hue: 0x2f6a7a },
+  { id: 'bar2', kind: 'bar', name: 'The Three Lamps bar', x: 3436.9, z: -1890, yaw: 2.877, w: 18, d: 22, hue: 0x8a4a22 },
+  { id: 'bar3', kind: 'bar', name: 'The Samudra beach bar', x: 162.8, z: 310, yaw: 3.124, w: 18, d: 22, hue: 0xe08a2a, beach: true },
 ].map((q) => ({ ...q, s: Math.sin(q.yaw), c: Math.cos(q.yaw) }));
 export const HOLY = SITES.filter((q) => ['temple', 'mosque', 'church'].includes(q.kind));
 /** From the frame of a site to the world, and back. */
@@ -23,3 +28,13 @@ export function siteAt(x, z, m = 0) { for (const q of SITES) { if (Math.abs(x - 
 
 /** The sea road: the western shore of the lower city, from here to there. The houses on the water's side of it are gone. */
 export const SEA_ROAD = { x0: 2330, x1: 2530, z0: 262, z1: 668 };
+
+/** When the clubs and the bars are open. */
+export const OPEN = { club: [20, 4], bar: [16, 2] };
+/** Lamps inside and in front of these places, in their own frames: [x, y, z, how bright, only at night]. */
+const LIT = {
+  temple: [[0, 4.4, 2, 2, false], [0, 3.4, -12, 2.6, false], [-9, 4.4, 18.5, 2.4, true], [9, 4.4, 18.5, 2.4, true]], mosque: [[0, 4.2, -14, 2.8, false], [-9, 4.2, -14, 2.4, false], [9, 4.2, -14, 2.4, false], [-8.5, 4.4, 17.4, 2.4, true], [8.5, 4.4, 17.4, 2.4, true]], church: [[0, 5, 2, 2.6, false], [0, 5, -7, 2.6, false], [0, 4, -16, 2.8, false], [-4.2, 4.4, 17.4, 2.2, true], [4.2, 4.4, 17.4, 2.2, true]],
+  station: [[0, 8, -9, 3.6, false], [0, 8, 0, 3.6, false], [0, 8, 6, 3, false], [-20, 4.4, -18, 2.4, true], [20, 4.4, -18, 2.4, true], [-18, 5, 14.4, 2.6, true], [18, 5, 14.4, 2.6, true]], hotel: [[-4, 4.4, 13, 2.6, true], [4, 4.4, 13, 2.6, true], [-16, 4.4, 13, 2.4, true], [16, 4.4, 13, 2.4, true], [0, 4, 8, 2.6, true]], gate: [[-24, 5, -26, 2.6, true], [24, 5, -26, 2.6, true], [-24, 5, 2, 2.6, true], [24, 5, 2, 2.6, true], [0, 6, 14, 3, true], [-24, 5, 26, 2.4, true], [24, 5, 26, 2.4, true]],
+  club: [[11, 3.6, -7, 3, false], [11, 3.6, 1, 3, false], [-10, 3.2, 3, 2.6, false], [-10, 3.2, -7, 2.6, false], [0, 4.6, -4, 3.4, false], [0, 4, 8, 3, false], [0, 4, 16, 2.6, true]], bar: [[-4, 3, -4, 2.2, false], [4, 3, -4, 2.2, false], [0, 3, 3, 2.2, false], [0, 3.6, 10, 2, true]],
+};
+export const PLACE_LAMPS = SITES.flatMap((q) => (LIT[q.kind] ?? []).map(([x, y, z, k, night]) => { const p = out(q, x, z); return [p.x, y, p.z, k, night, q]; }));

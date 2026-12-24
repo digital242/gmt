@@ -4,14 +4,22 @@ import { CIVIC, PEAK, TRACK, VILLAGES } from '../world/atlas.js';
 import { HAVELI } from '../world/estate-plan.js';
 import { GYM } from '../world/gym-plan.js';
 import { ROOMS } from '../world/showroom-plan.js';
+import { SITES } from '../world/sites.js';
 
-const civic = (k) => CIVIC.filter((q) => q.kind === k), room = (...ids) => ids.map((i) => ROOMS[i]).map((r) => ({ name: r.name, x: (r.x0 + r.x1) / 2, z: r.front }));
+const place = (k) => SITES.filter((q) => q.kind === k), civic = (k) => CIVIC.filter((q) => q.kind === k), room = (...ids) => ids.map((i) => ROOMS[i]).map((r) => ({ name: r.name, x: (r.x0 + r.x1) / 2, z: r.front }));
 /** kind, what it is called, its colour, its picture on a field 24 across, and where they are. */
 export const LEGEND = [
   ['police', 'Police station', '#2b5fd0', 'M12 3 L20 6 V12 C20 17 16 20 12 22 C8 20 4 17 4 12 V6 Z M12 8 L13.2 10.9 L16.3 11.1 L13.9 13.1 L14.7 16.1 L12 14.4 L9.3 16.1 L10.1 13.1 L7.7 11.1 L10.8 10.9 Z', civic('police')],
   ['army', 'Military base', '#5c7030', 'M12 2.5 L14.7 9 L21.6 9.5 L16.3 14 L18 20.8 L12 17.1 L6 20.8 L7.7 14 L2.4 9.5 L9.3 9 Z', [{ name: 'The military base', x: 4925, z: -1000 }]],
   ['hospital', 'Hospital', '#1f8a55', 'M9 3 H15 V9 H21 V15 H15 V21 H9 V15 H3 V9 H9 Z', civic('hospital')],
   ['fire', 'Fire brigade', '#d2321f', 'M12 2 C13 6 18 8 18 14 C18 18 15.5 21.5 12 21.5 C8.5 21.5 6 18 6 14 C6 11.5 7.5 10 8.5 8.5 C9 10 9.8 10.7 10.6 11 C10.4 8 10.6 5 12 2 Z', civic('fire')],
+  ['temple', 'Temple', '#e07818', 'M12 1.5 L13.2 4 L16.6 11 H18 V13.5 H20 V21.5 H14 V17 C14 15.6 13 14.8 12 14.8 C11 14.8 10 15.6 10 17 V21.5 H4 V13.5 H6 V11 H7.4 L10.8 4 Z', place('temple')],
+  ['mosque', 'Mosque', '#1f8a6a', 'M12 3 C12.8 5 17.5 7 17.5 11.5 H20 V21.5 H14.4 V18 C14.4 16.4 13.2 15.4 12 15.4 C10.8 15.4 9.6 16.4 9.6 18 V21.5 H4 V11.5 H6.5 C6.5 7 11.2 5 12 3 Z M2 6 L3 4 L4 6 V10 H2 Z M20 6 L21 4 L22 6 V10 H20 Z', place('mosque')],
+  ['church', 'Church', '#5a6ac0', 'M11 1.5 H13 V3.8 H15.2 V5.8 H13 V8 L18 12 V14 L21.5 16 V21.5 H14 V18 C14 16.6 13 16 12 16 C11 16 10 16.6 10 18 V21.5 H2.5 V16 L6 14 V12 L11 8 V5.8 H8.8 V3.8 H11 Z', place('church')],
+  ['sights', 'Famous places', '#c8982a', 'M3 4 H21 V7 H19.5 V21.5 H15.5 V13.5 C15.5 11.4 14 10 12 10 C10 10 8.5 11.4 8.5 13.5 V21.5 H4.5 V7 H3 Z', [...place('gate'), ...place('hotel'), { name: 'The sea road', x: 2462, z: 470 }]],
+  ['station', 'Railway station', '#3a4a5a', 'M7 2.5 H17 C18.7 2.5 20 3.8 20 5.5 V15 C20 16.7 18.7 18 17 18 L19 21 H16.8 L15.6 19 H8.4 L7.2 21 H5 L7 18 C5.3 18 4 16.7 4 15 V5.5 C4 3.8 5.3 2.5 7 2.5 Z M6.5 6 V11 H17.5 V6 Z M7 13.4 H9.6 V15.6 H7 Z M14.4 13.4 H17 V15.6 H14.4 Z', place('station')],
+  ['club', 'Clubs and bars', '#c02a8a', 'M3 3.5 H21 L13.4 12.5 V18.6 H17 V21 H7 V18.6 H10.6 V12.5 Z M7.6 6 L9.3 8 H14.7 L16.4 6 Z', [...place('club'), ...place('bar')]],
+  ['school', 'School', '#b08a2a', 'M12 3 L23 8.5 L12 14 L1 8.5 Z M5.5 12.2 L12 15.6 L18.5 12.2 V17 C16.5 19 14.4 20 12 20 C9.6 20 7.5 19 5.5 17 Z', civic('school')],
   ['waste', 'Garbage department', '#5a8a3a', 'M9 3 H15 V5 H20 V7.5 H4 V5 H9 Z M5.5 9 H18.5 L17.3 21.5 H6.7 Z', civic('waste')],
   ['airport', 'Airport and airfield', '#7a56c8', 'M12 2 C13.2 2 13.6 3.6 13.6 5 V9 L22 14 V16 L13.6 13.6 V18 L16.4 20.2 V21.8 L12 20.6 L7.6 21.8 V20.2 L10.4 18 V13.6 L2 16 V14 L10.4 9 V5 C10.4 3.6 10.8 2 12 2 Z', [{ name: 'The airport', x: 3400, z: -2606 }, { name: 'The airfield', x: 2650, z: -2560 }]],
   ['port', 'Port', '#2f7f96', 'M12 2.5 A2.6 2.6 0 0 1 13.3 7.3 V9 H17 V11.4 H13.3 V18.6 C16 18.2 18 16.6 18.6 14.4 L16.6 15 L19.6 11 L22 15.4 L20.6 14.9 C19.8 18.8 16.4 21.6 12 21.6 C7.6 21.6 4.2 18.8 3.4 14.9 L2 15.4 L4.4 11 L7.4 15 L5.4 14.4 C6 16.6 8 18.2 10.7 18.6 V11.4 H7 V9 H10.7 V7.3 A2.6 2.6 0 0 1 12 2.5 Z', [{ name: 'The port', x: 3700, z: -640 }]],

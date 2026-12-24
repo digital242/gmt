@@ -62,7 +62,7 @@ export class Sky {
     this.dir = this.u.sunD.value.set(Math.cos(ang), Math.sin(ang) * 0.86 + 0.02, 0.42).normalize().clone();
     const edge = day ? 1 : clamp(Math.min(m - 1, 2 - m) / 0.08, 0, 1); this.night = this.u.night.value = day ? 0 : edge;
     mix(this.sun.color, 'sun'); this.sun.intensity = lerp(a.si, b.si, k) * (day ? 1 : edge); mix(this.hemi.color, 'sky'); mix(this.hemi.groundColor, 'gnd'); this.hemi.intensity = this.hemiBase = lerp(a.hi, b.hi, k);
-    mix(this.u.top.value, 'top'); mix(this.u.hor.value, 'hor'); mix(this.u.sunC.value, 'sun'); mix(this.u.land.value, 'gnd'); this.hor.copy(this.u.hor.value); this.#clear();
+    mix(this.u.top.value, 'top'); mix(this.u.hor.value, 'hor'); mix(this.u.sunC.value, 'sun'); mix(this.u.land.value, 'gnd'); const r = this.rain ?? 0; if (r > 0) { const g = lerp(0.62, 0.07, this.night), h = A.setRGB(g * 0.9, g * 0.96, g * 1.04); this.sun.intensity *= 1 - 0.78 * r; this.hemi.intensity = this.hemiBase *= 1 + 0.12 * r; this.u.top.value.lerp(h, 0.82 * r); this.u.hor.value.lerp(h, 0.72 * r); this.u.sunC.value.multiplyScalar(1 - 0.8 * r); } this.hor.copy(this.u.hor.value); this.#clear();
   }
   /** Soft reflections for brass, eyes and glass, taken from the sky itself. */
   bakeReflections() { const s = new THREE.Scene(), d = this.dome.clone(); s.add(d); const old = this.scene.environment; this.scene.environment = this.pmrem.fromScene(s, 0.02, 0.1, 2000).texture; this.scene.environmentIntensity = 0.32; for (const m of this.mirrors) { m.envMap = this.scene.environment; m.needsUpdate = true; } old?.dispose(); }
@@ -71,7 +71,7 @@ export class Sky {
 
   /** Dust hangs over the old town. By the sea, in the jungle and in the city the air is clearer, and the horizon is the colour of the sky. */
   #clear() { const k = this.away; this.u.away.value = k; this.u.hor.value.copy(this.hor).lerp(this.u.top.value, 0.4 * k); this.haze.copy(this.u.hor.value); this.u.haze.value = this.thick() ** 2; }
-  thick() { return lerp(0.0072, 0.0049, this.away); }
+  thick() { return lerp(0.0072, 0.0049, this.away) * (1 + 0.75 * (this.rain ?? 0)); }
   /** The haze belongs to wherever the camera is: warm above, the colour of old copper below, thick and green under water. It changes with the steps you take, never by itself. */
   #air(p, dt) {
     const b = p.y < -14 ? 1 : isBelow(p.x, p.z, p.y) ? smooth(-20.5, -29, p.z) : 0; this.cave += (b - this.cave) * damp(9, dt); if (Math.abs(b - this.cave) < 0.002) this.cave = b; const k = (this.u.cave.value = this.cave), fog = this.scene.fog;

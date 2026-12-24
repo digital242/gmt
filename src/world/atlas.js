@@ -2,7 +2,7 @@
 // villages, the jungle, the mountain and the city. Pure data and functions: no rendering, no DOM.
 import { clamp, lerp, noise2, smooth } from '../core/math.js';
 import { DATA } from './atlas-data.js';
-import { SEA_ROAD, SITES, into } from './sites.js';
+import { SEA_ROAD, SITES, into, siteAt } from './sites.js';
 
 export const SEA = -1.6, POND = -0.45, PLAIN = 0.14, BOUNDS = { x0: -1300, x1: 5460, z0: -5240, z1: 960 };
 /** Kinds of road: a lane, a main road, a highway, an avenue of downtown, the road through the desert. Half the tar, and the pavement beside it. */
@@ -125,6 +125,7 @@ export const CIVIC = [['police', 'Dheradhun police station', 7031], ['hospital',
 export const DISTRICTS = [['Naya Kharghar', 2700, -3750], ['Machhi Colony', 2260, -3330], ['Gulmohar', 2560, -3180], ['The Glass Mile', 3050, -2880], ['Moti Nagar', 3420, -3080], ['Lake View', 4180, -3300], ['Purab Nagar', 4520, -3560], ['Station Road', 3820, -2650], ['Highway Colony', 4250, -2560], ['Sagar Nagar', 2540, -2060], ['Bada Bazaar', 2800, -2000], ['Teen Batti', 3380, -1960], ['Chandni Chowk', 3780, -2040], ['Tara Nagar', 4240, -1820], ['Purana Kharghar', 2760, -1220], ['Mill Road', 3080, -1160], ['Hill Road', 4300, -1380], ['Race Course', 2540, -620], ['Dock Road', 2960, -540], ['South Point', 2640, 520], ['Malabar', 2160, 0], ['The Far Shore', 4960, -1600]];
 /** The name of a place in the open country or the new city, for the map, the phone and the list of saved games. */
 export function regionName(x, z, y = 0) {
+  const own = siteAt(x, z); if (own) return own.name;
   const d = shore(x, z), top = deck(x, z); if (top > -1e8 && y > top - 1.5 && d < 0) return x < 2150 && z > -200 ? 'The bridge to Kharghar' : x < 2500 ? 'The sea link' : 'The long bridge'; if (d < -2) return 'In the sea'; const v = VILLAGES.find((q) => Math.hypot(q.x - x, q.z - z) < q.r + 6); if (v) return v.name; if (cityAt(x, z) < 0.5) { const t = dirtAt(x, z); if (t && t.gap < 6 && t.lap) return 'The dirt track'; if (z > 262 && Math.abs(x) < 720 && d < 70) return 'Samudra beach, Dheradhun'; if (townAt(x, z) > -4) return 'Dheradhun'; if (d < 26) return 'The shore'; if (z > -160 && x > 0 && roadAt(x, z).gap < 8) return 'The road to Kharghar'; if (Math.hypot(x - PEAK.x, z - PEAK.z) < 330) return `${PEAK.name}, the mountain`; return z < -4260 ? 'The north range' : 'The jungle'; }
   for (const [P, n] of [[AIR, 'Kharghar airport'], [HELI, 'The airfield'], [BASE, 'The military area'], [POOR, 'Lal Basti']]) if (inside(P, x, z)) return n; if (PORTS.some((P) => inside(P, x, z))) return 'The port'; if (hill(x, z) > 0) return 'The hills'; if (lake(x, z) > 0) return 'In the lake'; let best = '', m = 1e9; for (const [n, a, b] of DISTRICTS) { const e = Math.hypot(a - x, b - z); if (e < m) { m = e; best = n; } } return `${best}, Kharghar`;
 }
