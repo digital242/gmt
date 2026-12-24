@@ -109,7 +109,7 @@ import { StandsView } from './world/stands-view.js';
 import { Stars } from './combat/stars.js';
 import { Handset } from './player/handset.js';
 import { MAKE } from './vehicles/fleet.js';
-import { vehicleMaterials } from './vehicles/models.js';
+import { SEATS, vehicleMaterials } from './vehicles/models.js';
 
 const canvas = document.querySelector('#view'), query = new URLSearchParams(location.search);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -579,7 +579,7 @@ function window_(b) {
 // ------------------------------------------------------------------ crashes, fists and the police
 const SCOOTERS = new Set(['gulab', 'nimbu', 'bijuri', 'dabba', 'masti']);
 /** Which engine it sounds like. */
-const tone = (v) => (v.spec.commuter ? (SCOOTERS.has(v.kind) ? 'scooter' : 'commuter') : ['bike', 'super', 'scooter', 'rickshaw', 'racer', 'wagon', 'van', 'bus', 'vintage', 'tractor'].includes(v.kind) ? v.kind : 'car');
+const tone = (v) => (v.spec.made ? (v.kind === 'chutki' ? 'scooter' : v.spec.accel > 11.5 ? 'super' : 'bike') : v.spec.commuter ? (SCOOTERS.has(v.kind) ? 'scooter' : 'commuter') : ['bike', 'super', 'scooter', 'rickshaw', 'racer', 'wagon', 'van', 'bus', 'vintage', 'tractor'].includes(v.kind) ? v.kind : 'car');
 /** Whoever is right in front of him and not in a fight yet: { q, from: the crowd they belong to }. */
 function bystander() { const y = cam.yaw + Math.PI, go = hero.speed > 0.5 ? hero.yaw : y; if (metro.here) { const s = metro.someone(hero.pos, go) ?? metro.someone(hero.pos, hero.yaw); if (s) return { q: s.q, from: s.q.key ? metro.citizens : metro.crowd }; } let best = null, m = 1.9; for (const q of folk.list) { if (q.away || !q.root.visible || Math.abs(q.pos.y - hero.pos.y) > 1.2) continue; const dx = q.pos.x - hero.pos.x, dz = q.pos.z - hero.pos.z, d = Math.hypot(dx, dz); if (d < m && (dx * Math.sin(go) + dz * Math.cos(go)) / (d || 1) > 0.4) { m = d; best = q; } } if (best) best.kind ??= Math.max(0, WHO.indexOf(best.name)); return best && { q: best, from: folkFrom }; }
 const folkFrom = { folk: true, list: [] };
@@ -588,7 +588,7 @@ const MOUNTS = [null, { at: [0, 1.5, -0.02], to: [0, 1.2, 9], lean: 0.72, fov: 8
 /** The camera on his helmet: wide, close to the machine, over with it in the corners. */
 function saddle() {
   const v = garage?.ride, two = v && v.spec.wheels === 2 && !v.chauffeur && !film && !paused, M = two ? MOUNTS[options.bikeCam ?? 1] : null, b = body(); audio.near = !!M; if (headless && (headless !== b || !M?.head)) { headless.rig.bone.head.scale.setScalar(1); headless = null; } cam.lean = two && !M ? -v.lean * 0.22 : 0; if (transit.on && !film) { cam.mount = window_(b); return; } if (!M) { cam.mount = null; return; }
-  if (M.head && b && cam.on > 0.55) { b.rig.bone.head.scale.setScalar(0.001); headless = b; } const m = v.model.root; m.updateMatrixWorld(true); eyeAt.set(...M.at); eyeTo.set(...M.to); const o = wrapAngle(cam.yaw - v.yaw - Math.PI), look = M.head ? clamp(o, -1.9, 1.9) : 0, w = Math.abs(v.v), x = eyeTo.x - eyeAt.x, z = eyeTo.z - eyeAt.z; eyeTo.x = eyeAt.x + x * Math.cos(look) + z * Math.sin(look) - clamp(v.turn, -1, 1) * -1.1; eyeTo.z = eyeAt.z + z * Math.cos(look) - x * Math.sin(look); m.localToWorld(eyeAt); m.localToWorld(eyeTo);
+  if (M.head && b && cam.on > 0.55) { b.rig.bone.head.scale.setScalar(0.001); headless = b; } const m = v.model.root; m.updateMatrixWorld(true); eyeAt.set(...M.at); eyeTo.set(...M.to); if (M.head) { const h = SEATS[v.kind]?.hip; if (h) { const up = clamp(h[1] - 0.87, -0.2, 0.1); eyeAt.y += up; eyeTo.y += up; eyeAt.z += (h[2] + 0.35) * 0.8; } } const o = wrapAngle(cam.yaw - v.yaw - Math.PI), look = M.head ? clamp(o, -1.9, 1.9) : 0, w = Math.abs(v.v), x = eyeTo.x - eyeAt.x, z = eyeTo.z - eyeAt.z; eyeTo.x = eyeAt.x + x * Math.cos(look) + z * Math.sin(look) - clamp(v.turn, -1, 1) * -1.1; eyeTo.z = eyeAt.z + z * Math.cos(look) - x * Math.sin(look); m.localToWorld(eyeAt); m.localToWorld(eyeTo);
   cam.mount = { x: eyeAt.x, y: eyeAt.y, z: eyeAt.z, lx: eyeTo.x, ly: eyeTo.y - (cam.pitch - 0.07) * (M.head ? 5 : 0), lz: eyeTo.z, roll: -v.lean * M.lean, fov: M.fov + Math.min(16, w * 0.42), shake: 0.0012 + garage.rev * 0.0022 + Math.min(0.006, w * 0.00012) };
 }
 /** The car has met something that did not move. */

@@ -121,50 +121,6 @@ export function makeCar() {
 }
 
 // ------------------------------------------------------------------ the motorbike
-const FRONT = 0.72, REAR = -0.7, WR = 0.34, RAKE = 0.47;
-function bikeWheel(rear) {
-  const b = new Sculpt(), w = rear ? 0.055 : 0.045; b.turn('rubber', range(-1, 1, 10).map((t) => [WR - 0.055 + 0.055 * Math.cos(t * 1.5), t * w * 1.02]), RUBBER, 44); b.turn('chrome', [[0.282, -w], [0.268, -w * 0.8], [0.262, 0], [0.268, w * 0.8], [0.282, w]], CHROME, 44); b.turn('chrome', [[0.282, w], [0.274, w * 0.4], [0.274, -w * 0.4], [0.282, -w]], CHROME, 44);
-  for (let i = 0; i < 32; i++) { const a = (i / 32) * TAU, k = a + (i % 4 < 2 ? 0.42 : -0.42), s = i % 2 ? 1 : -1; b.rod('chrome', [s * 0.04, Math.cos(k) * 0.055, Math.sin(k) * 0.055], [0, Math.cos(a) * 0.266, Math.sin(a) * 0.266], 0.0024, CHROME, 4); }
-  b.turn('chrome', [[0, -0.06], [0.03, -0.06], [0.06, -0.045], [0.034, -0.03], [0.034, 0.03], [rear ? 0.09 : 0.075, 0.045], [rear ? 0.09 : 0.075, 0.06], [0, 0.062]], 0xb9b9b4, 22); return b;
-}
-function guard(b, zc, w, t0, t1, r = WR + 0.035) { b.grid('paint', range(t0, t1, 22).map((t) => range(-1, 1, 10).map((s) => { const q = r + 0.022 * Math.cos(s * 1.5) - 0.03 * Math.abs(s) ** 3; return [s * w, zc[0] + Math.cos(t) * q, zc[1] + Math.sin(t) * q]; })), BLACK, true); b.grid('paint', range(t0, t1, 22).map((t) => [-0.006, 0.006].map((x) => [x, zc[0] + Math.cos(t) * (r + 0.0235), zc[1] + Math.sin(t) * (r + 0.0235)])), GOLD, true); }
-
-function bikeFrame() {
-  const b = new Sculpt(), fr = (pts, r = 0.017) => b.tube('paint', pts, r, BLACK, 8);
-  for (const s of [1, -1]) { fr([[s * 0.03, 0.86, 0.36], [s * 0.13, 0.5, 0.3], [s * 0.13, 0.24, 0.16], [s * 0.13, 0.22, -0.26], [s * 0.1, 0.36, -0.36]]); fr([[s * 0.1, 0.36, -0.36], [s * 0.095, 0.37, REAR]], 0.02); fr([[s * 0.1, 0.36, -0.36], [s * 0.12, 0.7, -0.3]]); fr([[s * 0.03, 0.88, 0.34], [s * 0.1, 0.74, -0.12], [s * 0.125, 0.72, -0.5], [s * 0.12, 0.75, -0.84]]);
-    b.rod('chrome', [s * 0.13, 0.4, REAR + 0.06], [s * 0.135, 0.71, -0.56], 0.013, CHROME, 10); for (let i = 0; i < 11; i++) b.rod('chrome', [s * (0.1305 + i * 0.0004), 0.45 + i * 0.02, REAR + 0.08 + i * 0.0088], [s * (0.1305 + i * 0.0004), 0.459 + i * 0.02, REAR + 0.084 + i * 0.0088], 0.026, i % 2 ? CHROME : 0xc9c9c4, 12); b.rod('dark', [s * 0.14, 0.33, -0.02], [s * 0.27, 0.33, -0.02], 0.017, RUBBER, 12); b.rod('dark', [s * 0.14, 0.36, -0.42], [s * 0.25, 0.36, -0.42], 0.014, RUBBER, 12);
-    b.pad('paint', [s * 0.135, 0.58, -0.24], [0.028, 0.095, 0.115], BLACK); b.grid('paint', range(0, TAU, 24).map((a) => [0.074, 0.08].map((r) => [s * 0.1655, 0.58 + Math.sin(a) * r * 0.86, -0.24 + Math.cos(a) * r])), GOLD, s < 0); }
-  // Engine: finned barrel leaning a little forward on polished cases.
-  b.turn('chrome', [[0, -0.11], [0.09, -0.11], [0.118, -0.085], [0.12, 0.085], [0.09, 0.115], [0, 0.118]], 0xbdbdb6, 28, [0, 0.36, 0.08]); b.turn('chrome', [[0, -0.1], [0.085, -0.1], [0.1, -0.07], [0.1, 0.07], [0.085, 0.105], [0, 0.108]], 0xb2b2ab, 24, [0, 0.38, -0.13]); b.block('chrome', -0.08, 0.27, -0.2, 0.08, 0.42, 0.12, 0xa6a69f); b.rod('chrome', [0.116, 0.36, 0.08], [0.124, 0.36, 0.08], 0.05, GOLD, 22);
-  for (let i = 0; i < 10; i++) { const y = 0.475 + i * 0.022, z = 0.105 + i * 0.0035, w = i > 6 ? 0.1 : 0.086; b.pad('dark', [0, y, z], [w, 0.0065, w * 1.04], i > 6 ? 0x8f8f88 : 0x2a2a2a); } b.block('dark', -0.05, 0.45, 0.05, 0.05, 0.69, 0.16, 0x1a1a1a); b.pad('chrome', [0, 0.705, 0.135], [0.06, 0.022, 0.075], 0xc4c4bd); b.rod('chrome', [0.085, 0.56, 0.0], [0.085, 0.56, -0.13], 0.028, 0xa9a9a2, 14); b.rod('dark', [0.085, 0.56, -0.13], [0.105, 0.57, -0.22], 0.034, DARK, 14);
-  b.tube('chrome', [[-0.03, 0.65, 0.2], [-0.06, 0.62, 0.29], [-0.105, 0.5, 0.33], [-0.14, 0.33, 0.27], [-0.155, 0.27, 0.12], [-0.165, 0.265, -0.2]], 0.021, CHROME, 12); // exhaust
-  b.grid('chrome', range(0, 1, 14).map((k) => range(0, TAU, 16).map((a) => { const r = 0.022 + 0.026 * smooth(0, 0.22, k) - 0.012 * smooth(0.86, 1, k); return [-0.168 - 0.012 * k + Math.cos(a) * r, 0.265 + 0.055 * k + Math.sin(a) * r, lerp(-0.18, -0.98, k)]; })), CHROME, true); b.rod('dark', [-0.18, 0.32, -0.975], [-0.18, 0.32, -0.984], 0.03, 0x050505, 14);
-  b.block('dark', 0.1, 0.33, -0.7, 0.125, 0.345, -0.1, 0x3a3a38); b.block('dark', 0.1, 0.405, -0.7, 0.125, 0.42, -0.1, 0x3a3a38); 
-  // Tank, saddle, tail.
-  const hump = curve([[-0.22, 0.02], [-0.12, 0.075], [0.04, 0.125], [0.2, 0.135], [0.32, 0.1], [0.38, 0.03]]), fat = curve([[-0.22, 0.055], [-0.1, 0.095], [0.1, 0.14], [0.24, 0.15], [0.33, 0.115], [0.38, 0.03]]), spine = (z) => 0.79 + 0.09 * (z + 0.22);
-  const skin = (z, a, o = 0) => { const c = Math.cos(a), s = Math.sin(a), h = s > 0 ? hump(z) : 0.075 * smooth(-0.24, -0.1, z) * smooth(0.4, 0.3, z); return [Math.sign(c) * Math.abs(c) ** 0.72 * (fat(z) + o), spine(z) + Math.sign(s) * Math.abs(s) ** 0.8 * (h + o), z]; };
-  b.grid('paint', range(-0.22, 0.38, 26).map((z) => range(0, TAU, 36).map((a) => skin(z, a))), BLACK, false); for (const s of [0, 1]) for (const [d, w] of [[0.36, 0.022], [0.44, 0.008]]) b.grid('paint', range(-0.16, 0.34, 22).map((z) => [d - w, d + w].map((a) => skin(z, s ? Math.PI - a : a, 0.0014))), GOLD, !!s); b.rod('chrome', [0, 0.935, 0.14], [0, 0.963, 0.142], 0.034, CHROME, 18);
-  b.grid('leather', range(-0.88, -0.17, 24).map((z) => range(0, TAU, 24).map((a) => { const t = (z + 0.88) / 0.71, e = Math.sin(clamp(t, 0.002, 0.998) * Math.PI) ** 0.22, w = lerp(0.115, 0.1, t) * (1 - 0.18 * smooth(0.72, 1, t)) * e, y = 0.795 + 0.035 * smooth(0.55, 0, t) - 0.018 * Math.sin(t * Math.PI), h = 0.05 * e, c = Math.cos(a), s = Math.sin(a); return [Math.sign(c) * Math.abs(c) ** 0.6 * w, y + Math.sign(s) * Math.abs(s) ** 0.6 * h, z]; })), TAN, false);
-  guard(b, [WR, REAR], 0.085, -1.8, 0.62); b.pad('red', [0, 0.69, REAR - 0.33], [0.045, 0.032, 0.03], RED); b.rod('chrome', [0, 0.69, REAR - 0.33], [0, 0.69, REAR - 0.29], 0.05, CHROME, 18); b.tube('chrome', [[0.13, 0.76, -0.5], [0.14, 0.83, -0.95], [0, 0.85, -1.03], [-0.14, 0.83, -0.95], [-0.13, 0.76, -0.5]], 0.009, CHROME, 8);
-  return b;
-}
-/** Everything that turns with the bars, built around the steering head and leaning back at the rake angle. */
-function bikeFork() {
-  const b = new Sculpt(), len = 0.76, foot = [-len, 0.075]; for (const s of [1, -1]) { b.rod('chrome', [s * 0.085, 0.06, 0.045], [s * 0.085, foot[0] + 0.28, 0.045], 0.016, CHROME, 12); b.rod('chrome', [s * 0.085, foot[0] + 0.3, 0.045], [s * 0.085, foot[0], 0.05], 0.024, 0xa9a9a4, 14); b.rod('dark', [s * 0.085, -0.06, 0.045], [s * 0.085, -0.26, 0.045], 0.026, BLACK, 14);
-    b.tube('chrome', [[s * 0.03, 0.095, 0.02], [s * 0.1, 0.14, -0.005], [s * 0.2, 0.2, -0.09], [s * 0.33, 0.17, -0.2]], 0.011, CHROME, 10); b.rod('dark', [s * 0.27, 0.185, -0.148], [s * 0.385, 0.158, -0.243], 0.0175, RUBBER, 12); b.tube('chrome', [[s * 0.23, 0.2, -0.09], [s * 0.36, 0.175, -0.16]], 0.005, CHROME, 6); b.tube('chrome', [[s * 0.19, 0.2, -0.08], [s * 0.24, 0.36, -0.1]], 0.005, CHROME, 6); b.pad('chrome', [s * 0.25, 0.385, -0.1], [0.055, 0.04, 0.012], CHROME); }
-  b.block('dark', -0.11, 0.045, 0.0, 0.11, 0.07, 0.075, 0x1c1c1c); b.block('dark', -0.11, -0.075, 0.0, 0.11, -0.05, 0.075, 0x1c1c1c); return b;
-}
-function bikeLamp() { const b = new Sculpt(); b.grid('paint', range(0, 1, 12).map((k) => range(0, TAU, 22).map((a) => { const r = 0.088 * Math.sin(lerp(0.12, 1.5, k)); return [Math.cos(a) * r, Math.sin(a) * r, lerp(-0.13, 0.02, k)]; })), BLACK, false); b.rod('chrome', [0, 0, 0.012], [0, 0, 0.034], 0.093, CHROME, 26); b.rod('lamp', [0, 0, 0.03], [0, 0, 0.042], 0.08, 0xfff4dc, 26); for (const s of [1, -1]) { b.rod('chrome', [s * 0.06, 0.1, -0.05], [s * 0.06, 0.13, -0.07], 0.034, CHROME, 18); b.rod('lamp', [s * 0.06, 0.13, -0.07], [s * 0.06, 0.133, -0.072], 0.029, 0xf4ead0, 18); } return b; }
-
-export function makeBike() {
-  const root = new THREE.Group(), body = new THREE.Group(); root.name = 'Bijlee'; root.add(body); body.add(build(bikeFrame()));
-  const head = place(new THREE.Group(), 0, 0.9, 0.42, 0, -RAKE), fork = new THREE.Group(); head.add(fork); body.add(head); fork.add(build(bikeFork()));
-  const inv = new THREE.Vector3(0, WR - 0.9, FRONT - 0.42).applyAxisAngle(new THREE.Vector3(1, 0, 0), RAKE), front = new THREE.Group(), upright = place(new THREE.Group(), inv.x, inv.y, inv.z, 0, RAKE); front.add(build(bikeWheel(false))); upright.add(front); const fender = new Sculpt(); guard(fender, [0, 0], 0.07, -1.35, 0.75, WR + 0.03); for (const s of [1, -1]) fender.tube('chrome', [[s * 0.068, 0.02, -0.01], [s * 0.066, 0.21, -0.31]], 0.006, CHROME, 6); upright.add(build(fender)); fork.add(upright);
-  const prop = new Sculpt(); prop.tube('dark', [[0, 0, 0], [0.11, -0.22, -0.12]], 0.011, DARK, 7); prop.tube('dark', [[0.09, -0.22, -0.12], [0.14, -0.225, -0.12]], 0.014, DARK, 7); const stand = place(build(prop), 0.13, 0.25, -0.18); body.add(stand);
-  fork.add(place(build(bikeLamp()), 0, 0.035, 0.15, 0, RAKE)); const rear = place(new THREE.Group(), 0, WR, REAR); rear.add(build(bikeWheel(true))); body.add(rear);
-  body.add(place(lettering('DHR 0350', 0.2, 0.09, '#17120c', '#e9b94c'), 0, 0.57, REAR - 0.398, Math.PI, 0.12)); for (const s of [1, -1]) body.add(place(lettering('BIJLEE', 0.17, 0.04, '#e8b95a'), s * 0.149, 0.8, 0.13, (s * Math.PI) / 2));
-  return { root, body, fork, front, rear, stand };
-}
 /** Where a person sits and holds on, in each vehicle's own space. */
 export const SEATS = { car: { hip: [-0.36, 0.475, -0.17], helm: [-0.36, 0.86, 0.34], tilt: 0.46, feet: [0.33, 0.44] }, bike: { hip: [0, 0.905, -0.33], pegs: [0.21, 0.345, -0.02] }, beside: { hip: [0.36, 0.475, -0.17], feet: [0.33, 0.42] }, behind: { hip: [0, 0.965, -0.68], pegs: [0.22, 0.36, -0.36] },
   rickshaw: { hip: [0, 0.8, -0.04], helm: [0, 1.02, 0.52], tilt: 0.75, feet: [0.41, 0.42] }, 'rickshaw beside': { hip: [0.1, 0.86, -0.86], feet: [0.41, -0.32] }, wagon: { hip: [-0.36, 0.96, 0.98], helm: [-0.36, 1.24, 1.5], tilt: 0.6, feet: [0.6, 1.52] }, 'wagon beside': { hip: [0.36, 0.96, 0.98], feet: [0.6, 1.5] } };

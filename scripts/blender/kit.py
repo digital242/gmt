@@ -25,9 +25,9 @@ class Kit:
         me = bpy.data.meshes.new(mat); me.from_pydata([W(v) for v in verts], [], faces); me.update(); o = bpy.data.objects.new(mat, me); s.col.objects.link(o)
         b = bmesh.new(); b.from_mesh(me); bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-5); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(me); b.free()
         if mirror: m = o.modifiers.new('m', 'MIRROR'); m.use_axis[0] = True; m.use_clip = merge; m.use_mirror_merge = merge; m.merge_threshold = 0.002
-        if solid: m = o.modifiers.new('s', 'SOLIDIFY'); m.thickness = solid; m.offset = -1
         if bevel: m = o.modifiers.new('b', 'BEVEL'); m.width = bevel; m.segments = seg; m.limit_method = 'ANGLE'; m.angle_limit = 0.6
-        if sub: m = o.modifiers.new('u', 'SUBSURF'); m.levels = m.render_levels = sub
+        if sub: m = o.modifiers.new('u', 'SUBSURF'); m.levels = m.render_levels = sub; m.boundary_smooth = 'PRESERVE_CORNERS'
+        if solid: m = o.modifiers.new('s', 'SOLIDIFY'); m.thickness = solid; m.offset = -1
         s.obs.append(dict(o=o, node=node, mat=mat, hex=hexa, angle=angle)); return o
     # ---- surfaces
     def cage(s, node, mat, hexa, rows, sub=2, solid=0.006, both=True, merge=False, close=False, **k):
@@ -58,13 +58,13 @@ class Kit:
             for y in (-1, 1):
                 for z in (-1, 1): Y, Z = y * d[1] / 2, z * d[2] / 2; V.append((c[0] + x * d[0] / 2, c[1] + Y * math.cos(rx) - Z * math.sin(rx), c[2] + Y * math.sin(rx) + Z * math.cos(rx)))
         return s.mesh(node, mat, hexa, V, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], bevel=bevel, mirror=both, **k)
-    def turn(s, node, mat, hexa, o, d, prof, seg=28, both=False, a0=0, a1=TAU, **k):
+    def turn(s, node, mat, hexa, o, d, prof, seg=28, both=False, a0=0, a1=TAU, cap=True, **k):
         """Turned on a lathe: profile of (radius, distance along d) from the point o."""
         o = np.array(o, float); d = np.array(d, float); d /= np.linalg.norm(d); u = np.cross(d, (0, 0, 1) if abs(d[2]) < 0.9 else (0, 1, 0)); u /= np.linalg.norm(u); v = np.cross(d, u); full = abs(a1 - a0 - TAU) < 1e-6; n = seg if full else seg + 1; V, F = [], []
         for r, t in prof: V += [tuple(o + d * t + (u * math.cos(a) + v * math.sin(a)) * max(r, 0)) for a in (a0 + (a1 - a0) * i / seg for i in range(n))]
         for j in range(len(prof) - 1): F += [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for i in range(n if full else n - 1)]
         for j, (r, t) in ((0, prof[0]), (len(prof) - 1, prof[-1])):
-            if full and r > 1e-4 and prof[0] != prof[-1]: F.append(tuple(j * n + i for i in range(n)))
+            if cap and full and r > 1e-4 and prof[0] != prof[-1]: F.append(tuple(j * n + i for i in range(n)))
         return s.mesh(node, mat, hexa, V, F, mirror=both, **k)
     def rod(s, node, mat, hexa, a, b, r, seg=12, r1=None, round=0.2, both=False, **k):
         a, b = np.array(a, float), np.array(b, float); L = np.linalg.norm(b - a); q = min(r * round, L * 0.3); r1 = r if r1 is None else r1
@@ -106,7 +106,7 @@ class Kit:
         if both: m = o.modifiers.new('m', 'MIRROR'); m.use_mirror_merge = False
         s.obs.append(dict(o=o, node=node, mat=mat, hex=hexa, angle=50, thin=True)); return o
     # ---- done: real geometry, shade, two sizes
-    def finish(s, path, frames, lo=0, samples=40):
+    def finish(s, path, frames, lo=0, samples=32, most=26000):
         """frames: for each node (origin, tilt). lo: also a small one with about this many triangles."""
         sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get(); made = []; mats = {}
         for q in s.obs:
@@ -119,15 +119,20 @@ class Kit:
         sc.render.engine = 'CYCLES'; sc.cycles.samples = samples; sc.cycles.device = 'CPU'; sc.world = bpy.data.worlds.new('w'); sc.world.light_settings.distance = 0.3
         for n, o in nodes.items():
             a = o.data.color_attributes.new('ao', 'FLOAT_COLOR', 'POINT'); i = list(o.data.color_attributes).index(a); o.data.color_attributes.active_color_index = i; o.data.color_attributes.render_color_index = i
-        for group in ([n for n in nodes if n not in ('front', 'rear')], ['front'], ['rear']):
+        for group in ([n for n in nodes if n not in ('front', 'front2', 'rear')], ['front', 'front2'], ['rear']):
             for n, o in nodes.items(): o.hide_render = n not in group
             for n in group:
                 if n not in nodes: continue
                 bpy.ops.object.select_all(action='DESELECT'); nodes[n].select_set(True); bpy.context.view_layer.objects.active = nodes[n]; bpy.ops.object.bake(type='AO', target='VERTEX_COLORS')
-        out = {n: s.cut(o, frames.get(n, ((0, 0, 0), 0))) for n, o in nodes.items()}; tris = sum(len(p['I']) // 3 for q in out.values() for p in q.values())
-        if lo:
+        def thin(k, ang):
             for n, o in nodes.items():
-                bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; m = o.modifiers.new('d', 'DECIMATE'); m.ratio = min(1, lo / tris); bpy.ops.object.modifier_apply(modifier='d'); o.data.set_sharp_from_angle(angle=math.radians(50)); out[n + '_lo'] = s.cut(o, frames.get(n, ((0, 0, 0), 0)))
+                bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; m = o.modifiers.new('d', 'DECIMATE'); m.ratio = min(1, k); bpy.ops.object.modifier_apply(modifier='d'); o.data.set_sharp_from_angle(angle=math.radians(ang))
+        count = lambda: sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in nodes.values()); was = count()
+        if was > most: thin(most / was, 44)
+        out = {n: s.cut(o, frames.get(n, ((0, 0, 0), 0))) for n, o in nodes.items()}; tris = count()
+        if lo:
+            thin(lo / tris, 50)
+            for n, o in nodes.items(): out[n + '_lo'] = s.cut(o, frames.get(n, ((0, 0, 0), 0)))
         write(path, out); return tris, sum(len(p['I']) // 3 for n, q in out.items() if n.endswith('_lo') for p in q.values())
     def cut(s, o, frame):
         me = o.data; me.calc_loop_triangles(); n = len(me.vertices); L = len(me.loops); co = np.empty(n * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); P = np.stack([co[:, 0], co[:, 2], -co[:, 1]], 1); nr = np.empty(L * 3, np.float32); me.corner_normals.foreach_get('vector', nr); nr = nr.reshape(-1, 3); N = np.stack([nr[:, 0], nr[:, 2], -nr[:, 1]], 1)

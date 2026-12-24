@@ -2,6 +2,7 @@
 // they are nobody's trademark. All of them face +z with the wheels on y = 0, and left is +x.
 import * as THREE from 'three';
 import { SEATS, Sculpt, build, lettering, place } from './models.js';
+import { makeMachine } from './bikes.js';
 import { makeSuper } from './superbikes.js';
 import { SPEC } from './vehicle.js';
 
@@ -12,28 +13,8 @@ const curve = (p) => (x) => { let i = 0; while (i < p.length - 2 && p[i + 1][0] 
 /** A skin stretched over hoops. at(z): { w: half width, y0, y1, x: middle }. n: how square the hoops are. */
 function loft(b, m, zs, at, hex, n = 0.6, shade) { b.grid(m, zs.map((z) => { const q = at(z), c = (q.y0 + q.y1) / 2, h = (q.y1 - q.y0) / 2; return range(0, TAU, 28).map((a) => { const C = Math.cos(a), S = Math.sin(a); return [(q.x ?? 0) + Math.sign(C) * Math.abs(C) ** n * q.w, c + Math.sign(S) * Math.abs(S) ** n * h, z]; }); }), hex, false, shade); }
 
-// ------------------------------------------------------------------ two wheels
-/** r: radius, w: half width of the tyre, spokes: how many blades the wheel has. */
-function hoop(r, w, spokes, rim, disc) {
-  const b = new Sculpt(); b.turn('rubber', range(-1, 1, 10).map((t) => [r - w * 0.95 + w * 0.95 * Math.cos(t * 1.45), t * w * 1.03]), RUBBER, 40); b.turn('paint', [[r - w * 0.86, -w * 0.94], [r - w * 1.4, -w * 0.72], [r - w * 1.5, 0], [r - w * 1.4, w * 0.72], [r - w * 0.86, w * 0.94]], rim, 40); b.turn('paint', [[r - w * 0.86, w * 0.94], [r - w * 1.15, 0], [r - w * 0.86, -w * 0.94]], rim, 40);
-  for (let i = 0; i < spokes; i++) { const a = (i / spokes) * TAU, R = r - w * 1.35; for (const k of [-0.13, 0.13]) b.rod('paint', [0, Math.cos(a) * 0.05, Math.sin(a) * 0.05], [0, Math.cos(a + k) * R, Math.sin(a + k) * R], 0.0125, rim, 7); } b.turn('dark', [[0, -w * 0.9], [0.05, -w * 0.9], [0.055, 0], [0.05, w * 0.9], [0, w * 0.9]], 0x2a2a2c, 20);
-  if (disc) for (const s of disc) { b.turn('chrome', [[disc.r, s * w * 1.12 - 0.003], [disc.r, s * w * 1.12 + 0.003], [disc.r * 0.66, s * w * 1.12 + 0.003], [disc.r * 0.66, s * w * 1.12 - 0.003], [disc.r, s * w * 1.12 - 0.003]], 0xa8a8a4, 30); } return b;
-}
-const SCOOT = [{ name: 'Titli', coat: 0x7fc8b4, two: 0xf4ead4, seat: 0x8a4a2c }, { name: 'Chameli', coat: 0xf0c64a, two: 0xfaf4e4, seat: 0x3a2a24 }];
 /** Titli the butterfly, Chameli the jasmine: a step-through with round hips and a face that looks surprised. */
-function makeScooter(k = 0) {
-  const P = SCOOT[k % 2], F = 0.66, Rr = -0.6, WR = 0.235, RAKE = 0.42, root = new THREE.Group(), body = new THREE.Group(), b = new Sculpt(); root.name = P.name; root.add(body);
-  // Leg shield, floor and the two round hips.
-  b.grid('paint', range(-1, 1, 14).map((u) => range(0, 1, 12).map((t) => [u * mix(0.24, 0.2, t) * (t > 0.86 ? 1 - (t - 0.86) * 2 : 1), mix(0.26, 0.92, t), 0.34 + 0.1 * (1 - u * u) + mix(0, 0.02, t)])), P.coat, true); b.grid('leather', range(-1, 1, 14).map((u) => range(0, 1, 12).map((t) => [u * mix(0.235, 0.195, t) * (t > 0.86 ? 1 - (t - 0.86) * 2 : 1), mix(0.26, 0.92, t), 0.325 + 0.1 * (1 - u * u) + mix(0, 0.02, t)])), P.two, false); b.tube('chrome', range(-1, 1, 14).map((u) => [u * 0.2 * (Math.abs(u) > 0.9 ? 0.96 : 1), 0.93 - Math.abs(u) ** 4 * 0.1, 0.36 + 0.1 * (1 - u * u)]), 0.009, STEEL, 6);
-  b.block('paint', -0.2, 0.22, -0.2, 0.2, 0.28, 0.38, P.coat); b.block('rubber', -0.18, 0.28, -0.16, 0.18, 0.29, 0.36, 0x2a2624); for (let i = 0; i < 5; i++) b.block('chrome', -0.13 + i * 0.06, 0.29, -0.14, -0.115 + i * 0.06, 0.295, 0.34, STEEL);
-  loft(b, 'paint', range(-0.98, -0.16, 22), (z) => ({ w: curve([[-0.98, 0.05], [-0.85, 0.17], [-0.58, 0.225], [-0.32, 0.17], [-0.16, 0.1]])(z), y0: curve([[-0.98, 0.52], [-0.85, 0.36], [-0.58, 0.3], [-0.16, 0.26]])(z), y1: curve([[-0.98, 0.62], [-0.8, 0.7], [-0.5, 0.72], [-0.16, 0.66]])(z) }), P.coat, 0.78); for (const s of [1, -1]) { b.pad('paint', [s * 0.2, 0.48, -0.58], [0.05, 0.13, 0.23], P.two); b.ring('chrome', [s * 0.0, 0, 0], 0.0001, 0.0001, STEEL, 3); for (let i = 0; i < 4; i++) b.block('dark', s * 0.247 - 0.004, 0.42 + i * 0.035, -0.68, s * 0.247 + 0.004, 0.432 + i * 0.035, -0.5, 0x2a2a2a); }
-  b.pad('leather', [0, 0.755, -0.38], [0.15, 0.055, 0.22], P.seat, 0.02); b.pad('leather', [0, 0.785, -0.72], [0.135, 0.05, 0.16], P.seat, -0.04); b.tube('chrome', [[0.12, 0.74, -0.84], [0.13, 0.82, -0.98], [-0.13, 0.82, -0.98], [-0.12, 0.74, -0.84]], 0.01, STEEL, 7); b.pad('red', [0, 0.58, -0.985], [0.045, 0.04, 0.02], 0xc01810); b.grid('chrome', range(0, 1, 8).map((t) => range(0, TAU, 12).map((a) => [-0.2 + Math.cos(a) * 0.035, 0.24 + Math.sin(a) * 0.035, mix(-0.5, -0.9, t)])), 0x8a8a86, true); body.add(build(b));
-  const head = place(new THREE.Group(), 0, 0.93, 0.4, 0, -RAKE), fork = new THREE.Group(), f = new Sculpt(); head.add(fork); body.add(head); f.pad('paint', [0, 0.06, 0.02], [0.13, 0.075, 0.1], P.coat); f.rod('chrome', [0, 0.06, 0.1], [0, 0.055, 0.135], 0.076, STEEL, 24); f.rod('lamp', [0, 0.055, 0.13], [0, 0.053, 0.142], 0.066, 0xfff4dc, 24); for (const s of [1, -1]) { f.tube('chrome', [[s * 0.09, 0.09, 0], [s * 0.2, 0.13, -0.04], [s * 0.33, 0.11, -0.12]], 0.013, STEEL, 9); f.rod('rubber', [s * 0.25, 0.122, -0.075], [s * 0.36, 0.105, -0.14], 0.0185, P.two, 12); f.tube('chrome', [[s * 0.17, 0.13, -0.03], [s * 0.2, 0.3, -0.05]], 0.005, STEEL, 6); f.pad('chrome', [s * 0.21, 0.33, -0.05], [0.05, 0.05, 0.01], STEEL); } f.rod('paint', [0, 0, 0], [0, -0.62, 0.0], 0.03, P.coat, 12); fork.add(build(f));
-  const inv = new THREE.Vector3(0, WR - 0.93, F - 0.4).applyAxisAngle(new THREE.Vector3(1, 0, 0), RAKE), upright = place(new THREE.Group(), inv.x, inv.y, inv.z, 0, RAKE), front = new THREE.Group(), rear = place(new THREE.Group(), 0, WR, Rr); front.add(build(hoop(WR, 0.052, 5, P.two))); upright.add(front); const mud = new Sculpt(); mud.grid('paint', range(-1.15, 1.35, 18).map((t) => range(-1, 1, 10).map((u) => [u * 0.085, Math.cos(t) * (WR + 0.05 - 0.09 * u * u), Math.sin(t) * (WR + 0.05 - 0.09 * u * u)])), P.coat, true); mud.pad('chrome', [0, WR + 0.06, 0.05], [0.008, 0.018, 0.06], STEEL); upright.add(build(mud)); fork.add(upright);
-  rear.add(build(hoop(WR, 0.056, 5, P.two))); body.add(rear); const prop = new Sculpt(); prop.tube('dark', [[0, 0, 0], [0.1, -0.2, -0.05]], 0.011, DARK, 7); const stand = place(build(prop), 0.1, 0.22, -0.1); body.add(stand);
-  for (const s of [1, -1]) body.add(place(lettering(P.name.toUpperCase(), 0.2, 0.05, '#7a3a22'), s * 0.252, 0.55, -0.6, (s * Math.PI) / 2)); body.add(place(lettering(`DHR ${3000 + k * 11}`, 0.18, 0.075, '#17120c', '#e9b94c'), 0, 0.46, -0.975, Math.PI, 0.1));
-  return { root, body, fork, front, rear, stand, grips: { L: [0.265, 0.145, -0.175], R: [-0.265, 0.145, -0.175] } };
-}
+const SCOOT = [['titli', 'Titli', 0x7fc8b4], ['chameli', 'Chameli', 0xf0c64a]], makeScooter = (k = 0) => { const [id, name, coat] = SCOOT[k % 2]; return makeMachine(id, coat, { name, plate: k % 2 ? 'KH 6112' : 'DHR 1207' }); };
 
 // ------------------------------------------------------------------ four wheels
 const hubs = (root, list, proto) => list.map(([x, y, z, front, t0 = proto]) => { const hub = new THREE.Group(), t = t0.clone(); hub.position.set(x, y, z); t.rotation.order = 'YXZ'; if (x < 0) t.rotation.y = Math.PI; hub.add(t); hub.userData = { front, side: x < 0 ? -1 : 1, tyre: t }; root.add(hub); return hub; });
@@ -81,7 +62,6 @@ function makeVintage(k = 0) {
 }
 
 Object.assign(SEATS, {
-  super: { hip: [0, 0.85, -0.4], pegs: [0.215, 0.43, -0.34] }, 'super behind': { hip: [0, 0.95, -0.72], pegs: [0.21, 0.53, -0.62] }, scooter: { hip: [0, 0.83, -0.36], pegs: [0.12, 0.31, 0.1] }, 'scooter behind': { hip: [0, 0.86, -0.7], pegs: [0.2, 0.33, -0.22] },
   racer: { hip: [-0.38, 0.33, -0.22], helm: [-0.38, 0.7, 0.24], tilt: 0.38, feet: [0.24, 0.5] }, 'racer beside': { hip: [0.38, 0.33, -0.22], feet: [0.24, 0.5] }, vintage: { hip: [-0.3, 0.74, -0.18], helm: [-0.3, 1.1, 0.3], tilt: 0.62, feet: [0.52, 0.42] }, 'vintage beside': { hip: [0.3, 0.74, -0.18], feet: [0.52, 0.42] },
 });
 Object.assign(SPEC, {

@@ -1,29 +1,31 @@
 // Where vehicles and helmets are sold: four open shops on the first avenue of Kharghar, one across the road from the other.
 // Pure data: no rendering, no DOM.
+import { MACHINES } from '../vehicles/machines.js';
 import { KERB } from './metro-plan.js';
 
 const Y = KERB + 0.06;
 /** front: the wall that is open to the avenue. dir: 1 when you walk in towards +z. x0..x1, z0..z1: the hall itself. */
 export const ROOMS = {
   motors: { id: 'motors', name: 'Shehzada Motors', x0: 2451.4, x1: 2480, z0: 51.4, z1: 69.4, dir: 1, front: 51.4, top: 4.7, y: Y, bay: { z: 45.6, yaw: -Math.PI / 2, xs: [2465, 2458, 2472, 2452, 2478] }, seller: { x: 2465.7, z: 66.6, yaw: Math.PI }, sign: 'SHEHZADA MOTORS', bg: '#17120c', fg: '#f0c050', says: ['Do not touch the paint. Touch the price first.', 'Vintage is only old with a better story.', 'You came in on foot. Nobody goes out of here on foot.'] },
-  cycles: { id: 'cycles', name: 'Toofani Two-Wheelers', x0: 2451.4, x1: 2480, z0: 12.6, z1: 28.6, dir: -1, front: 28.6, top: 4.4, y: Y, bay: { z: 34.4, yaw: Math.PI / 2, xs: [2466, 2462, 2470, 2458, 2474] }, seller: { x: 2465.7, z: 15.2, yaw: 0 }, sign: 'TOOFANI TWO-WHEELERS', bg: '#7a1414', fg: '#fff2d8', says: ['A bike is a horse that remembers.', 'Buy a helmet next door first. The man with the whistle is not joking.', 'The yellow one is my wife’s favourite. She is not for sale. The scooter is.'] },
+  cycles: { id: 'cycles', name: 'Toofani Two-Wheelers', x0: 2451.4, x1: 2480, z0: 12.6, z1: 28.6, dir: -1, front: 28.6, top: 4.4, y: Y, bay: { z: 34.4, yaw: Math.PI / 2, xs: [2466, 2462, 2470, 2458, 2474] }, seller: { x: 2465.7, z: 15.2, yaw: 0 }, sign: 'TOOFANI TWO-WHEELERS', bg: '#7a1414', fg: '#fff2d8', says: ['A bike is a horse that remembers.', 'Buy a helmet next door first. The man with the whistle is not joking.', 'The yellow one is my wife’s favourite. She is not for sale. The scooter is.', 'That long one is a chopper. You do not steer it. You make suggestions.', 'Four wheels, no roof. It is called Gainda, and it goes where a rhinoceros would.'] },
   wear: { id: 'wear', tailor: true, name: 'Raat Tailors', x0: 2480, x1: 2508.6, z0: 51.4, z1: 69.4, dir: 1, front: 51.4, top: 4.4, y: Y, seller: { x: 2494.3, z: 67.4, yaw: Math.PI }, sign: 'RAAT TAILORS', bg: '#141012', fg: '#e8b84a', says: [''] },
   helmets: { id: 'helmets', name: 'Head Office', x0: 2480, x1: 2508.6, z0: 18.6, z1: 28.6, dir: -1, front: 28.6, top: 4.2, y: Y, seller: { x: 2494.3, z: 20.6, yaw: 0 }, sign: 'HEAD OFFICE: HELMETS', bg: '#1f3f5f', fg: '#ffffff', says: ['You have one head. I have forty-one helmets. Think about it.', 'He will stop you at the crossing. He always stops them at the crossing.', 'I put in a second one, for whoever sits behind you. No charge. I am a romantic.'] },
 };
 /** Everything he can own besides the Bijlee. from: which room sells it, or how else it is come by. */
 export const FLEET = [
-  { id: 'chameli', kind: 'scooter', k: 1, name: 'Chameli', what: 'Scooter', price: 900, from: 'cycles', x: 2456.2, z: 19.2, yaw: 0.7 },
-  { id: 'cheetah', kind: 'super', k: 3, name: 'Cheetah', what: 'Super bike', price: 2400, from: 'cycles', x: 2461, z: 24.2, yaw: 0.35 },
-  { id: 'toofan', kind: 'super', k: 0, name: 'Toofan', what: 'Super bike', price: 2800, from: 'cycles', x: 2470.6, z: 24.2, yaw: -0.35 },
-  { id: 'baaz', kind: 'super', k: 2, name: 'Baaz', what: 'Super bike', price: 3400, from: 'cycles', x: 2475.4, z: 24.2, yaw: -0.6 },
-  { id: 'shola', kind: 'super', k: 5, name: 'Shola', what: 'Super bike', price: 4200, from: 'cycles', x: 2456.2, z: 24.2, yaw: 0.6 },
-  { id: 'vajra', kind: 'super', k: 4, name: 'Vajra', what: 'Super bike', price: 5500, from: 'cycles', x: 2475.4, z: 19.2, yaw: -0.7 },
+  { id: 'chameli', kind: 'scooter', k: 1, name: 'Chameli', what: 'Scooter', price: 900, from: 'cycles', x: 2453.4, z: 25.2, yaw: 0.4 },
+  { id: 'cheetah', kind: 'super', k: 3, name: 'Cheetah', what: 'Super bike', price: 2400, from: 'cycles', x: 2458.8, z: 25.2, yaw: 0.4 },
+  { id: 'toofan', kind: 'super', k: 0, name: 'Toofan', what: 'Super bike', price: 2800, from: 'cycles', x: 2469.9, z: 25.2, yaw: -0.4 },
+  { id: 'baaz', kind: 'super', k: 2, name: 'Baaz', what: 'Super bike', price: 3400, from: 'cycles', x: 2472.6, z: 25.2, yaw: -0.4 },
+  { id: 'shola', kind: 'super', k: 5, name: 'Shola', what: 'Super bike', price: 4200, from: 'cycles', x: 2461.5, z: 25.2, yaw: 0.4 },
+  { id: 'vajra', kind: 'super', k: 4, name: 'Vajra', what: 'Super bike', price: 5500, from: 'cycles', x: 2475.3, z: 25.2, yaw: -0.4 },
   { id: 'rudra', kind: 'racer', k: 0, name: 'Rudra', what: 'Super car', price: 12000, from: 'motors', x: 2457.4, z: 58.2, yaw: Math.PI - 0.55 },
   { id: 'aandhi', kind: 'racer', k: 1, name: 'Aandhi', what: 'Super car', price: 16000, from: 'motors', x: 2474, z: 58.2, yaw: Math.PI + 0.55 },
   { id: 'maharaja', kind: 'vintage', k: 1, name: 'Maharaja', what: 'Vintage car', price: 7500, from: 'motors', x: 2465.7, z: 60, yaw: Math.PI },
   { id: 'titli', kind: 'scooter', k: 0, name: 'Titli', what: 'Scooter', from: 'iqbal', x: 26.8, z: 38.2, yaw: -Math.PI / 2 + 0.35 },
   { id: 'nawab', kind: 'vintage', k: 0, name: 'Nawab', what: 'Vintage car', from: 'begum', x: -35.4, z: 60, yaw: 0 },
   { id: 'naagin', kind: 'super', k: 1, name: 'Naagin', what: 'Super bike', from: 'race', x: 2695, z: 208.6, yaw: -Math.PI / 2 },
+  ...[['chutki', 2456.1, 25.2, 0.4], ['pagdandi', 2478.0, 25.2, -0.4], ['cutting', 2453.4, 21.3, 0.4], ['bindaas', 2456.1, 21.3, 0.4], ['akhada', 2458.8, 21.3, 0.4], ['dhool', 2461.5, 21.3, 0.4], ['kachcha', 2469.9, 21.3, -0.4], ['thakur', 2472.6, 21.3, -0.4], ['gainda', 2475.3, 21.3, -0.4], ['maharathi', 2478.0, 21.3, -0.4], ['himgiri', 2453.4, 17.4, 0.4], ['lambardar', 2456.1, 17.4, 0.4], ['musafir', 2458.8, 17.4, 0.4], ['dabdaba', 2461.5, 17.4, 0.4], ['yatri', 2469.9, 17.4, -0.4]].map(([id, x, z, yaw]) => { const q = MACHINES.find((o) => o.id === id); return { id, kind: id, k: 0, name: q.name, what: q.what, price: q.price, from: 'cycles', x, z, yaw }; }),
 ];
 export const piece = (id) => FLEET.find((q) => q.id === id);
 /** Helmets: on the counter in the middle of the shop, a row of three. */

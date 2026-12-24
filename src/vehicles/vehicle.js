@@ -1,5 +1,7 @@
 // One car and one motorbike. Forgiving arcade handling on the real collision world. Pure logic: no rendering, no DOM.
 import { clamp, damp, wrapAngle } from '../core/math.js';
+import { BIKES } from './bike-data.js';
+import { MACHINES } from './machines.js';
 import { SEA, ashore, shore } from '../world/atlas.js';
 import { groundHeight, waterAt } from '../world/layout.js';
 
@@ -22,10 +24,11 @@ Object.assign(SPEC, {
 });
 SPEC.hatch = { ...SPEC.taxi, name: 'Hatchback', accel: 7.2, top: 18.5 };
 SPEC.police = { ...SPEC.saloon, name: 'Police car', accel: 9, top: 24, grip: 9 };
+for (const q of MACHINES) { const D = BIKES[q.id], [f, r] = D.Z, base = f - r, wide = q.quad ? 0.56 : 0.35; SPEC[q.id] = { ...SPEC.bike, name: q.name, made: true, quad: !!q.quad, accel: q.accel, top: q.top, steer: q.steer, brake: q.accel > 10 ? 16 : 13, base, track: q.quad ? 0.84 : 0.1, reverse: q.quad ? 4 : 2.2, low: q.mud ? 0.4 : 0.3, grip: q.mud ? 9 : 10.5, discs: [[f, wide], [(f + r) / 2, wide + 0.02], [r, wide]], exit: [q.quad ? 1 : 0.8, base * 0.5 + 0.85], reach: [base * 0.5 + 1.2, q.quad ? 1.9 : 1.7], boxes: [[f - 0.04, wide - 0.02, 0.8], [(f + r) / 2, wide + 0.01, 0.92], [r + 0.03, wide - 0.02, 0.82]] }; }
 export const CENTRE = 9.8;
 /** How hard tyres can hold on sideways, dry and wet, in m/s². Ask for more and they let go. HARDER: what the right foot can still add. */
 /** Flat out, in metres a second: a super bike does 250 km/h, an ordinary bike or car 120. Nothing goes that fast unless it is pushed. */
-export const KMH = (v) => v / 3.6, FLAT = { super: KMH(250), racer: KMH(230), police: KMH(190), scooter: KMH(90), rickshaw: KMH(62), wagon: KMH(95), van: KMH(95), vintage: KMH(105), bus: KMH(80) };
+export const KMH = (v) => v / 3.6, FLAT = { super: KMH(250), racer: KMH(230), police: KMH(190), scooter: KMH(90), rickshaw: KMH(62), wagon: KMH(95), van: KMH(95), vintage: KMH(105), bus: KMH(80), ...Object.fromEntries(MACHINES.map((q) => [q.id, KMH(q.flat)])) };
 export const TYRES = { four: 17, two: 15.5, wet: 0.42 }, HARDER = { top: 1.38, accel: 1.18 };
 
 export class Vehicle {
@@ -80,8 +83,8 @@ export class Vehicle {
     else { this.air = this.vy = 0; this.pos.y += (e.y - this.pos.y) * damp(e.y > this.pos.y ? 26 : 20, dt); }
     const t = damp(this.air > 0 ? 1.5 : 13, dt); this.pitch += (e.pitch - this.pitch) * t; this.roll += (e.roll - this.roll) * t;
     this.v = this.vel.x * Math.sin(this.yaw) + this.vel.z * Math.cos(this.yaw); this.spin += (this.v * dt) / 0.35; const a = clamp((this.v - v0) / dt, -14, 10);
-    this.dive += (-a * 0.0036 - this.dive) * damp(7, dt); const tip = clamp(Math.atan((this.v * this.turn) / CENTRE), -0.78, 0.78); this.lean += ((S.wheels === 2 ? tip : -tip * 0.09) - this.lean) * damp(S.wheels === 2 ? Math.max(3.6, 7.5 - Math.abs(this.v) * 0.14) : 6, dt); /* a fast bike is slower to lay over */
-    if (S.wheels === 2) { const up = drive.push && g > 0.9 && this.v > 1.5 && this.v < 13 && Math.abs(this.steer) < 0.12 && this.air <= 0 ? (S.accel > 9 ? 0.42 : 0.2) : g < -0.6 && this.v > 9 && this.air <= 0 ? -0.1 : 0; this.rear = (this.rear ?? 0) + (up - (this.rear ?? 0)) * damp(up ? 2.6 : 4.2, dt); }
+    this.dive += (-a * 0.0036 - this.dive) * damp(7, dt); const tip = clamp(Math.atan((this.v * this.turn) / CENTRE), -0.78, 0.78); this.lean += ((S.wheels === 2 && !S.quad ? tip : -tip * 0.09) - this.lean) * damp(S.wheels === 2 ? Math.max(3.6, 7.5 - Math.abs(this.v) * 0.14) : 6, dt); /* a fast bike is slower to lay over */
+    if (S.wheels === 2) { const up = drive.push && g > 0.9 && !S.quad && this.v > 1.5 && this.v < 13 && Math.abs(this.steer) < 0.12 && this.air <= 0 ? (S.accel > 9 ? 0.42 : 0.2) : g < -0.6 && this.v > 9 && this.air <= 0 ? -0.1 : 0; this.rear = (this.rear ?? 0) + (up - (this.rear ?? 0)) * damp(up ? 2.6 : 4.2, dt); }
   }
 
   /** Carried along a line worked out beforehand, by somebody who knows the way: only the ground under it is felt. */
