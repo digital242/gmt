@@ -524,7 +524,7 @@ function quarrel(dt, wish, inp, P) {
 // ------------------------------------------------------------------ crashes, fists and the police
 const SCOOTERS = new Set(['gulab', 'nimbu', 'bijuri', 'dabba', 'masti']);
 /** Which engine it sounds like. */
-const tone = (v) => (v.spec.commuter ? (SCOOTERS.has(v.kind) ? 'scooter' : 'commuter') : ['bike', 'super', 'scooter', 'rickshaw', 'racer'].includes(v.kind) ? v.kind : 'car');
+const tone = (v) => (v.spec.commuter ? (SCOOTERS.has(v.kind) ? 'scooter' : 'commuter') : ['bike', 'super', 'scooter', 'rickshaw', 'racer', 'wagon', 'van', 'bus', 'vintage', 'tractor'].includes(v.kind) ? v.kind : 'car');
 /** Whoever is right in front of him and not in a fight yet: { q, from: the crowd they belong to }. */
 function bystander() { const y = cam.yaw + Math.PI, go = hero.speed > 0.5 ? hero.yaw : y; if (metro.here) { const s = metro.someone(hero.pos, go) ?? metro.someone(hero.pos, hero.yaw); if (s) return { q: s.q, from: s.q.key ? metro.citizens : metro.crowd }; } let best = null, m = 1.9; for (const q of folk.list) { if (q.away || !q.root.visible || Math.abs(q.pos.y - hero.pos.y) > 1.2) continue; const dx = q.pos.x - hero.pos.x, dz = q.pos.z - hero.pos.z, d = Math.hypot(dx, dz); if (d < m && (dx * Math.sin(go) + dz * Math.cos(go)) / (d || 1) > 0.4) { m = d; best = q; } } if (best) best.kind ??= Math.max(0, WHO.indexOf(best.name)); return best && { q: best, from: folkFrom }; }
 const folkFrom = { folk: true, list: [] };
