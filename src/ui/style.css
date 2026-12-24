@@ -11,7 +11,7 @@ html, body { height: 100%; overflow: hidden; background: #d9b68a; color: var(--s
 #title small { display: block; font-size: 16px; margin-top: 2.2em; color: #ffd98a; text-shadow: 0 1px 2px rgb(28 18 16 / .95), 0 0 8px rgb(28 18 16 / .8), 0 0 20px rgb(28 18 16 / .6); }
 #title button { margin-top: 18px; padding: 12px 18px; border: 0; border-radius: 9px; background: rgb(28 18 16 / .62); color: #ffe9c0; font-size: 16px; cursor: pointer; pointer-events: auto; } #title button:hover { background: rgb(28 18 16 / .85); } #title.gone button { display: none; }
 #title.gone { opacity: 0; transform: translateY(10px); }
-#words { position: absolute; left: 50%; bottom: 13%; translate: -50% 0; width: min(720px, max(56vw, 100vw - 420px)); display: grid; gap: 10px; justify-items: center; }
+#words { position: absolute; left: 50%; bottom: 13%; translate: -50% 0; width: min(720px, max(44vw, 100vw - 480px)); display: grid; gap: 10px; justify-items: center; }
 #say { max-width: 34em; text-align: center; font-size: clamp(17px, 1.8vw, 22px); line-height: 1.35; opacity: 0; transition: opacity .25s; text-wrap: balance; } #say b { color: var(--gold); margin-right: .35em; }
 #caption { text-align: center; font-size: clamp(18px, 2vw, 24px); line-height: 1.35; opacity: 0; transition: opacity .7s; text-wrap: balance; }
 #goal { position: absolute; left: clamp(16px, 2.4vw, 32px); top: clamp(16px, 2.4vw, 30px); max-width: min(72vw, 22em); opacity: 0; transition: opacity .7s; line-height: 1.35; }
@@ -49,6 +49,7 @@ html, body { height: 100%; overflow: hidden; background: #d9b68a; color: var(--s
 @media (max-width: 520px) { #saves li { grid-template-columns: minmax(0, 1fr); } }
 #credit { margin-top: 26px; font-size: 13px; line-height: 1.5; color: #c9b08a; }
 kbd { display: inline-block; min-width: 1.9em; padding: .1em .5em; border-radius: 5px; background: var(--sand); color: var(--ink); text-align: center; text-shadow: none; font-size: .87em; }
+#ui:has(#caption.on) #hint, #ui:has(#say.on) #hint { opacity: 0; transition-duration: .15s; } @media (max-width: 900px), (max-height: 520px) { #mini { width: 124px; height: 124px; } .mapped #vitals { bottom: calc(clamp(16px, 2.4vw, 30px) + 140px); } #words { width: calc(100vw - 340px); } #caption { font-size: 16px; } }
 #caption.on, #say.on, #vitals.on, #goal.on, #hint.on, #prompt.on { opacity: 1; }
 #debug { position: absolute; right: 16px; top: 16px; padding: 12px 14px; border-radius: 8px; background: rgb(28 18 16 / .82); font-size: 13px; line-height: 1.55; text-shadow: none; font-variant-numeric: tabular-nums; }
 #stick { position: absolute; width: 112px; height: 112px; margin: -56px; border-radius: 50%; border: 2px solid rgb(246 230 198 / .55); opacity: 0; transition: opacity .15s; }

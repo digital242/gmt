@@ -11,7 +11,7 @@ import { Signals } from './signals.js';
 
 export const BUSY = { high: { folk: 280, cars: 58, reach: 1 }, medium: { folk: 170, cars: 40, reach: 0.75 }, low: { folk: 80, cars: 22, reach: 0.5 } };
 export class Metropolis {
-  constructor(scene, col, quality) { this.col = col; this.scene = scene; this.t = 0; this.crowd = new Crowd(); this.traffic = new Traffic(); this.view = new CrowdView(scene); this.citizens = new Citizens(col); this.cars = new TrafficView(scene); this.signals = null; this.lift = new Lift(scene, col); this.life = new StreetLife(this.crowd, this.traffic); this.solid = new Set(); this.here = false; this.set(quality); }
+  constructor(scene, col, quality) { this.col = col; this.scene = scene; this.t = 0; this.crowd = new Crowd(); this.traffic = new Traffic(); this.view = new CrowdView(scene); this.citizens = new Citizens(col); this.crowd.col = col; this.cars = new TrafficView(scene); this.signals = null; this.lift = new Lift(scene, col); this.life = new StreetLife(this.crowd, this.traffic); this.solid = new Set(); this.here = false; this.set(quality); }
   set(q) { const b = BUSY[q] ?? BUSY.high; this.crowd.count = b.folk; this.traffic.count = b.cars; this.view.scale = b.reach; this.citizens.scale = b.reach; }
   /** Everybody there is: those who pass by and those who belong to a place. */
   get people() { return this.citizens.list.length ? [...this.crowd.list, ...this.citizens.list] : this.crowd.list; }

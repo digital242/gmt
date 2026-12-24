@@ -25,7 +25,7 @@ export class Streamer {
   dist(c, x, z) { return Math.hypot(Math.max(c.x0 - x, 0, x - c.x0 - CHUNK), Math.max(c.z0 - z, 0, z - c.z0 - CHUNK)); }
 
   /** Everything the player could touch in the next few seconds, built now. Used once at start, before the first frame. */
-  prime(x, z, reach = 30) { this.#wanted(x, z).filter((w) => w.d < reach).forEach((w) => { const g = buildChunk(w.i, w.j, this.era); let r; do r = g.next(); while (!r.done); this.#install(w, r.value); }); this.#visibility(x, z); }
+  prime(x, z, reach = 30) { this.#wanted(x, z).filter((w) => w.d < reach).forEach((w) => { const g = buildChunk(w.i, w.j, this.era); let r; do r = g.next(); while (!r.done); for (const _ of this.#install(w, r.value)); }); this.#visibility(x, z); }
 
   #wanted(x, z) {
     const out = [], R = Math.ceil(LOAD / CHUNK) + 1, ci = chunkOf(x), cj = chunkOf(z);
@@ -46,10 +46,10 @@ export class Streamer {
   }
 
   update(x, z, budget = 3, y = 0, eye = null) {
-    const t0 = performance.now(); let guard = 0;
+    const t0 = performance.now(); let guard = 0, put = budget > 6 ? 999 : 5; /* only so many new shapes a frame: each has to travel to the graphics card */
     while (performance.now() - t0 < budget && guard++ < 400) {
-      if (!this.job || this.job.era !== this.era) { const w = this.#next(x, y, z); if (!w) { this.job = null; break; } this.job = { ...w, era: this.era }; }
-      const r = this.job.gen.next(); if (r.done) { if (this.job.low) this.#lay(this.job, r.value); else this.#install(this.job, r.value); this.job = null; }
+      if (this.job && this.job.era !== this.era && this.job.group) { this.#dispose({ group: this.job.group }); } if (!this.job || this.job.era !== this.era) { const w = this.#next(x, y, z); if (!w) { this.job = null; break; } this.job = { ...w, era: this.era }; }
+      const J = this.job; if (J.fit) { if (put-- <= 0) break; if (J.fit.next().done) this.job = null; continue; } const r = J.gen.next(); if (r.done) { if (J.low) { this.#lay(J, r.value); this.job = null; } else J.fit = this.#install(J, r.value); }
     }
     this.stats.worst = Math.max(this.stats.worst * 0.99, performance.now() - t0);
     this.#visibility(x, z); this.#layers(x, y, z, eye ?? { x, y: y + 1.5, z });
@@ -76,23 +76,22 @@ export class Streamer {
 
   /** A piece of the city below goes in. It has no ground of its own: the terraces are the ground. */
   #lay(job, data) {
-    const group = new THREE.Group(), detail = new THREE.Group(); group.name = `below ${job.key}`; group.visible = false;
+    const group = new THREE.Group(), detail = new THREE.Group(); group.name = `below ${job.key}`; group.userData.still = true; group.visible = false;
     for (const [batch, to] of [[data.shell, group], [data.detail, detail]]) for (const [m, geo] of batch.geometries()) { const mesh = new THREE.Mesh(geo, this.mat[m]); if (m === 'lake') mesh.renderOrder = 2; to.add(mesh); }
     if (data.halos.length) { const g = new THREE.BufferGeometry(), c = new THREE.Color(), p = [], t = [], s = []; for (const [x, y, z, hex, size, k] of data.halos) { c.setHex(hex); p.push(x, y, z); t.push(c.r, c.g, c.b, k); s.push(size); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('tint', new THREE.Float32BufferAttribute(t, 4)); g.setAttribute('size', new THREE.Float32BufferAttribute(s, 1)); g.computeBoundingSphere(); g.boundingSphere.radius += 4; const o = new THREE.Points(g, this.mat.halo); o.renderOrder = 4; group.add(o); }
     for (const s of data.signs) detail.add(this.#sign(s)); group.add(detail); group.traverse((o) => { o.matrixAutoUpdate = false; }); this.scene.add(group); this.col.add(job.key, data.boxes);
     const old = this.under.get(job.key); if (old) this.#dispose(old); this.renew.delete(job.key); this.under.set(job.key, { rooms: job.rooms ?? [], group, detail, x0: (job.i ?? 0) * CHUNK, z0: (job.j ?? 0) * CHUNK }); this.stats.built++;
   }
 
-  #install(job, data) {
+  *#install(job, data) {
     const k = chunkKey(job.i, job.j), old = this.chunks.get(k), group = new THREE.Group(), detail = new THREE.Group(); group.name = `chunk ${k}`;
     const t = data.terrain, g = new THREE.BufferGeometry(); if (t) {
     for (const [n, a, s] of [['position', t.pos, 3], ['normal', t.nor, 3], ['uv', t.uv, 2], ['color', t.col, 3], ['pave', t.pave, 1]]) g.setAttribute(n, new THREE.BufferAttribute(a, s));
-    g.setIndex(t.idx); g.computeBoundingSphere(); const ground = new THREE.Mesh(g, this.mat.ground); ground.receiveShadow = true; ground.userData.flat = true; group.add(ground); }
-    for (const [batch, to] of [[data.shell, group], [data.detail, detail]]) for (const [m, geo] of batch.geometries()) { const mesh = new THREE.Mesh(geo, this.mat[m]); const thin = m === 'glow' || m === 'pool'; mesh.receiveShadow = !thin; mesh.userData.flat = thin || m === 'cover' || m === 'tar' || m === 'paintwork'; if (thin) mesh.renderOrder = 3; to.add(mesh); }
-    for (const s of data.signs) (s.far ? group : detail).add(this.#sign(s));
+    g.setIndex(t.idx); g.computeBoundingSphere(); const ground = new THREE.Mesh(g, this.mat.ground); ground.receiveShadow = true; ground.userData.flat = true; group.add(ground); } group.matrixAutoUpdate = detail.matrixAutoUpdate = false; group.add(detail); group.userData.still = true; group.visible = !old && this.sunlit !== false; /* the old one stays until the new one is whole */ this.scene.add(group); job.group = group; yield;
+    for (const [batch, to] of [[data.shell, group], [data.detail, detail]]) for (const [m, geo] of batch.geometries()) { const mesh = new THREE.Mesh(geo, this.mat[m]); const thin = m === 'glow' || m === 'pool'; mesh.receiveShadow = !thin; mesh.userData.flat = thin || m === 'cover' || m === 'tar' || m === 'paintwork'; if (thin) mesh.renderOrder = 3; mesh.matrixAutoUpdate = false; to.add(mesh); yield; }
+    for (const s of data.signs) { (s.far ? group : detail).add(this.#sign(s)); yield; }
     const low = data.plants?.length ? this.#plant(data.plants, group, detail) : null;
-    group.add(detail); group.traverse((o) => { o.matrixAutoUpdate = false; });
-    this.scene.add(group);
+    group.traverse((o) => { o.matrixAutoUpdate = false; }); group.visible = this.sunlit !== false; group.updateMatrixWorld(true);
     if (old) this.#dispose(old);
     this.col.add(k, data.boxes);
     this.chunks.set(k, { posts: data.posts ?? null, group, detail, low, era: this.era, x0: job.i * CHUNK, z0: job.j * CHUNK }); this.stats.built++;
@@ -108,15 +107,15 @@ export class Streamer {
   #sign({ text, at, n, w, h, bg, fg, neon, lit, ad }) {
     const key = ad ? `ad ${ad}` : `${text}${bg}${fg}${(w / h).toFixed(1)}${lit ? 'lit' : ''}`; let m = this.signs.get(key);
     if (!m) {
-      const c = document.createElement('canvas'); c.width = 1024; c.height = ad ? 512 : Math.round(1024 * h / w); const x = c.getContext('2d'); if (ad) paintAd(x, 1024, 512, ad, this.covers, this.screens); else { x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height);
-      x.strokeStyle = fg; x.lineWidth = 7; x.strokeRect(15, 15, c.width - 30, c.height - 30);
-      let size = c.height * 0.6; do { x.font = `700 ${size}px Inter`; size -= 3; } while (x.measureText(text).width > c.width - 110);
+      const c = document.createElement('canvas'); const W = ad ? 1024 : 512, z = W / 1024; c.width = W; c.height = ad ? 512 : Math.round(W * h / w); const x = c.getContext('2d'); if (ad) paintAd(x, 1024, 512, ad, this.covers, this.screens); else { x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height);
+      x.strokeStyle = fg; x.lineWidth = 7 * z; x.strokeRect(15 * z, 15 * z, c.width - 30 * z, c.height - 30 * z);
+      let size = c.height * 0.6; do { x.font = `700 ${size}px Inter`; size -= 3; } while (x.measureText(text).width > c.width - 110 * z);
       x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, c.width / 2, c.height * 0.53);
-      if (neon) { x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height); x.shadowColor = neon; x.strokeStyle = neon; x.lineWidth = 5; for (const b of [46, 18]) { x.shadowBlur = b; x.strokeRect(26, 26, c.width - 52, c.height - 52); x.fillStyle = neon; x.fillText(text, c.width / 2, c.height * 0.53); } x.shadowBlur = 6; x.fillStyle = '#fff4e4'; x.globalAlpha = 0.72; x.fillText(text, c.width / 2, c.height * 0.53); x.globalAlpha = 1; }
-      else for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(70,45,20,${(i % 7) * 0.012})`; x.fillRect((i * 733) % c.width, (i * 391) % c.height, 3 + i % 26, 2 + i % 6); } }
+      if (neon) { x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height); x.shadowColor = neon; x.strokeStyle = neon; x.lineWidth = 5 * z; for (const b of [46 * z, 18 * z]) { x.shadowBlur = b; x.strokeRect(26 * z, 26 * z, c.width - 52 * z, c.height - 52 * z); x.fillStyle = neon; x.fillText(text, c.width / 2, c.height * 0.53); } x.shadowBlur = 6; x.fillStyle = '#fff4e4'; x.globalAlpha = 0.72; x.fillText(text, c.width / 2, c.height * 0.53); x.globalAlpha = 1; }
+      else for (let i = 0; i < 160; i++) { x.fillStyle = `rgba(70,45,20,${(i % 7) * 0.012})`; x.fillRect((i * 733) % c.width, (i * 391) % c.height, 3 + i % 26, 2 + i % 6); } }
       const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; this.signs.set(key, (m = neon ? new THREE.MeshBasicMaterial({ map, color: new THREE.Color(1.5, 1.5, 1.5) }) : lamplit(new THREE.MeshStandardMaterial({ map, roughness: 0.75, ...(lit && { emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0 }) })))); if (lit) this.lit.push(m);
     }
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), m); mesh.position.set(...at); mesh.rotation.y = Math.atan2(n[0], n[1]); mesh.receiveShadow = true; mesh.updateMatrix(); return mesh;
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), m); mesh.position.set(...at); mesh.rotation.y = Math.atan2(n[0], n[1]); mesh.receiveShadow = true; mesh.updateMatrix(); mesh.matrixWorld.copy(mesh.matrix); return mesh;
   }
 
   #dispose(c) { this.scene.remove(c.group); c.group.traverse((o) => { if (o.userData.shared) o.dispose(); else o.geometry?.dispose(); }); }
@@ -125,7 +124,7 @@ export class Streamer {
   dusk(night) { if (this.night === night) return; this.night = night; for (const m of this.lit) m.emissiveIntensity = night * 0.85; }
   setEra(e) { this.era = e; }
   /** Something has been built or mended here: make this piece of the city again, in place. The old one stays until the new one is ready. */
-  redo(x, z) { const c = this.chunks.get(chunkKey(chunkOf(x), chunkOf(z))); if (c) c.stale = true; if (this.job && !this.job.low && this.job.i === chunkOf(x) && this.job.j === chunkOf(z)) this.job = null; }
+  redo(x, z) { const c = this.chunks.get(chunkKey(chunkOf(x), chunkOf(z))); if (c) c.stale = true; if (this.job && !this.job.low && this.job.i === chunkOf(x) && this.job.j === chunkOf(z)) { if (this.job.group) this.#dispose({ group: this.job.group }); this.job = null; } }
   /** The same for what lies under the ground: every square that touches this rectangle. */
   redoBelow(r) { for (const u of UNDER) if (u.make && u.key !== 'shaft' && u.i * CHUNK < r.x1 && (u.i + 1) * CHUNK > r.x0 && u.j * CHUNK < r.z1 && (u.j + 1) * CHUNK > r.z0 && this.under.has(u.key)) this.renew.add(u.key); if (this.job?.low) this.job = null; }
   /** Is the piece here the way it should be by now? */

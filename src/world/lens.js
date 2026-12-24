@@ -46,7 +46,12 @@ export class Lens {
   #run(mat, to) { this.sheet.material = mat; this.renderer.setRenderTarget(to); this.renderer.render(this.sheet, this.eye); }
   #soften(from, mid, to, k = 1) { const u = this.blur.uniforms; u.from.value = from.texture; u.step1.value.set(k / mid.width, 0); this.#run(this.blur, mid); u.from.value = mid.texture; u.step1.value.set(0, k / to.height); this.#run(this.blur, to); }
 
+  /** What has not moved need not be worked out again, and nobody is drawn who is too far away to be seen. */
+  #ready(scene, camera) { scene.matrixWorldAutoUpdate = false; if (camera.parent === null && camera.matrixWorldAutoUpdate) camera.updateMatrixWorld(); const p = camera.position; this.hid = []; for (const o of scene.children) { if (!o.visible) continue; const u = o.userData; if (u.still) { if (!u.set) { o.updateMatrixWorld(true); u.set = true; } continue; } if (u.person && (Math.abs(o.position.x - p.x) > 120 || Math.abs(o.position.z - p.z) > 120 || Math.abs(o.position.y - p.y) > 160)) { o.visible = false; this.hid.push(o); continue; } o.updateMatrixWorld(); } }
   draw(scene, camera, sky) {
+    this.#ready(scene, camera); this.beat = ((this.beat ?? 0) + 1) % 2; const S = this.renderer.shadowMap, was = S.autoUpdate; if (was && this.calm && this.beat) S.autoUpdate = false; this.#draw(scene, camera, sky); S.autoUpdate = was; for (const o of this.hid) o.visible = true; scene.matrixWorldAutoUpdate = true;
+  }
+  #draw(scene, camera, sky) {
     const r = this.renderer; if (!this.on) { r.setRenderTarget(null); r.render(scene, camera); return; }
     this.#fit(); r.setRenderTarget(this.shot); r.render(scene, camera); const auto = r.shadowMap.autoUpdate, tidy = r.autoClear, info = r.info.autoReset; r.shadowMap.autoUpdate = false; r.autoClear = false; r.info.autoReset = false;
     const tall = Math.tan((camera.fov * Math.PI) / 360) / camera.zoom; this.nf.value.set(camera.near, camera.far); this.lens.value.set(tall * camera.aspect, tall);

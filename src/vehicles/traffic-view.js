@@ -19,6 +19,8 @@ export class TrafficView {
   }
   /** One more helmet, on somebody who has one. brow: where the head is, from the wheels. */
   #hat(v, brow) { if (!brow) return; if (!this.hats) { const src = makeHelmet('plain'), sets = new Map(); src.updateMatrixWorld(true); src.traverse((o) => { if (o.isMesh) sets.set(o.material, o.geometry); }); this.hats = [...sets].map(([mat, geo]) => { const o = new THREE.InstancedMesh(geo, mat, HATS); o.count = 0; o.frustumCulled = false; if (mat.name === 'vehicle paint') { o.tint = true; o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(HATS * 3).fill(1), 3); } this.scene.add(o); return o; }); } const i = this.hats[0].count; if (i >= HATS) return; const s = Math.sin(v.yaw), k = Math.cos(v.yaw); w.compose(at.set(v.pos.x + brow.x * k + brow.z * s, v.pos.y + brow.y, v.pos.z - brow.x * s + brow.z * k), q.setFromEuler(e.set(0, v.yaw, 0)), one); for (const o of this.hats) { o.setMatrixAt(i, w); if (o.tint) o.setColorAt(i, HUES[(v.id + v.k) % HUES.length]); o.count++; } }
+  /** Make one more of the kinds ready, before it is met in the street. Returns true when all of them are. */
+  warm() { const k = Object.keys(KIND).find((q) => !this.kinds[q]); if (!k) return true; const K = this.#kind(k); for (const o of [...K.body, ...K.wheels]) o.visible = false; return false; }
   update(traffic, eye, crowd) {
     for (const o of this.hats ?? []) o.count = 0;
     for (const k of Object.values(this.kinds)) for (const o of [...k.body, ...k.wheels]) o.count = 0;
