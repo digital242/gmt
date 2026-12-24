@@ -111,6 +111,18 @@ export class Audio {
   doorbell(metro) { if (!this.ctx) return; const t = this.ctx.currentTime; (metro ? [988, 784, 659] : [660, 660]).forEach((f, i) => this.#tone('sine', f, f * 0.998, 0.07, 0.42, true, t + i * 0.24)); }
   /** The horn of an engine: two notes that belong together. */
   whoop(k = 1) { if (!this.ctx || k < 0.02) return; const t = this.ctx.currentTime; for (const [d, l] of [[0, 0.5], [0.62, 1.1]]) for (const f of [311, 370, 466]) this.#tone('sawtooth', f, f * 0.992, 0.035 * k, l, true, t + d); }
+  /** What an animal says. d: how far off. */
+  beast(kind, d = 0) {
+    if (!this.ctx) return; const k = 1 / (1 + (d / 11) ** 2), c = this.ctx, t = c.currentTime, call = (type, F, len, peak, q, w0, w1) => { const o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(); o.type = type; F.forEach(([at, hz], i) => (i ? o.frequency.linearRampToValueAtTime(hz, t + w0 + at * len) : o.frequency.setValueAtTime(hz, t + w0))); f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(w1[0], t + w0); f.frequency.linearRampToValueAtTime(w1[1], t + w0 + len); this.#env(g, t + w0, len * 0.18, peak * k + 0.0002, len); o.connect(f).connect(g).connect(this.master); g.connect(this.verb); o.start(t + w0); o.stop(t + w0 + len + 0.05); }, r = 0.92 + Math.random() * 0.16;
+    if (kind === 'cow' || kind === 'buffalo') { const b = (kind === 'cow' ? 128 : 92) * r; call('sawtooth', [[0, b * 0.8], [0.3, b * 1.16], [0.8, b * 1.05], [1, b * 0.72]], 1.5, 0.34, 1.3, 0, [330, 620]); call('sawtooth', [[0, b * 0.8], [0.3, b * 1.16], [1, b * 0.72]], 1.5, 0.12, 3, 0, [900, 700]); }
+    else if (kind === 'goat') { for (let i = 0; i < 7; i++) call('sawtooth', [[0, 420 * r], [1, 380 * r]], 0.085, 0.16, 2, i * 0.082, [1300, 1000]); }
+    else if (kind === 'dog') { for (let i = 0; i < 2 + Math.floor(Math.random() * 2); i++) { call('sawtooth', [[0, 300 * r], [0.25, 560 * r], [1, 210 * r]], 0.15, 0.36, 1.1, i * 0.27, [900, 600]); if (k > 0.08) this.#burst('bandpass', 1400, 500, 1, 0.06 * k, 0.09); } }
+    else if (kind === 'cat') { call('sawtooth', [[0, 520 * r], [0.35, 780 * r], [1, 430 * r]], 0.62, 0.13, 3.2, 0, [1100, 1900]); call('triangle', [[0, 520 * r], [0.35, 780 * r], [1, 430 * r]], 0.62, 0.1, 1, 0, [800, 800]); }
+    else if (kind === 'horse') { for (let i = 0; i < 9; i++) call('sawtooth', [[0, (980 - i * 62) * r], [1, (900 - i * 62) * r]], 0.13, 0.15 * (1 - i * 0.07), 1.6, i * 0.115, [1700 - i * 60, 1300 - i * 50]); }
+    else if (kind === 'hen') { for (let i = 0; i < 4; i++) call('square', [[0, 520 * r], [0.4, 700 * r], [1, 460 * r]], i === 3 ? 0.26 : 0.09, 0.05, 2.4, i * 0.19, [1200, 1600]); }
+  }
+  /** One hoof on the ground. */
+  hoof(k = 1) { if (!this.ctx) return; this.#burst('lowpass', 520 + Math.random() * 160, 150, 1.2, 0.2 * k, 0.07); this.#tone('triangle', 210, 120, 0.1 * k, 0.06); }
   /** A telephone, ringing at the other end. */
   ring() { if (!this.ctx) return; const t = this.ctx.currentTime; for (const d of [0, 0.34]) for (const f of [440, 554]) this.#tone('sine', f, f, 0.04, 0.26, false, t + d); }
   whistle(k = 1) { if (!this.ctx) return; const t = this.ctx.currentTime; for (const [d, l] of [[0, 0.18], [0.26, 0.5]]) for (const f of [2350, 2480]) this.#tone('square', f, f * 1.01, 0.02 * k, l, true, t + d); }

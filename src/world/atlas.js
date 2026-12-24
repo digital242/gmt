@@ -2,6 +2,7 @@
 // villages, the jungle, the mountain and the city. Pure data and functions: no rendering, no DOM.
 import { clamp, lerp, noise2, smooth } from '../core/math.js';
 import { DATA } from './atlas-data.js';
+import { HOUSES, LANES, farmAt } from './farm-plan.js';
 import { inTheWay } from './rail.js';
 import { SEA_ROAD, SITES, into, out as siteOut, siteAt } from './sites.js';
 
@@ -45,7 +46,7 @@ export function cuts(e) {
 /** One lap, and the two paths that lead to it from the villages. half: how wide it is ridden. */
 const bend = (P, loop, n = 10) => { const out = [], N = P.length, at = (i) => (loop ? P[(i + N) % N] : P[clamp(i, 0, N - 1)]); for (let i = 0; i < (loop ? N : N - 1); i++) { const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)]; for (let k = 0; k < n; k++) { const t = k / n, f = (j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3); out.push([f(0), f(1)]); } } if (!loop) out.push(P.at(-1)); return out; };
 const run = (P, loop) => { const L = loop ? [...P, P[0]] : P; let s = 0; return L.map(([x, z], i) => { if (i) s += Math.hypot(x - L[i - 1][0], z - L[i - 1][1]); return { x, z, s }; }); };
-export const TRACK = { half: 4.6, lap: run(bend([[60, -1700], [190, -1730], [330, -1690], [420, -1590], [350, -1500], [240, -1530], [200, -1430], [80, -1390], [-30, -1450], [20, -1540], [-90, -1580], [-160, -1690], [-60, -1760]], true), true), paths: [run(bend([[655, -1545], [560, -1620], [420, -1590]])), run(bend([[-330, -1900], [-260, -1800], [-160, -1690]]))] };
+export const TRACK = { half: 4.6, lap: run(bend([[60, -1700], [190, -1730], [330, -1690], [420, -1590], [350, -1500], [240, -1530], [200, -1430], [80, -1390], [-30, -1450], [20, -1540], [-90, -1580], [-160, -1690], [-60, -1760]], true), true), paths: [run(bend([[655, -1545], [560, -1620], [420, -1590]])), run(bend([[-330, -1900], [-260, -1800], [-160, -1690]])), ...LANES.map((L) => run(bend(L)))] };
 const trail = new Map(); for (const [L, half, lap] of [[TRACK.lap, 4.6, true], ...TRACK.paths.map((q) => [q, 2.2, false])]) for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i], q = { a, b, half, lap, dx: b.x - a.x, dz: b.z - a.z, l2: (b.x - a.x) ** 2 + (b.z - a.z) ** 2 }; for (let u = Math.floor((Math.min(a.x, b.x) - 12) / G); u <= Math.floor((Math.max(a.x, b.x) + 12) / G); u++) for (let v = Math.floor((Math.min(a.z, b.z) - 12) / G); v <= Math.floor((Math.max(a.z, b.z) + 12) / G); v++) { const k = key(u, v); if (!trail.has(k)) trail.set(k, []); trail.get(k).push(q); } }
 /** How far a place is from the edge of the dirt track or its paths: { gap, s, x, z, lap }. Less than nothing on it. */
 export function dirtAt(x, z) { let best = null; for (const q of trail.get(key(Math.floor(x / G), Math.floor(z / G))) ?? []) { const t = clamp(((x - q.a.x) * q.dx + (z - q.a.z) * q.dz) / (q.l2 || 1), 0, 1), px = q.a.x + q.dx * t, pz = q.a.z + q.dz * t, g = Math.hypot(x - px, z - pz) - q.half; if (!best || g < best.gap) best = { gap: g, s: q.a.s + (q.b.s - q.a.s) * t, x: px, z: pz, lap: q.lap }; } return best; }
@@ -64,7 +65,7 @@ const read = (f, far) => (x, z) => { const u = (x - BOUNDS.x0) / F, v = (z - BOU
 /** Metres to the coast: more than nothing on land. The same for a lake (inside it), the hills and the houses of the town. */
 export const shore = read(field(LAND, 140), -140), lake = read(field(LAKES, 60), -60), hill = read(field(HILLS, 136), -136), townAt = read(field([TOWN, ...VILLAGES.map((v) => Array.from({ length: 20 }, (_, i) => [v.x + Math.sin(i * 0.31416) * v.r, v.z + Math.cos(i * 0.31416) * v.r])), [[-190, -190], [190, -190], [190, 190], [-190, 190]]], 180), -180);
 /** How much of a place is jungle, 0..1: everything west of the water that is not the town, a village or a beach. */
-export const wildAt = (x, z) => (1 - cityAt(x, z)) * smooth(4, 34, -townAt(x, z)) * smooth(16, 40, shore(x, z));
+export const wildAt = (x, z) => (1 - cityAt(x, z)) * smooth(4, 34, -townAt(x, z)) * smooth(16, 40, shore(x, z)) * (1 - farmAt(x, z));
 /** How much of a place is the city's level plain, 0..1. */
 export const cityAt = (x, z) => smooth(1930, 2010, x) * smooth(-4200, -4120, z);
 export const inCity = (x, z, m = 0) => x > 1990 - m && x < BOUNDS.x1 && z > -4180 - m && z < BOUNDS.z1 && shore(x, z) > -20 - m;
@@ -80,9 +81,9 @@ const heap = (x, z, bare) => { const r = Math.hypot(x - PEAK.x, (z - PEAK.z) / 0
 const peaks = (x, z) => { const m = smooth(-4210, -4620, z); if (m <= 0) return 0; const r = 1 - Math.abs(noise2(x / 330, z / 280, 61) * 2 - 1), q = noise2(x / 120, z / 110, 62); return m * (28 + 150 * r * r * (0.45 + 0.55 * q) + 12 * q); };
 const wooded = (x, z) => { const d = hill(x, z); if (d <= 0) return 0; const k = smooth(0, 130, d); return k * (16 + 46 * noise2(x / 150, z / 140, 71) + 7 * noise2(x / 34, z / 34, 72)); };
 /** Out in the open: how high the ground would be if nobody had ever built a road over it, away from the sea. */
-function open(x, z) { const k = cityAt(x, z), t = townAt(x, z), h = k >= 1 ? 0 : ups(x, z) + smooth(-8, -140, t) * rolling(x, z) + heap(x, z) + peaks(x, z); return lerp(h, PLAIN, k) + (k > 0 ? wooded(x, z) : 0); }
+function open(x, z) { const k = cityAt(x, z), t = townAt(x, z), h = k >= 1 ? 0 : ups(x, z) + smooth(-8, -140, t) * rolling(x, z) * (1 - 0.8 * farmAt(x, z)) + heap(x, z) + peaks(x, z); return lerp(h, PLAIN, k) + (k > 0 ? wooded(x, z) : 0); }
 /** What a road does with all that: it takes the rises gently. */
-function graded(x, z) { const k = cityAt(x, z), t = townAt(x, z), h = k >= 1 ? 0 : ups(x, z) + 0.42 * smooth(-8, -140, t) * rolling(x, z) + heap(x, z, true) + 0.12 * peaks(x, z), r = smooth(6, 40, shore(x, z)); return lerp(PLAIN + (h - PLAIN) * r, PLAIN, k) + (k > 0 ? 0.8 * wooded(x, z) : 0); }
+function graded(x, z) { const k = cityAt(x, z), t = townAt(x, z), h = k >= 1 ? 0 : ups(x, z) + 0.42 * smooth(-8, -140, t) * rolling(x, z) * (1 - 0.5 * farmAt(x, z)) + heap(x, z, true) + 0.12 * peaks(x, z), r = smooth(6, 40, shore(x, z)); return lerp(PLAIN + (h - PLAIN) * r, PLAIN, k) + (k > 0 ? 0.8 * wooded(x, z) : 0); }
 /** How high this road runs, s metres along it. Over the mountain it is cut into the slope, so that no hairpin is a wall. */
 export function level(e, s, x, z) {
   if (e.steep === undefined) { const a = along(e, e.len / 2), b = along(e, e.len * 0.2), c = along(e, e.len * 0.8); e.steep = e.len > 60 && [a, b, c].some((q) => heap(q.x, q.z, true) > 1); if (e.steep) { const n = Math.ceil(e.len / 6), h = new Float64Array(n + 1); for (let i = 0; i <= n; i++) { const q = along(e, (i / n) * e.len); h[i] = graded(q.x, q.z); } for (let k = 0; k < 900; k++) for (let i = 1; i < n; i++) h[i] += ((h[i - 1] + h[i + 1]) / 2 - h[i]) * 0.9; e.run = h; } }
@@ -120,6 +121,7 @@ export const plotsIn = (i, j) => plots.get(key(i, j)) ?? [], greensIn = (i, j) =
 { const rnd = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
   DATA.lots.split(';').forEach((s, id) => { const [x, z, w, d, yaw, zone, f] = nums(s), q = { id, x: x / 10, z: z / 10, w: w / 10 - 0.5, d: d / 10 - 0.5, yaw: yaw / 1000, zone: ZONES[zone], faces: ['N', 'S', 'E', 'W'].filter((_, i) => f & (1 << i)) }, r = rnd(id), big = Math.min(q.w, q.d), swell = 0.5 + 0.5 * Math.sin(q.x / 260 + 2) * Math.sin(q.z / 330);
     q.floors = { port: 2 + Math.floor(r * 2), poor: 1 + (r > 0.55 ? 1 : 0), glass: Math.round(big > 17 ? 9 + r * r * 10 + swell * 3 : 5 + r * 4), villa: 2 + Math.floor(r * 3), mid: Math.round(big > 14 ? 5 + r * r * 7 + swell * 3 : 3 + r * 3), old: 2 + Math.floor(r * 3.4), town: r < 0.3 ? 1 : r < 0.78 ? 2 : 3, village: 1 }[q.zone]; PLACES.push(q); q.gone = cleared(q); if (!q.gone) at(plots, q.x, q.z, q); });
+  HOUSES.forEach((h) => { const q = { id: PLACES.length, ...h, zone: 'village', floors: 1 }; PLACES.push(q); at(plots, q.x, q.z, q); });
   for (const s of DATA.greens.split(';')) { const [x, z, r] = nums(s); at(greens, x, z, { x, z, r }); } }
 
 /** The public buildings, each on a plot of its own: what it is, what it is called, and which plot. Its front is the plot's first face. */
@@ -130,6 +132,6 @@ export const DISTRICTS = [['Naya Kharghar', 2700, -3750], ['Machhi Colony', 2260
 /** The name of a place in the open country or the new city, for the map, the phone and the list of saved games. */
 export function regionName(x, z, y = 0) {
   const own = siteAt(x, z); if (own) return own.name;
-  const d = shore(x, z), top = deck(x, z); if (top > -1e8 && y > top - 1.5 && d < 0) return x < 2150 && z > -200 ? 'The bridge to Kharghar' : x < 2500 ? 'The sea link' : 'The long bridge'; if (d < -2) return 'In the sea'; const v = VILLAGES.find((q) => Math.hypot(q.x - x, q.z - z) < q.r + 6); if (v) return v.name; if (cityAt(x, z) < 0.5) { const t = dirtAt(x, z); if (t && t.gap < 6 && t.lap) return 'The dirt track'; if (z > 262 && Math.abs(x) < 720 && d < 70) return 'Samudra beach, Dheradhun'; if (townAt(x, z) > -4) return 'Dheradhun'; if (d < 26) return 'The shore'; if (z > -160 && x > 0 && roadAt(x, z).gap < 8) return 'The road to Kharghar'; if (Math.hypot(x - PEAK.x, z - PEAK.z) < 330) return `${PEAK.name}, the mountain`; return z < -4260 ? 'The north range' : 'The jungle'; }
+  const d = shore(x, z), top = deck(x, z); if (top > -1e8 && y > top - 1.5 && d < 0) return x < 2150 && z > -200 ? 'The bridge to Kharghar' : x < 2500 ? 'The sea link' : 'The long bridge'; if (d < -2) return 'In the sea'; const v = VILLAGES.find((q) => Math.hypot(q.x - x, q.z - z) < q.r + 6); if (v) return v.name; if (farmAt(x, z) > 0.6) return 'The farms of Morgaon'; if (cityAt(x, z) < 0.5) { const t = dirtAt(x, z); if (t && t.gap < 6 && t.lap) return 'The dirt track'; if (z > 262 && Math.abs(x) < 720 && d < 70) return 'Samudra beach, Dheradhun'; if (townAt(x, z) > -4) return 'Dheradhun'; if (d < 26) return 'The shore'; if (z > -160 && x > 0 && roadAt(x, z).gap < 8) return 'The road to Kharghar'; if (Math.hypot(x - PEAK.x, z - PEAK.z) < 330) return `${PEAK.name}, the mountain`; return z < -4260 ? 'The north range' : 'The jungle'; }
   for (const [P, n] of [[AIR, 'Kharghar airport'], [HELI, 'The airfield'], [BASE, 'The military area'], [POOR, 'Lal Basti']]) if (inside(P, x, z)) return n; if (PORTS.some((P) => inside(P, x, z))) return 'The port'; if (hill(x, z) > 0) return 'The hills'; if (lake(x, z) > 0) return 'In the lake'; let best = '', m = 1e9; for (const [n, a, b] of DISTRICTS) { const e = Math.hypot(a - x, b - z); if (e < m) { m = e; best = n; } } return `${best}, Kharghar`;
 }

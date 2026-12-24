@@ -60,6 +60,10 @@ export const ROLES = {
   barman: { name: 'The barman', body: [B.man, B.lad], top: [0xf4f4f0], low: [0x15151c], n: 0, from: 12, to: 4, pose: 'sell', say: ['What will it be? The lime soda is on the house if you have a key in your pocket.', 'I listen to four hundred problems a week. I have solved one.', 'Two is plenty. After that I call you a cab.'] },
   bouncer: { name: 'The man at the door', body: [B.man], top: [0x121216], low: [0x121216], n: 0, from: 18, to: 5, tall: 1.08, say: ['Twenty-one and over. You are fine. Your moustache is fine.', 'No trouble inside. I like my evenings boring.'] },
   dj: { name: 'The DJ', body: [B.lad], top: [0x7a3aff], low: [0x15151c], hat: 'capn', n: 0, from: 20, to: 4, pose: 'sell', say: ['Requests? One request: dance.', 'I put a stepwell in that beat. Listen. Hear it drip?'] },
+  // on the land
+  farmer: { name: 'A farmer', body: [B.elder, B.kurta], top: [0xf0ece0, 0xd8d0b8, 0xb8c8a8], low: [0xe4dcc8], hat: 'turban', hand: 'hoe', n: 0, from: 5, to: 19, pose: 'sweep', say: ['Rain on Tuesday. The ants told me.', 'The city eats three times a day. Ask it who sent the bread.', 'My grandfather dug this channel. I only argue with it.'] },
+  farmhand: { name: 'Somebody from the fields', body: [B.sari, B.sari2, B.granny], n: 0, from: 5, to: 19, say: ['One row, then tea. One more row, then more tea.', 'Mind the mustard! Walk between the rows, not on them.', 'You have city shoes. The mud will like those.'] },
+  herdsman: { name: 'A herdsman', body: [B.elder, B.man], top: [0xe8d8b0, 0xa8683a], low: [0xe4dcc8], hat: 'turban', hand: 'stick', n: 0, from: 4, to: 20, say: ['That one is Lakshmi. She does not move for anybody. Drive round.', 'Horses? Take one, bring it back, and let him drink.', 'Count them for me. My eyes stop at eleven.'] },
   // at the water
   guard: { name: 'A lifeguard', body: [B.lad], top: [0xe8402a], low: [0xf0c030], hat: 'capg', n: 0, from: 7, to: 19, say: ['Up to the waist, no further. The current here has opinions.', 'I pulled out a man last week. He was looking for his slipper.'] },
 };

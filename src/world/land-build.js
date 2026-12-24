@@ -10,6 +10,8 @@ import { covers } from './covers.js';
 import { landmarks } from './landmarks-build.js';
 import { siteAt } from './sites.js';
 import { railAt } from './rail.js';
+import { farms } from './farm-build.js';
+import { CROPS, farmAt, fieldAt } from './farm-plan.js';
 
 const RANK = [0, 1, 3, 4, 2], C = 40, TAR = 0x2e2f32, WORN = 0x4a4540, TRACK = 0x8a6c48, LINE = 0xd8d4c4, GOLD = 0xe0b040, SLAB = 0xb4aea0, STONE = 0xa8a090;
 const mul = (hex, k) => ((Math.min(255, ((hex >> 16) & 255) * k) << 16) | (Math.min(255, ((hex >> 8) & 255) * k) << 8) | Math.min(255, (hex & 255) * k)) >>> 0;
@@ -167,12 +169,12 @@ function* green(out, ci, cj) {
 /** Is there anything here for this builder? */
 export const country = (ci, cj) => Math.max(Math.abs(ci * C + 20), Math.abs(cj * C + 20)) > 150;
 export function* buildLand(out, ci, cj, era) {
-  if (era) { yield* streets(out, ci, cj); yield; for (const q of lampsIn(ci, cj)) MAKERS.lamp(out, { ...q, way: true, flat: true }, q.y); for (const q of plotsIn(ci, cj)) { raise(out, q, era); yield; } if (cityAt(ci * C + 20, cj * C + 20) > 0) { tarmac(out, ci, cj); things(out, ci, cj); containers(out, ci, cj); perimeter(out, ci, cj); yield; } { const R = roadsIn(ci, cj); covers(out, ci, cj, R); billboards(out, ci, cj, R); } yield* landmarks(out, ci, cj); soldiers(out, ci, cj); }
+  if (era) { yield* streets(out, ci, cj); yield; for (const q of lampsIn(ci, cj)) MAKERS.lamp(out, { ...q, way: true, flat: true }, q.y); for (const q of plotsIn(ci, cj)) { raise(out, q, era); yield; } if (cityAt(ci * C + 20, cj * C + 20) > 0) { tarmac(out, ci, cj); things(out, ci, cj); containers(out, ci, cj); perimeter(out, ci, cj); yield; } { const R = roadsIn(ci, cj); covers(out, ci, cj, R); billboards(out, ci, cj, R); } yield* landmarks(out, ci, cj); yield* farms(out, ci, cj); soldiers(out, ci, cj); }
   yield* green(out, ci, cj);
 }
 /** The colour of the open ground: r, g, b, and how much of it is paved. */
 export function soil(x, z, h, slope) {
   const d = shore(x, z), city = cityAt(x, z), t = townAt(x, z), n = 0.9 + 0.2 * hash2(Math.round(x), Math.round(z), 4), sand = smooth(city > 0.5 ? 10 : 34, city > 0.5 ? 4 : 18, d), l = lake(x, z); let c = [0.42 * n, 0.58 * n, 0.32 * n], pave = 0;
   const mix = (o, k) => { c = c.map((v, i) => v + (o[i] * n - v) * k); }; const jungle = Math.max(wildAt(x, z), smooth(-4, 8, hill(x, z))); if (city > 0.3 && jungle < 0.4) { mix([0.72, 0.68, 0.6], 1); pave = 0.32; } else if (jungle < 0.6) { mix([0.82, 0.68, 0.48], smooth(0.6, 0, jungle)); pave = 0.2 * smooth(0, 20, t); } else mix([0.28, 0.46, 0.22], 0.55);
-  for (const p of PARKS) if (inside(p, x, z)) { mix([0.38, 0.62, 0.34], 1); pave = 0; } if (inside(AIR, x, z) || inside(HELI, x, z) || inside(BASE, x, z)) { mix([0.42, 0.6, 0.36], 1); pave = 0; } mix([0.52, 0.48, 0.42], smooth(0.55, 1.1, slope) * (1 - sand)); if (jungle > 0.2) { const t = dirtAt(x, z); if (t) mix([0.56, 0.36, 0.2], smooth(1.6, -0.6, t.gap)); } if (l > -9) mix([0.4, 0.36, 0.26], smooth(-9, -2, l)); mix([1.02, 0.86, 0.62], sand); if (h < SEA) mix([0.5, 0.56, 0.46], clamp((SEA - h) / 5, 0, 1)); return [c[0], c[1], c[2], pave * (1 - sand)];
+  for (const p of PARKS) if (inside(p, x, z)) { mix([0.38, 0.62, 0.34], 1); pave = 0; } if (inside(AIR, x, z) || inside(HELI, x, z) || inside(BASE, x, z)) { mix([0.42, 0.6, 0.36], 1); pave = 0; } mix([0.52, 0.48, 0.42], smooth(0.55, 1.1, slope) * (1 - sand)); { const k = farmAt(x, z); if (k > 0) { const f = fieldAt(x, z), q = f && CROPS[f.crop]; mix(q ? q.soil : [0.5, 0.56, 0.3], k); if (q && q.gap && Math.round(x / 2) % 2) c = c.map((v) => v * 0.9); pave *= 1 - k; } } if (jungle > 0.2 || farmAt(x, z) > 0) { const t = dirtAt(x, z); if (t) mix([0.56, 0.36, 0.2], smooth(1.6, -0.6, t.gap)); } if (l > -9) mix([0.4, 0.36, 0.26], smooth(-9, -2, l)); mix([1.02, 0.86, 0.62], sand); if (h < SEA) mix([0.5, 0.56, 0.46], clamp((SEA - h) / 5, 0, 1)); return [c[0], c[1], c[2], pave * (1 - sand)];
 }
