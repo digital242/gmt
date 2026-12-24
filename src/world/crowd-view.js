@@ -69,6 +69,6 @@ export class CrowdView {
   /** Somebody who has been hit by something heavy: in the air, then on the ground. */
   fallen(f, eye) { const p = f.pos, d = Math.hypot(p.x - eye.x, p.z - eye.z), front = f.id % 2 === 1, [a, b, k] = f.up ? this.#bout(front ? 'risefwd' : 'rise', f.up) : this.#bout(front ? 'outfwd' : 'out', f.down ? Math.max(f.lie, 0.35) : Math.min(0.34, f.lie)); this.put(f.kind, p.x, p.y, p.z, f.yaw + (front ? Math.PI : 0), a, b, k, f.tone, f.tall, d, f.dye, f, f.flips && !f.down ? -Math.min(1, f.t / 0.75) * 6.28 * (front ? -1 : 1) : 0); }
   /** In front of the camera only: the rest need not be drawn at all. */
-  update(crowd, eye, clock) { for (const q of crowd.list) { const dx = q.pos.x - eye.x, dz = q.pos.z - eye.z, d = Math.hypot(dx, dz); if (d > 7 && dx * eye.fx + dz * eye.fz < -1) continue; if (d < 0.5) continue; this.walker(q, d, clock); } }
+  update(crowd, eye, clock) { for (const q of crowd.list) { const dx = q.pos.x - eye.x, dz = q.pos.z - eye.z, d = Math.hypot(dx, dz); if (d > 7 && dx * eye.fx + dz * eye.fz < -1) continue; if (d < 1.15) continue; this.walker(q, d, clock); } }
   done() { this.gear?.done(); for (const k of this.kinds) if (k) for (const o of k) { o.visible = o.count > 0; if (!o.count) continue; o.instanceMatrix.needsUpdate = o.geometry.attributes.dye.needsUpdate = o.geometry.attributes.act.needsUpdate = o.geometry.attributes.top.needsUpdate = o.geometry.attributes.low.needsUpdate = true; } }
 }
