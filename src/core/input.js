@@ -1,12 +1,12 @@
 // Keyboard and mouse, gamepad and touch, folded into one small state object.
 const MOVE = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
-const PRESS = { Space: 'jump', KeyQ: 'pace', KeyT: 'age', KeyV: 'swap', KeyO: 'outfit', KeyB: 'save', KeyM: 'gift', KeyN: 'summon', KeyG: 'city', KeyU: 'under', KeyE: 'use', KeyF: 'heavy', KeyK: 'heavy', KeyJ: 'light', KeyR: 'lock', Tab: 'lock', KeyC: 'duck', Escape: 'pause', KeyP: 'pause', F1: 'help', KeyH: 'help', F3: 'debug', Backquote: 'debug' };
+const PRESS = { Space: 'jump', KeyQ: 'pace', KeyT: 'age', KeyV: 'swap', KeyO: 'outfit', KeyB: 'save', KeyM: 'map', KeyY: 'gift', KeyN: 'summon', KeyG: 'city', KeyU: 'under', KeyE: 'use', KeyF: 'heavy', KeyK: 'heavy', KeyJ: 'light', KeyR: 'lock', Tab: 'lock', KeyC: 'duck', Escape: 'pause', KeyP: 'pause', F1: 'help', KeyH: 'help', F3: 'debug', Backquote: 'debug' };
 
 export class Input {
   constructor(el) {
     this.el = el; this.keys = new Set(); this.pressed = new Set(); this.look = { x: 0, y: 0 }; this.zoom = 0; this.device = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys'; this.enabled = true;
     this.stick = { x: 0, y: 0 }; this.touchJump = this.touchRun = this.touchDuck = this.touchGuard = this.mouseGuard = false; this.dragging = false; this.padWas = {}; this.first = null; this.any = () => { const f = this.first; this.first = null; f?.(); };
-    addEventListener('keydown', (e) => { if (e.target.closest?.('input, select, textarea, summary, #menu button')) { if (e.code !== 'Escape') return; } if (!this.enabled && !['pause', 'help'].includes(PRESS[e.code])) return; /* paused: the menu has the keyboard */ if (PRESS[e.code] || MOVE[e.code]) e.preventDefault(); if (e.repeat) return; this.device = 'keys'; this.keys.add(e.code); if (PRESS[e.code]) this.pressed.add(PRESS[e.code]); this.any(); });
+    addEventListener('keydown', (e) => { if (e.target.closest?.('input, select, textarea, summary, #menu button')) { if (e.code !== 'Escape') return; } if (!this.enabled && !['pause', 'help', 'map'].includes(PRESS[e.code])) return; /* paused: the menu has the keyboard */ if (PRESS[e.code] || MOVE[e.code]) e.preventDefault(); if (e.repeat) return; this.device = 'keys'; this.keys.add(e.code); if (PRESS[e.code]) this.pressed.add(PRESS[e.code]); this.any(); });
     addEventListener('keyup', (e) => this.keys.delete(e.code)); addEventListener('blur', () => { this.keys.clear(); this.dragging = this.mouseGuard = false; });
     // Mouse: captured when the browser allows it, otherwise hold a button and drag.
     // Once it is captured the left button strikes and the right one guards; where capture is refused, a quick click strikes.
@@ -35,7 +35,7 @@ export class Input {
     if (pad) {
       const dz = (v) => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84), [ax, ay, bx, by] = pad.axes.map(dz), b = (i) => !!pad.buttons[i]?.pressed; if (ax || ay || bx || by || pad.buttons.some((q) => q.pressed)) { this.device = 'pad'; if (pad.buttons.some((q) => q.pressed)) this.any(); }
       x += ax; y -= ay; this.look.x += bx * Math.abs(bx) * 1500 * dt; this.look.y += by * Math.abs(by) * 1000 * dt; sprint ||= b(7) || b(10); jump ||= b(0); duck ||= b(1); guard ||= b(4); gas = (pad.buttons[7]?.value ?? 0) - (pad.buttons[6]?.value ?? 0);
-      for (const [i, n] of [[0, 'jump'], [9, 'pause'], [3, 'heavy'], [12, 'swap'], [5, 'lock'], [8, 'help'], [11, 'pace'], [1, 'duck'], [2, 'use'], [2, 'light']]) { if (b(i) && !this.padWas[n]) this.pressed.add(n); this.padWas[n] = b(i); }
+      for (const [i, n] of [[0, 'jump'], [9, 'pause'], [3, 'heavy'], [12, 'swap'], [5, 'lock'], [8, 'map'], [13, 'map'], [11, 'pace'], [1, 'duck'], [2, 'use'], [2, 'light']]) { if (b(i) && !this.padWas[n]) this.pressed.add(n); this.padWas[n] = b(i); }
     }
     const ax = Math.max(-1, Math.min(1, x)), ay = Math.max(-1, Math.min(1, y)), l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
     const out = { x, y, ax, ay, gas, sprint, jump, duck, guard, look: { ...this.look }, zoom: this.zoom, pressed: new Set(this.pressed) }; this.look.x = this.look.y = this.zoom = 0; this.pressed.clear(); return out;

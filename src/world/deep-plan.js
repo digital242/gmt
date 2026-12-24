@@ -68,7 +68,7 @@ export const HUMPS = [];
 }
 /** Steps down into the water, cut along the banks: the way out for a swimmer and the way in for a boat. side: which bank they lean on. */
 export const LANDINGS = [[2.6, -147, 'z', -1, 'E'], [-20.4, -228, 'z', -1, 'E'], [-25.6, -276, 'z', -1, 'W'], [-20.4, -320, 'z', 1, 'E'], [24, -266.6, 'x', 1, 'N'], [66, -261.4, 'x', 1, 'S'], [-37.4, -368, 'z', -1, 'E'], [111.4, -246, 'z', 1, 'W'], [111.4, -300, 'z', -1, 'W'], [150, -324.6, 'x', 1, 'N'], [176, -242.6, 'x', 1, 'N'], [203.6, -272, 'z', -1, 'E'], [190, -286.6, 'x', 1, 'N']].map(([x, z, axis, dir, side], id) => ({ id, x, z, axis, dir, side, n: 9, rise: 0.4, half: 1.4 }));
-flight(6.1, -134.4, 0, -1, 24, -46, Y, 1.35, { down: true });                               // from the terrace of Diya Ghat to the towpath
+flight(6.1, -136.4, 0, -1, 24, -46, Y, 1.35, { down: true });                               // from the terrace of Diya Ghat to the towpath
 flight(0, PALACE.steps.z1, 0, -1, 22, Y, PALACE.y, PALACE.steps.half);
 /** Bathing steps along the whole shore of the moat. */
 export const KUND = { n: 14, rise: 0.28, z: MOAT.z1, spans: [[-34, -4.6], [4.6, 74]] };
@@ -125,10 +125,10 @@ export const LAMPS2 = [];
   for (const n of NEON2) { const [x, z] = front(n.s, n.u, 1); put('none', x, n.y, z, n.c, 7.5, 1.15, { dark: n.s.dark }); }
   // Along the water: a post every dozen metres on either bank.
   const bank = (x0, x1, z0, z1, gap, c = AMBER, y = Y) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / gap)); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t; if (HUMPS.some((h) => Math.hypot((h.axis === 'x' ? -23 : h.at) - x, (h.axis === 'x' ? h.at : -264) - z) < 6.6)) continue; put('post', x, y + 3.1, z, hash2(i, Math.round(x0), 5) < 0.22 ? RED : c, 9); } };
-  bank(4.5, 4.5, -146, -158, 11); bank(-8, -28, -171.4, -171.4, 10); bank(-18.4, -18.4, -176, -200, 11); bank(-18.5, -18.5, -206, -322, 12); bank(-27.6, -27.6, -204, -322, 12); bank(-12, 94, -259.6, -259.6, 13); bank(-12, 76, -268.5, -268.5, 13); bank(-18.4, -18.4, -326, -345, 10); bank(-14, -34, -359.4, -359.4, 10); bank(-31, -31, -362, -378, 9);
+  bank(4.5, 4.5, -150, -158, 11); bank(-8, -28, -171.4, -171.4, 10); bank(-18.4, -18.4, -176, -200, 11); bank(-18.5, -18.5, -206, -322, 12); bank(-27.6, -27.6, -204, -322, 12); bank(-12, 94, -259.6, -259.6, 13); bank(-12, 76, -268.5, -268.5, 13); bank(-18.4, -18.4, -326, -345, 10); bank(-14, -34, -359.4, -359.4, 10); bank(-31, -31, -362, -378, 9);
   bank(109.4, 109.4, -324, -272, 11, WARM); bank(109.4, 109.4, -256, -206, 11, WARM); bank(114, 212, -326.6, -326.6, 13, WARM); for (const p of PIERS) { const l = p.x1 - p.x0 > 6; put('post', l ? p.x1 - 0.6 : (p.x0 + p.x1) / 2, -51.6, l ? (p.z0 + p.z1) / 2 : p.z1 - 0.6, WHITE, 11, 1.1); }
   for (const h of HUMPS) for (const e of [-1, 1]) { const m = (h.a + h.b) / 2; put('post', h.axis === 'x' ? m + e * 3.4 : h.at + 1.5 * -e, h.y + 2.4, h.axis === 'x' ? h.at + 1.5 * e : m + e * 3.4, RED, 8, 1, { floor: h.y }); }
-  put('niche', 6.1, -43.6, -133.4, WARM, 9); for (let i = 0; i < 3; i++) put('niche', 7.7, -46 - i * 3 + 2.2, -136.5 - i * 4, WARM, 8); put('teal', 0, WATER + 2, -138, TEAL, 11, 1.2); put('teal', -23, WATER + 1.5, -164, TEAL, 10); put('teal', -23, WATER + 1.5, -186, TEAL, 10);
+  put('niche', 6.1, -43.6, -133.4, WARM, 9); for (let i = 0; i < 3; i++) put('niche', 7.7, -46 - i * 3 + 2.2, -138.5 - i * 4, WARM, 8); put('teal', 0, WATER + 2, -138, TEAL, 11, 1.2); put('teal', -23, WATER + 1.5, -164, TEAL, 10); put('teal', -23, WATER + 1.5, -186, TEAL, 10);
   for (let i = 0; i < 4; i++) put('niche', -78.8 - 4 - i * 8, -51.4, -289.2, i % 2 ? RED : AMBER, 9, 1, { floor: Y });
   // The hall: one great ring of lamps under its dome.
   for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.2832; put('hang', HALL2.x + Math.cos(a) * 7.2, HALL2.y + 5.2, HALL2.z + Math.sin(a) * 7.2, i % 3 ? WARM : RED, 9, 1.1); } put('chain', HALL2.x, HALL2.y + 6.6, HALL2.z, AMBER, 15, 2);
@@ -137,11 +137,12 @@ export const LAMPS2 = [];
   for (const [dx, dz] of [[-12, -9], [10, -13], [13, 8], [-9, 12], [0, 17], [-17, 0]]) for (let y = -84; y < -22; y += 7.5) put('chain', J.x + dx, y + hash2(dx, y, 3) * 3, J.z + dz, hash2(dx, y, 5) < 0.3 ? RED : hash2(dx, y, 6) < 0.3 ? TEAL : AMBER, 13, 1.25);
   put('teal', J.x, -91.5, J.z, TEAL, 16, 1.2); put('teal', J.x - 9, -91.5, J.z - 13, TEAL, 12); for (const y of [-63.5, -35]) put('hang', J.x + 2.8, y + 2.6, J.z + 2.8, RED, 9, 1.2);
   // The docks: the great lamp on its island, and very little else out on the water.
-  put('chain', LIGHT.x, -36.5, LIGHT.z, WHITE, 34, 5); for (const [x, z] of [[175, -247], [183, -255], [190, -291], [202, -301], [208, -266], [208, -278]]) put('post', x, -51.8, z, AMBER, 10, 1.1, { floor: -55 });
+  put('chain', LIGHT.x, -36.5, LIGHT.z, WHITE, 32, 2.6); for (const [x, z] of [[175, -247], [183, -255], [190, -291], [202, -301], [208, -266], [208, -278]]) put('post', x, -51.8, z, AMBER, 10, 1.1, { floor: -55 });
   for (const [x, z] of [[130, -250], [150, -270], [160, -220], [140, -305], [196, -224], [186, -320]]) put('teal', x, WATER + 1.4, z, TEAL, 13);
   // The palace: two rows along the causeway, and the house itself, lit from below like a stage.
   for (let z = -396; z > -434; z -= 7) for (const e of [-1, 1]) put('post', e * 3.5, -51.3, z, WARM, 9, 1.1); for (const [x, c] of [[-28, AMBER], [-16, AMBER], [12, AMBER], [28, AMBER], [44, RED], [60, AMBER]]) put('post', x, -51, -383, c, 10);
-  for (let x = -54; x <= 54; x += 9) { put('niche', x, -43.4, PALACE.z + 0.9, x % 2 ? AMBER : WARM, 11, 1.5, { floor: PALACE.y }); put('niche', x, -31.5, PALACE.z + 0.9, Math.abs(x) > 40 ? RED : AMBER, 11, 1.3, { floor: -34 }); } for (const x of [-70, -46, 46, 70]) for (const y of [-42, -32, -23]) put('niche', x, y, PALACE.z + 3.4, RED, 10, 1.2, { floor: y - 2 }); put('teal', 0, -26, PALACE.z + 2, TEAL, 12, 1.6); for (let x = -60; x <= 60; x += 20) put('teal', x, WATER + 1.5, -424, TEAL, 13, 0.9);
+  for (let x = -54; x <= 54; x += 9) { put('niche', x, -43.4, PALACE.z + 0.9, x % 2 ? AMBER : WARM, 11, 1.5, { floor: PALACE.y }); put('niche', x, -31.5, PALACE.z + 0.9, Math.abs(x) > 40 ? RED : AMBER, 11, 1.3, { floor: -34 }); } for (const x of [-70, -46, 46, 70]) for (const y of [-42, -32, -23]) put('niche', x, y, PALACE.z + 3.4, RED, 10, 1.2, { floor: y - 2 }); put('teal', 0, -26, PALACE.z + 3.6, TEAL, 13, 1.7); for (const e of [-1, 1]) { put('niche', e * 4.5, -39.4, PALACE.z + 3.2, WARM, 12, 2); put('niche', e * 8, -33.2, PALACE.z + 3.2, AMBER, 12, 1.8); put('niche', e * 4.6, -44.2, PALACE.z + 5.5, WARM, 10, 1.6, { floor: PALACE.y }); for (let x = 20.4; x < 73; x += 6.6) put('niche', e * x, -48.6, PALACE.steps.z0 + 2.2, (x | 0) % 2 ? AMBER : WARM, 9, 1.5, { floor: Y }); put('niche', e * 17.6, -51.2, -437.6, RED, 9, 1.2, { floor: Y }); } // and a small flame on every fourth step, all the way up
+  for (let i = 1; i < 22; i += 4) for (let x = -14; x <= 14; x += 4) put('diya', x, Y + (8 * i) / 22 + 0.82, PALACE.steps.z1 - (i - 0.5) * STEP, AMBER, 7.5, 0.95); for (let x = -60; x <= 60; x += 20) put('teal', x, WATER + 1.5, -424, TEAL, 13, 0.9);
 }
 /** Paper lanterns hung from the rock over the open places. */
 export const LANTERNS2 = [];
@@ -173,13 +174,13 @@ export const STALLS2 = [];
 }
 /** Boats: rowing boats that stay where they are, and the ones with an engine. */
 export const MOORED2 = [[-21, -236, 0.05], [-25, -262, 0.02], [-21, -300, -0.05], [30, -261.4, 1.6], [84, -266.6, 1.55], [115, -236, 1.5], [124, -286.4, 1.7], [134, -309, 1.5], [174, -310, 0.1], [147, -322.6, 1.5], [200, -260, 0.4], [30, -396.6, 1.5], [52, -396.8, 1.6]].map(([x, z, yaw]) => ({ x, z, yaw }));
-export const LAUNCHES = [{ id: 0, name: 'Machhli', x: 1.2, z: -151, yaw: Math.PI }, { id: 1, name: 'Machhli', x: 115.2, z: -248, yaw: Math.PI / 2 }, { id: 2, name: 'Machhli', x: -39, z: -371, yaw: Math.PI }, { id: 3, name: 'Machhli', x: -22, z: -314, yaw: 0 }];
+export const LAUNCHES = [{ id: 0, name: 'Machhli', x: 0.1, z: -148.9, yaw: Math.PI }, { id: 1, name: 'Machhli', x: 113.9, z: -244.2, yaw: 0 }, { id: 2, name: 'Machhli', x: -39.9, z: -370, yaw: Math.PI }, { id: 3, name: 'Machhli', x: -22.9, z: -318, yaw: 0 }];
 
 // ---------------------------------------------------------------- the ones you meet, and the things you do
 export const MOTI = { x: HALL2.x, z: HALL2.z - 3.4, y: HALL2.y, yaw: 0 }, PARI = { x: J.x + 27, z: J.z - 6.5, y: Y, yaw: -Math.PI / 2 }, SALIM = { x: 108.4, z: -249.5, y: Y, yaw: Math.PI / 2 };
 /** Three people whose debts have been sold up the river, waiting where nobody looks. And the steps on the far side, where nobody asks. */
 export const SLEEPERS = [{ x: 134, z: -230.2, y: -54.5, name: 'Kamla' }, { x: 169.8, z: -306, y: -54.5, name: 'Bishan' }, { x: 176, z: -256.4, y: -54.4, name: 'Old Nuru' }];
-export const RIVERGATE = { x: 0, z: SOUTH, y: WATER - 1.5, half: 3.5, high: 10.4, stand: { x: 6.1, z: -129.6, y: -46 }, door: { x0: 5.2, x1: 7, y: -46, high: 2.6 } };
+export const RIVERGATE = { x: 0, z: SOUTH, y: WATER - 1.5, half: 3.5, high: 10.4, stand: { x: 4.95, z: -130, y: -46 }, door: { x0: 4.35, x1: 5.55, y: -46, high: 2.6 } };
 export const PALACEDOOR = { x: 0, z: PALACE.z, y: PALACE.y };
 
 /** What to call where you are. */

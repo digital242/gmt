@@ -1,4 +1,5 @@
 // The way down and the city below, walked, climbed and swum with the real movement code and the real walls.
+import { Works2 } from '../src/world/deep-gate.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BELOW, buildBelow, buildShaft } from '../src/world/below-build.js';
@@ -47,6 +48,7 @@ test('the wet way: with the gate shut, dive under the east wall and come up in t
 });
 test('every way the people below walk can be walked by you, up every flight of stairs', () => { for (const a of PATHS) for (const i of a.links) { const b = PATHS[i], c = at(a.x, a.y + 0.6, a.z); assert.ok(Math.abs(c.pos.y - a.y) < 0.05, `${a.x}, ${a.z}: ${c.pos.y}`); walk(c, b.x, b.z, { sec: 60, near: 0.8 }); assert.ok(Math.abs(c.pos.y - b.y) < 0.3); } assert.equal(FLIGHTS.length, 12); });
 test('from the terrace steps to the lake and out again, on every side', () => { for (const side of ['E', 'W', 'N', 'S']) { const [x, z] = spot(side, 32, 6), [ix, iz] = spot(side, 19, 6), c = at(x, TIER[0] + 0.5, z); for (let i = 0; i < 700; i++) { const d = Math.hypot(ix - c.pos.x, iz - c.pos.z) || 1; c.update(H, { x: (ix - c.pos.x) / d, z: (iz - c.pos.z) / d }, none); } assert.equal(c.mode, 'swim', side); const [ox, oz] = spot(side, 32, 5); walk(c, ox, oz, { sec: 60, near: 1 }); assert.ok(c.mode === 'ground' && c.pos.y > TIER[0] - 0.1, side); } });
+new Works2(col); // the river gate, shut
 test('nobody gets out of the cavern, and nobody falls out of the world', () => {
   for (let k = 0; k < 24; k++) { const a = (k / 24) * 6.283, c = at(C.x + Math.sin(a) * 34, TIER[0] + 0.5, C.z + Math.cos(a) * 34); for (let i = 0; i < 40 / H / 2; i++) { const s = i * 0.004; c.update(H, { x: Math.sin(a + Math.sin(s) * 0.9), z: Math.cos(a + Math.sin(s) * 0.9) }, { ...none, sprint: true, jump: i % 50 < 30, jumpPressed: i % 50 === 0 }); } assert.ok(ring(c.pos.x, c.pos.z) < RIM[3] + 0.6 && c.pos.y > LAKE.bed - 0.1 && c.pos.y < roofAt(c.pos.x, c.pos.z), `${c.pos.x}, ${c.pos.y}, ${c.pos.z}`); }
 });
