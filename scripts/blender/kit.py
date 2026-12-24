@@ -20,7 +20,7 @@ def spline(P, n):
 
 class Kit:
     def __init__(s):
-        bpy.ops.wm.read_factory_settings(use_empty=True); s.obs = []; s.col = bpy.context.scene.collection
+        bpy.ops.wm.read_factory_settings(use_empty=True); s.trees = {}; s.fine = 0.022; s.obs = []; s.col = bpy.context.scene.collection
     def mesh(s, node, mat, hexa, verts, faces, sub=0, solid=0, bevel=0, seg=2, mirror=False, merge=False, angle=38, crease=None):
         me = bpy.data.meshes.new(mat); me.from_pydata([W(v) for v in verts], [], faces); me.update(); o = bpy.data.objects.new(mat, me); s.col.objects.link(o)
         b = bmesh.new(); b.from_mesh(me); bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-5); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(me); b.free()
@@ -81,14 +81,22 @@ class Kit:
         return s.mesh(node, mat, hexa, V, F, mirror=both, angle=60, **k)
     def coil(s, node, mat, hexa, a, b, R, r, turns, both=False, seg=6):
         a, b = np.array(a, float), np.array(b, float); d = (b - a) / np.linalg.norm(b - a); u = np.cross(d, (1, 0, 0)); u /= np.linalg.norm(u); v = np.cross(d, u); n = int(turns * 10); return s.pipe(node, mat, hexa, [a + (b - a) * i / n + (u * math.cos(TAU * i / 10) + v * math.sin(TAU * i / 10)) * R for i in range(n + 1)], r, seg, 1, both)
+    def carve(s, o, cutters):
+        """Take shapes away from a part. The cutters go to a place of their own and are never drawn."""
+        for c in cutters:
+            m = o.modifiers.new('c', 'BOOLEAN'); m.object = c; m.operation = 'DIFFERENCE'; m.solver = 'EXACT'; c.hide_render = True; s.obs = [q for q in s.obs if q['o'] is not c]; s.knives = getattr(s, 'knives', []) + [c]
     def tree(s, o):
-        dg = bpy.context.evaluated_depsgraph_get(); dg.update(); return BVHTree.FromObject(o, dg)
-    def decal(s, node, mat, hexa, on, pts, axis, lift=0.0016, both=True, smooth=0, cuts=3):
+        if o.name not in s.trees: dg = bpy.context.evaluated_depsgraph_get(); dg.update(); s.trees[o.name] = BVHTree.FromObject(o, dg)     # as it was when first looked at
+        return s.trees[o.name]
+    def decal(s, node, mat, hexa, on, pts, axis, lift=0.0016, both=True, smooth=0, cuts=3, strip=None):
         """A flat shape laid over a panel, the way paint or a lamp lies in it. axis 'x': [z, y] points, thrown from the left; 'z': [x, y] from the front; 'y': [x, z] from above."""
         P = [np.array(p, float) for p in pts]; P = spline([*P, P[0]], smooth)[:-1] if smooth else P; far = 3; mk = {'x': lambda p: (far, p[1], p[0]), 'z': lambda p: (p[0], p[1], far), 'y': lambda p: (p[0], far, p[1]), '-z': lambda p: (p[0], p[1], -far)}[axis]; ray = {'x': (-1, 0, 0), 'z': (0, 0, -1), 'y': (0, -1, 0), '-z': (0, 0, 1)}[axis]; T = [s.tree(o) for o in (on if isinstance(on, (list, tuple)) else [on])]
-        b = bmesh.new(); f = b.faces.new([b.verts.new(W(mk(p))) for p in P]); bmesh.ops.triangulate(b, faces=[f])
+        b = bmesh.new()
+        if strip: A, C = [[b.verts.new(W(mk(p))) for p in q] for q in strip]; f = [b.faces.new((A[i], A[i + 1], C[i + 1], C[i])) for i in range(len(A) - 1)]
+        else: f = [b.faces.new([b.verts.new(W(mk(p))) for p in P])]
+        bmesh.ops.triangulate(b, faces=f)
         for _ in range(cuts):
-            E = [e for e in b.edges if e.calc_length() > 0.022]
+            E = [e for e in b.edges if e.calc_length() > s.fine]
             if not E: break
             bmesh.ops.subdivide_edges(b, edges=E, cuts=1); bmesh.ops.triangulate(b, faces=[q for q in b.faces if len(q.verts) > 3])
         dead = []; d = Vector(W(ray))
@@ -110,7 +118,8 @@ class Kit:
         """frames: for each node (origin, tilt). lo: also a small one with about this many triangles."""
         sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get(); made = []; mats = {}
         for q in s.obs:
-            me = bpy.data.meshes.new_from_object(q['o'].evaluated_get(dg)); o = bpy.data.objects.new(q['node'], me); s.col.objects.link(o); me.set_sharp_from_angle(angle=math.radians(q['angle'])); [setattr(p, 'use_smooth', True) for p in me.polygons]; me.materials.clear(); key = q['mat']; mats[key] = mats.get(key) or bpy.data.materials.new(key); me.materials.append(mats[key]); a = me.color_attributes.new('ink', 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', [*lin(q['hex']), 1.0] * len(me.vertices)); made.append((q['node'], o)); bpy.data.objects.remove(q['o'])
+            me = bpy.data.meshes.new_from_object(q['o'].evaluated_get(dg)); o = bpy.data.objects.new(q['node'], me); s.col.objects.link(o); me.set_sharp_from_angle(angle=math.radians(q['angle'])); [setattr(p, 'use_smooth', True) for p in me.polygons]; me.materials.clear(); key = q['mat']; mats[key] = mats.get(key) or bpy.data.materials.new(key); me.materials.append(mats[key]); a = me.color_attributes.new('ink', 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', [*lin(q['hex']), 1.0] * len(me.vertices)); made.append((q['node'] + ('#' if q['mat'] == 'glass' else ''), o)); bpy.data.objects.remove(q['o'])
+        for c in getattr(s, 'knives', []): bpy.data.objects.remove(c)
         nodes = {}
         for n in dict.fromkeys(n for n, _ in made):
             L = [o for m, o in made if m == n]; bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in L]; bpy.context.view_layer.objects.active = L[0]
@@ -119,7 +128,7 @@ class Kit:
         sc.render.engine = 'CYCLES'; sc.cycles.samples = samples; sc.cycles.device = 'CPU'; sc.world = bpy.data.worlds.new('w'); sc.world.light_settings.distance = 0.3
         for n, o in nodes.items():
             a = o.data.color_attributes.new('ao', 'FLOAT_COLOR', 'POINT'); i = list(o.data.color_attributes).index(a); o.data.color_attributes.active_color_index = i; o.data.color_attributes.render_color_index = i
-        for group in ([n for n in nodes if n not in ('front', 'front2', 'rear')], ['front', 'front2'], ['rear']):
+        for group in ([n for n in nodes if n not in ('front', 'front2', 'rear') and n[-1] != '#'], ['front', 'front2'], ['rear'], [n for n in nodes if n[-1] == '#']):
             for n, o in nodes.items(): o.hide_render = n not in group
             for n in group:
                 if n not in nodes: continue
@@ -129,10 +138,11 @@ class Kit:
                 bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; m = o.modifiers.new('d', 'DECIMATE'); m.ratio = min(1, k); bpy.ops.object.modifier_apply(modifier='d'); o.data.set_sharp_from_angle(angle=math.radians(ang))
         count = lambda: sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in nodes.values()); was = count()
         if was > most: thin(most / was, 44)
-        out = {n: s.cut(o, frames.get(n, ((0, 0, 0), 0))) for n, o in nodes.items()}; tris = count()
+        out = {n: s.cut(o, frames.get(n.strip('#'), ((0, 0, 0), 0))) for n, o in nodes.items()}; tris = count()
         if lo:
             thin(lo / tris, 50)
-            for n, o in nodes.items(): out[n + '_lo'] = s.cut(o, frames.get(n, ((0, 0, 0), 0)))
+            for n, o in nodes.items(): out[n + '_lo'] = s.cut(o, frames.get(n.strip('#'), ((0, 0, 0), 0)))
+        for n in [n for n in out if '#' in n]: out.setdefault(n.replace('#', ''), {}).update(out.pop(n))
         write(path, out); return tris, sum(len(p['I']) // 3 for n, q in out.items() if n.endswith('_lo') for p in q.values())
     def cut(s, o, frame):
         me = o.data; me.calc_loop_triangles(); n = len(me.vertices); L = len(me.loops); co = np.empty(n * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); P = np.stack([co[:, 0], co[:, 2], -co[:, 1]], 1); nr = np.empty(L * 3, np.float32); me.corner_normals.foreach_get('vector', nr); nr = nr.reshape(-1, 3); N = np.stack([nr[:, 0], nr[:, 2], -nr[:, 1]], 1)
