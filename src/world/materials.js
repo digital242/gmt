@@ -31,7 +31,7 @@ export function makeMaterials() {
   const M = {
     plaster: std({ map: plaster }), stone: std({ map: stone, roughness: 0.88 }), wood: std({ map: wood, roughness: 0.8 }),
     cloth: std({ map: cloth, side: THREE.DoubleSide }), dark: std({ roughness: 0.6 }), metal: std({ roughness: 0.42, metalness: 0.65 }), paint: std({ roughness: 0.35 }),
-    clay: std({ roughness: 0.9 }), leaf: std({ roughness: 0.8, side: THREE.DoubleSide }),
+    clay: std({ roughness: 0.9 }), lime: std({ roughness: 0.86 }), leaf: std({ roughness: 0.8, side: THREE.DoubleSide }),
     glow: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: true }),
     flag: std({ map: flag, roughness: 0.72 }), rock: std({ map: rock }), tin: std({ map: tin, roughness: 0.6, metalness: 0.15 }),
   };

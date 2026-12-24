@@ -1,4 +1,5 @@
 // Turns a chunk of the city plan into geometry and collision boxes. A generator, so the streamer can spread the work over frames.
+import { siteAt } from './sites.js';
 import { makeRng, hash2 } from '../core/math.js';
 import { Batch, Wall } from './batch.js';
 import { DOOR } from './below-plan.js';
@@ -24,7 +25,7 @@ function turned(out, f, draw) {
   for (let i = n; i < out.boxes.length; i++) out.boxes[i] = turnBox(out.boxes[i], f); for (let i = g; i < out.signs.length; i++) { const q = out.signs[i], [x, y, z] = q.at, [u, v] = q.n; q.at = [f.x + x * c + z * s, y + f.y, f.z - x * s + z * c]; q.n = [u * c + v * s, -u * s + v * c]; }
 }
 /** Does something already stand here? Looks at the plots round about as well, whether or not they have been built yet. */
-function taken(out, x, z, r) { const ci = Math.floor(x / CHUNK), cj = Math.floor(z / CHUNK); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of plotsIn(ci + i, cj + j)) { const s = Math.sin(q.yaw), c = Math.cos(q.yaw), a = (x - q.x) * c - (z - q.z) * s, b = (x - q.x) * s + (z - q.z) * c; if (Math.abs(a) < q.w / 2 + r && Math.abs(b) < q.d / 2 + r) return true; } return out.boxes.some((b) => b.y1 - lieOf(x, z) > 0.6 && b.x1 > x - r && b.x0 < x + r && b.z1 > z - r && b.z0 < z + r); }
+function taken(out, x, z, r) { if (siteAt(x, z, r)) return true; const ci = Math.floor(x / CHUNK), cj = Math.floor(z / CHUNK); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of plotsIn(ci + i, cj + j)) { const s = Math.sin(q.yaw), c = Math.cos(q.yaw), a = (x - q.x) * c - (z - q.z) * s, b = (x - q.x) * s + (z - q.z) * c; if (Math.abs(a) < q.w / 2 + r && Math.abs(b) < q.d / 2 + r) return true; } return out.boxes.some((b) => b.y1 - lieOf(x, z) > 0.6 && b.x1 > x - r && b.x0 < x + r && b.z1 > z - r && b.z0 < z + r); }
 
 export const TRIM = 0xeadcc0, SAND = 0xcfa878, SANDDARK = 0xa8825a, WOOD = 0x6b4426, IRON = 0x3a3532;
 export const DYES = [0xc23b22, 0xe08a1c, 0xd8b13a, 0x1f6f66, 0x8c2f5e, 0x2f4f8c, 0xe8dcc0], DOORS = [0x2f6a7a, 0x7a3a22, 0x3f6b4a, 0x5a3a20, 0x9a6a2a];

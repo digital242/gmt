@@ -7,6 +7,8 @@ import { MAKERS } from './makers.js';
 import { TRUNK } from './plants.js';
 import { billboards } from './billboards.js';
 import { covers } from './covers.js';
+import { landmarks } from './landmarks-build.js';
+import { siteAt } from './sites.js';
 
 const RANK = [0, 1, 3, 4, 2], C = 40, TAR = 0x2e2f32, WORN = 0x4a4540, TRACK = 0x8a6c48, LINE = 0xd8d4c4, GOLD = 0xe0b040, SLAB = 0xb4aea0, STONE = 0xa8a090;
 const mul = (hex, k) => ((Math.min(255, ((hex >> 16) & 255) * k) << 16) | (Math.min(255, ((hex >> 8) & 255) * k) << 8) | Math.min(255, (hex & 255) * k)) >>> 0;
@@ -78,12 +80,12 @@ function raise(out, q, era) {
     return MAKERS.flats(out, { ...base, floors: Math.max(2, q.floors), color: rng.pick(WALLS) });
   });
 }
-const CIVIC = { police: ['POLICE STATION', 0xd8d2c0, 0x24407a, '#1f3a78', '#ffffff', 0x8a2a22], hospital: ['HOSPITAL', 0xe8e8e2, 0x2f8a5a, '#ffffff', '#1f7a4a', 0x2f8a5a], fire: ['FIRE BRIGADE', 0xc9a58a, 0xb8261c, '#b8261c', '#ffffff', 0xb8261c], waste: ['GARBAGE DEPARTMENT', 0xb0b4a0, 0x4a7a34, '#2f5a24', '#ffffff', 0x4a7a34] };
+const CIVIC = { police: ['POLICE STATION', 0xd8d2c0, 0x24407a, '#1f3a78', '#ffffff', 0x8a2a22], hospital: ['HOSPITAL', 0xe8e8e2, 0x2f8a5a, '#ffffff', '#1f7a4a', 0x2f8a5a], fire: ['FIRE BRIGADE', 0xc9a58a, 0xb8261c, '#b8261c', '#ffffff', 0xb8261c], waste: ['GARBAGE DEPARTMENT', 0xb0b4a0, 0x4a7a34, '#2f5a24', '#ffffff', 0x4a7a34], school: ['SCHOOL', 0xe8cfa0, 0x3a6a9a, '#234a70', '#ffe9a8', 0xc8702a], dairy: ['GWALA DAIRY', 0xe4ecec, 0x3a8ab8, '#ffffff', '#1f5a8a', 0x3a8ab8] };
 /** A public building: its own colours, a band of them round it, its name over a deep porch, a lamp at the door, and wide doors for whoever drives out in a hurry. */
 function civic(out, kind, p) {
   const [name, wall, band, bg, fg, trim] = CIVIC[kind], n = out.signs.length; MAKERS.flats(out, { ...p, civic: true, color: wall }); out.signs.push(...out.signs.splice(n).filter((q) => q.at[1] > p.floors * 3.2)); const D = out.detail;
   for (const f of p.faces) { const w = new Wall(D, f, p.x0, p.x1, p.z0, p.z1), m = w.len / 2; w.box('slab', 0, w.len, 3.9, 4.5, 0, 0.5, band, { skip: '' }); w.box('slab', 0, w.len, 6.1, 6.3, 0, 0.12, trim, { skip: '' }); const wide = Math.min(w.len - 1, 13); w.box('slab', m - wide / 2 - 0.2, m + wide / 2 + 0.2, 4.5, 6.6, 0.1, 0.72, band, { skip: '' }); out.signs.push({ text: name, at: w.at(m, 5.55, 0.76), n: w.n, w: wide, h: 1.8, bg, fg, lit: true });
-    if (kind === 'fire' || kind === 'waste') for (const u of [-1, 0, 1]) { const c = m + u * 4.4; if (c < 2.4 || c > w.len - 2.4) continue; w.box('slab', c - 2, c + 2, 0, 3.7, 0, 0.14, 0x3a3a3c); for (let i = 0; i < 9; i++) w.box('metal', c - 1.8, c + 1.8, 0.06 + i * 0.4, 0.42 + i * 0.4, 0.14, 0.2, band); }
+    if (kind === 'fire' || kind === 'waste' || kind === 'dairy') for (const u of [-1, 0, 1]) { const c = m + u * 4.4; if (c < 2.4 || c > w.len - 2.4) continue; w.box('slab', c - 2, c + 2, 0, 3.7, 0, 0.14, 0x3a3a3c); for (let i = 0; i < 9; i++) w.box('metal', c - 1.8, c + 1.8, 0.06 + i * 0.4, 0.42 + i * 0.4, 0.14, 0.2, band); }
     else { w.box('slab', m - 2.6, m + 2.6, 0, 3.7, 0, 0.12, 0xe4e0d4); w.box('glass', m - 1.7, m + 1.7, 0.1, 2.9, 0.12, 0.18, 0x32505c); for (const s of [-1, 1]) { w.box('slab', m + s * 2.9 - 0.25, m + s * 2.9 + 0.25, 0, 3.9, 0.1, 0.6, trim); D.lathe('beam', ...w.at(m + s * 2.9, 3.2, 0.85), [[0, 0], [0.2, 0.08], [0.2, 0.4], [0, 0.5]], kind === 'police' ? 0x5a8cff : 0x8affc0, 8); } }
     if (kind === 'hospital') { const c = w.len - 2.6; w.box('beam', c - 0.35, c + 0.35, 7.2, 9.6, 0.1, 0.3, 0x3fd488, { skip: '' }); w.box('beam', c - 1.2, c + 1.2, 8.05, 8.75, 0.1, 0.3, 0x3fd488, { skip: '' }); } }
 }
@@ -134,8 +136,8 @@ function perimeter(out, ci, cj) { for (let i = 0, j = BASE.length - 1; i < BASE.
 // ------------------------------------------------------------------ what grows
 /** plants: [[kind, x, y, z, size, turn]] */
 function* green(out, ci, cj) {
-  const P = (out.plants = []), rng = makeRng(ci, cj, 131), X = ci * C, Z = cj * C, g = (x, z) => MAKERS.groundHeight(x, z), put = (kind, x, z, k = 1) => { const y = g(x, z); P.push([kind, x, y, z, k, rng() * 6.283]); const [r, h] = TRUNK[kind]; if (r) out.boxes.push({ x0: x - r * k * 0.8, x1: x + r * k * 0.8, z0: z - r * k * 0.8, z1: z + r * k * 0.8, y0: y - 1, y1: y + h * k, soft: true, sheer: kind !== 'rock' }); }, cx = X + 20, cz = Z + 20, wild = Math.max(wildAt(cx, cz), wildAt(X + 4, Z + 4), wildAt(X + 36, Z + 36)), wood = hill(cx, cz) > -24;
-  const clear = (x, z, m) => { const q = roadAt(x, z); if (q.e && q.gap <= m) return false; const t = wild > 0 ? dirtAt(x, z) : null; return !t || t.gap > m; };
+  const P = (out.plants ??= []), rng = makeRng(ci, cj, 131), X = ci * C, Z = cj * C, g = (x, z) => MAKERS.groundHeight(x, z), put = (kind, x, z, k = 1) => { const y = g(x, z); P.push([kind, x, y, z, k, rng() * 6.283]); const [r, h] = TRUNK[kind]; if (r) out.boxes.push({ x0: x - r * k * 0.8, x1: x + r * k * 0.8, z0: z - r * k * 0.8, z1: z + r * k * 0.8, y0: y - 1, y1: y + h * k, soft: true, sheer: kind !== 'rock' }); }, cx = X + 20, cz = Z + 20, wild = Math.max(wildAt(cx, cz), wildAt(X + 4, Z + 4), wildAt(X + 36, Z + 36)), wood = hill(cx, cz) > -24;
+  const clear = (x, z, m) => { if (siteAt(x, z, 0.6)) return false; const q = roadAt(x, z); if (q.e && q.gap <= m) return false; const t = wild > 0 ? dirtAt(x, z) : null; return !t || t.gap > m; };
   if (wild > 0.05 || wood) { const thick = 0.45 + 0.75 * smooth(0.25, 0.75, hash2(Math.floor(ci / 2), Math.floor(cj / 2), 9)); for (let n = 0; n < 34; n++) { const x = X + rng() * C, z = Z + rng() * C, k = Math.max(wildAt(x, z), smooth(0, 14, hill(x, z))), r = rng(), y = g(x, z); if (rng() > k * thick || lake(x, z) > -9 || !clear(x, z, 3.4)) continue; const steep = Math.abs(g(x + 2, z) - g(x - 2, z)) + Math.abs(g(x, z + 2) - g(x, z - 2)); if (steep > 6) { put('rock', x, z, 0.8 + rng() * 2.4); continue; } put(r < 0.34 ? 'broad' : r < 0.62 ? 'sal' : r < 0.7 ? 'banyan' : r < 0.84 ? 'bamboo' : r < 0.93 && y < 18 ? 'palm' : 'broad', x, z, 0.8 + rng() * 0.55); } yield; for (let n = 0; n < 90; n++) { const x = X + rng() * C, z = Z + rng() * C, r = rng(); if (rng() > Math.max(wildAt(x, z), smooth(0, 14, hill(x, z))) || !clear(x, z, 0.9) || lake(x, z) > -7) continue; put(r < 0.3 ? 'bush' : r < 0.56 ? 'fern' : r < 0.95 ? 'tuft' : 'rock', x, z, r > 0.95 ? 0.3 + rng() * 0.7 : 0.8 + rng() * 0.9); } yield; }
   // Palms where the sand begins, and grass at the top of the beach.
   const d = shore(cx, cz); if (d < 60 && d > -30) for (let n = 0; n < 9; n++) { const x = X + rng() * C, z = Z + rng() * C, q = shore(x, z), city = cityAt(x, z) > 0.5; if (q < (city ? 5 : 15) || q > (city ? 11 : 36) || !clear(x, z, 1.6) || MAKERS.taken(out, x, z, 1.6)) continue; put('palm', x, z, 0.85 + rng() * 0.4); }
@@ -149,7 +151,7 @@ function* green(out, ci, cj) {
 /** Is there anything here for this builder? */
 export const country = (ci, cj) => Math.max(Math.abs(ci * C + 20), Math.abs(cj * C + 20)) > 150;
 export function* buildLand(out, ci, cj, era) {
-  if (era) { yield* streets(out, ci, cj); yield; for (const q of lampsIn(ci, cj)) MAKERS.lamp(out, { ...q, way: true, flat: true }, q.y); for (const q of plotsIn(ci, cj)) { raise(out, q, era); yield; } if (cityAt(ci * C + 20, cj * C + 20) > 0) { tarmac(out, ci, cj); things(out, ci, cj); containers(out, ci, cj); perimeter(out, ci, cj); yield; } { const R = roadsIn(ci, cj); covers(out, ci, cj, R); billboards(out, ci, cj, R); } }
+  if (era) { yield* streets(out, ci, cj); yield; for (const q of lampsIn(ci, cj)) MAKERS.lamp(out, { ...q, way: true, flat: true }, q.y); for (const q of plotsIn(ci, cj)) { raise(out, q, era); yield; } if (cityAt(ci * C + 20, cj * C + 20) > 0) { tarmac(out, ci, cj); things(out, ci, cj); containers(out, ci, cj); perimeter(out, ci, cj); yield; } { const R = roadsIn(ci, cj); covers(out, ci, cj, R); billboards(out, ci, cj, R); } yield* landmarks(out, ci, cj); }
   yield* green(out, ci, cj);
 }
 /** The colour of the open ground: r, g, b, and how much of it is paved. */
