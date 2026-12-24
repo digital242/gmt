@@ -18,7 +18,7 @@ A third-person, story-driven open world, built in phases on one persistent city.
 
 Phase 5 also brings lamps that light streets and rooms at night, sleeping to change the time of day, and a small marker over whatever you are asked to go to. Phase 4 also brought: the opening scene and the 24 years with Iqbal; Hedzi as the hero, at two, as a boy and as a grown man; three sets of clothes with cloaks that move; the gym, where his body changes; Meera, Zoya and Anaya; a new fighting style; five weapons with health and stamina bars; every vehicle in town to drive; and new lighting.
 
-Still to come, each only after approval: the empire Hedzi runs with his father, and a last polish. Neither has been started.
+The story ends when Hedzi forgives his father and the two of them start the empire together, at the top of the tower in Kharghar. There is no chapter after that. Still to come, only after approval: a last polish. It has not been started.
 
 ## Engine
 
