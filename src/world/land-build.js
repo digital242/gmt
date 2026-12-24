@@ -72,10 +72,20 @@ const WALLS = [0xb9b2a6, 0xc9b79a, 0xa9a9a4, 0x9fb0b4, 0xc7a58c, 0xd8cdb8, 0x8f9
 function raise(out, q, era) {
   const { zone, w, d, id } = q, rng = makeRng(id, 5, 907), x0 = -w / 2, x1 = w / 2, z0 = -d / 2, z1 = d / 2, c = Math.cos(q.yaw), s = Math.sin(q.yaw), corner = [[x0, z0], [x1, z0], [x0, z1], [x1, z1], [0, 0]].map(([a, b]) => MAKERS.groundHeight(q.x + a * c + b * s, q.z - a * s + b * c)), y = cityAt(q.x, q.z) >= 1 && hill(q.x, q.z) <= 0 ? 0 : Math.max(...corner) - PLAIN;
   const base = { x0, x1, z0, z1, faces: q.faces, floors: q.floors, seed: Math.floor(rng() * 1e6), kind: zone }, front = q.faces[0]; MAKERS.turned(out, { x: q.x, y, z: q.z, yaw: q.yaw, low: Math.min(...corner) - Math.max(...corner) }, () => {
+    if (q.civic) return civic(out, q.civic, { ...base, floors: q.floors });
     if (zone === 'glass' && q.floors > 5) return MAKERS.office(out, { ...base, color: rng.pick(GLASS) }); if (zone === 'port') return shed(out, base, rng); if (zone === 'poor') return shack(out, base, rng); if (zone === 'village') return hut(out, base, rng);
     if (zone === 'town' || (zone === 'old' && rng() < 0.55 && Math.min(w, d) < 19)) return MAKERS.house(out, { id: 4000 + id, x0, x1, z0, z1, face: front, floors: q.floors, color: rng.pick(LIME), shop: rng() < (zone === 'town' ? 0.3 : 0.45), stairs: false, endLo: true, endHi: true }, era);
     return MAKERS.flats(out, { ...base, floors: Math.max(2, q.floors), color: rng.pick(WALLS) });
   });
+}
+const CIVIC = { police: ['POLICE STATION', 0xd8d2c0, 0x24407a, '#1f3a78', '#ffffff', 0x8a2a22], hospital: ['HOSPITAL', 0xe8e8e2, 0x2f8a5a, '#ffffff', '#1f7a4a', 0x2f8a5a], fire: ['FIRE BRIGADE', 0xc9a58a, 0xb8261c, '#b8261c', '#ffffff', 0xb8261c], waste: ['GARBAGE DEPARTMENT', 0xb0b4a0, 0x4a7a34, '#2f5a24', '#ffffff', 0x4a7a34] };
+/** A public building: its own colours, a band of them round it, its name over a deep porch, a lamp at the door, and wide doors for whoever drives out in a hurry. */
+function civic(out, kind, p) {
+  const [name, wall, band, bg, fg, trim] = CIVIC[kind], n = out.signs.length; MAKERS.flats(out, { ...p, civic: true, color: wall }); out.signs.push(...out.signs.splice(n).filter((q) => q.at[1] > p.floors * 3.2)); const D = out.detail;
+  for (const f of p.faces) { const w = new Wall(D, f, p.x0, p.x1, p.z0, p.z1), m = w.len / 2; w.box('slab', 0, w.len, 3.9, 4.5, 0, 0.5, band, { skip: '' }); w.box('slab', 0, w.len, 6.1, 6.3, 0, 0.12, trim, { skip: '' }); const wide = Math.min(w.len - 1, 13); w.box('slab', m - wide / 2 - 0.2, m + wide / 2 + 0.2, 4.5, 6.6, 0.1, 0.72, band, { skip: '' }); out.signs.push({ text: name, at: w.at(m, 5.55, 0.76), n: w.n, w: wide, h: 1.8, bg, fg, lit: true });
+    if (kind === 'fire' || kind === 'waste') for (const u of [-1, 0, 1]) { const c = m + u * 4.4; if (c < 2.4 || c > w.len - 2.4) continue; w.box('slab', c - 2, c + 2, 0, 3.7, 0, 0.14, 0x3a3a3c); for (let i = 0; i < 9; i++) w.box('metal', c - 1.8, c + 1.8, 0.06 + i * 0.4, 0.42 + i * 0.4, 0.14, 0.2, band); }
+    else { w.box('slab', m - 2.6, m + 2.6, 0, 3.7, 0, 0.12, 0xe4e0d4); w.box('glass', m - 1.7, m + 1.7, 0.1, 2.9, 0.12, 0.18, 0x32505c); for (const s of [-1, 1]) { w.box('slab', m + s * 2.9 - 0.25, m + s * 2.9 + 0.25, 0, 3.9, 0.1, 0.6, trim); D.lathe('beam', ...w.at(m + s * 2.9, 3.2, 0.85), [[0, 0], [0.2, 0.08], [0.2, 0.4], [0, 0.5]], kind === 'police' ? 0x5a8cff : 0x8affc0, 8); } }
+    if (kind === 'hospital') { const c = w.len - 2.6; w.box('beam', c - 0.35, c + 0.35, 7.2, 9.6, 0.1, 0.3, 0x3fd488, { skip: '' }); w.box('beam', c - 1.2, c + 1.2, 8.05, 8.75, 0.1, 0.3, 0x3fd488, { skip: '' }); } }
 }
 const block = (out, p, top) => { MAKERS.solid(out, p.x0, -3, p.z0, p.x1, top, p.z1); out.boxes.at(-1).sheer = true; };
 /** A long roof of corrugated iron with a door big enough for a lorry. */

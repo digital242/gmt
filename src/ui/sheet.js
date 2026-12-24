@@ -1,5 +1,6 @@
 // The map itself, black with white roads: drawn once as shapes and used twice, for the big sheet and for the small one in the corner.
 import { AIR, BASE, EDGES, HELI, HILLS, LAKES, LAND, PARKS, PLACES, TRACK } from '../world/atlas.js';
+import { LEGEND, badge } from './legend.js';
 import { HAVELI } from '../world/estate-plan.js';
 import { HALF, LOTS, STREETS_X, STREETS_Z, TANK, WELL } from '../world/layout.js';
 import { PLOTS } from '../world/metro-plan.js';
@@ -25,7 +26,7 @@ export class Corner {
   /** me: { x, z, yaw: which way he faces, look: which way the camera does, v: speed }, at: where he is going, pins: other things to do */
   update(dt, me, at, route, pins) {
     if (!this.on || (this.t -= dt) > 0) return; this.t = 0.05; const c = this.canvas, d = Math.min(2, devicePixelRatio || 1), n = Math.round(c.clientWidth * d); if (!n) return; if (c.width !== n) c.width = c.height = n; const x = this.x, R = n / 2, want = 0.62 / (1 + Math.max(0, me.v - 6) * 0.05); this.k = this.k ? this.k + (want - this.k) * 0.06 : want; const k = this.k * d, a = me.look; x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#000'; x.fillRect(0, 0, n, n); x.save(); x.translate(R, R * 1.18); x.rotate(a - Math.PI); x.scale(k, k); x.translate(-me.x, -me.z); paint(x, k, { bold: 1.5 * d, route }); x.restore();
-    const s = Math.sin(a - Math.PI), q = Math.cos(a - Math.PI), put = (p, r, hex, keep) => { const dx = (p.x - me.x) * k, dz = (p.z - me.z) * k; let X = dx * q - dz * s, Y = dx * s + dz * q + R * 0.18; const l = Math.hypot(X, Y), m = R - 9 * d; if (l > m) { if (!keep) return; X *= m / l; Y *= m / l; } x.beginPath(); x.arc(R + X, R + Y, r * d, 0, 7); x.fillStyle = hex; x.fill(); x.lineWidth = 1.5 * d; x.strokeStyle = '#000'; x.stroke(); }; for (const p of pins) put(p, 3.6, '#f28a22', false); if (at) put(at, 5.6, '#ff9a2e', true);
+    const s = Math.sin(a - Math.PI), q = Math.cos(a - Math.PI), put = (p, r, hex, keep) => { const dx = (p.x - me.x) * k, dz = (p.z - me.z) * k; let X = dx * q - dz * s, Y = dx * s + dz * q + R * 0.18; const l = Math.hypot(X, Y), m = R - 9 * d; if (l > m) { if (!keep) return; X *= m / l; Y *= m / l; } x.beginPath(); x.arc(R + X, R + Y, r * d, 0, 7); x.fillStyle = hex; x.fill(); x.lineWidth = 1.5 * d; x.strokeStyle = '#000'; x.stroke(); }; for (const L of LEGEND) for (const w of L.spots) { const dx = (w.x - me.x) * k, dz = (w.z - me.z) * k, X = dx * q - dz * s, Y = dx * s + dz * q + R * 0.18; if (Math.hypot(X, Y) < R - 8 * d) badge(x, L, R + X, R + Y, 8 * d); } for (const p of pins) put(p, 3.6, '#f28a22', false); if (at) put(at, 5.6, '#ff9a2e', true);
     x.save(); x.translate(R, R * 1.18); x.rotate(a - me.yaw); x.beginPath(); x.moveTo(0, -8 * d); x.lineTo(5.6 * d, 6 * d); x.lineTo(0, 3 * d); x.lineTo(-5.6 * d, 6 * d); x.closePath(); x.fillStyle = '#3a9bff'; x.fill(); x.lineWidth = 1.6 * d; x.strokeStyle = '#fff'; x.stroke(); x.restore();
   }
 }

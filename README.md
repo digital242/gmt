@@ -100,7 +100,7 @@ T, Y, N, G and U are there for testing. The story change happens by itself at th
 
 Press T to be grown.
 
-1. **The whole map.** Press M and turn the wheel all the way out. Drag it. Click any empty place: a blue mark appears, and a blue line runs there along the roads, on the map and on the small round map in the corner.
+1. **The whole map.** Press M. The legend on the left says what each picture means: police stations, the military base, hospitals, fire brigades, the airport, the port and more. Press one to be led to the nearest. Then turn the wheel all the way out. Drag it. Click any empty place: a blue mark appears, and a blue line runs there along the roads, on the map and on the small round map in the corner.
 2. **The town.** Leave the old walls by any of the four gates. South of the great gate is the sea road, and behind it the beach. Walk into the water: far out, a current turns you round. A car or a bike is pushed back onto the sand.
 3. **The jungle.** Take the Bijlee north. The road runs through Morgaon, one of three villages. The dirt track is west of it.
 4. **The mountain.** Mark Baagh Pahad on the map and follow the line over the hairpins to the top.
@@ -208,7 +208,7 @@ To skip ahead, press T to grow up and Y for money: the first press of Y also fre
 npm test
 ```
 
-191 checks on the town, the city and what lies below, the districts and the map, movement, driving, the big map and its bridges, the sea, the roads a cab takes, shops, helmets, fines, theft and what people drop, fighting, training, story, the childhood, Rane, Kharghar's crowds, traffic and story, the garage, the haveli and saving.
+211 checks on the town, the city and what lies below, the districts and the map, movement, driving, the big map and its bridges, the sea, the roads a cab takes, shops, helmets, fines, theft and what people drop, fighting, training, story, the childhood, Rane, Kharghar's crowds, traffic and story, the garage, the haveli and saving.
 
 ```bash
 npm run build && npm run test:browser
