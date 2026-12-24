@@ -1,6 +1,6 @@
 # Credits and licences
 
-Everything that ships in the game may be used, changed, shared and sold by anyone, free of charge. Two things need care: the gym must keep its credit, and the hero's faces depend on the point below about the character sheets.
+Everything that ships in the game may be used, changed, shared and sold by anyone, free of charge. Three things need care: the gym must keep its credit, the hero's faces depend on the point below about the character sheets, and the point about the street map and the Thermodrain name.
 
 | What | Where it comes from | Licence |
 | --- | --- | --- |
@@ -17,6 +17,12 @@ Everything that ships in the game may be used, changed, shared and sold by anyon
 The font licence has one condition: Inter may be bundled with and sold as part of a product, but not sold on its own.
 
 The gym's licence has one condition: whoever shares the game or the model must keep Kristen Brown's credit, the link to the licence, and the note that it was changed. The game shows them on its settings page.
+
+## The street map and Thermodrain
+
+The coast and the main roads of Kharghar follow a picture of a street map supplied by the project's owner, traced at a much smaller scale; the lanes, plots and houses between them are this project's own. The picture did not say where its data came from. If it was drawn from OpenStreetMap, as many such pictures are, this credit applies: map data © OpenStreetMap contributors, Open Database License, [openstreetmap.org/copyright](https://www.openstreetmap.org/copyright).
+
+The manhole covers, gratings and billboards show the products, name and website of Thermodrain. They were added at the owner's request and drawn by this repository's code after photographs, a logo and a design of the Thermodrain app that the owner supplied. The two app screens in `src/world/app-screens.js` are pictures taken from that design. The words on the billboards come from [frpmanholecover.com](https://www.frpmanholecover.com). The code that draws them is free like the rest; the Thermodrain name, logo and app screens remain their maker's, and anybody who builds a game of their own from this one should ask, or take it out.
 
 ## The character sheets and clothes
 

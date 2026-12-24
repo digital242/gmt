@@ -5,6 +5,7 @@ import { TRIM, mul, prop, solid, tree } from './build.js';
 import { groundHeight, terrainRaw } from './layout.js';
 import { AVES_X, AVES_Z, FLOORS, FRONT, KERB, LIFT, PLACES, POSTS, ROAD, TOWERS, plot, span } from './metro-plan.js';
 import { METRO_STATE as NOW } from './metro-state.js';
+import { BOARDS } from './billboards.js';
 import { ROOMS } from './showroom-plan.js';
 import { shop } from './showroom-build.js';
 
@@ -66,7 +67,7 @@ function shops(out, p, w, h, n0 = 0) {
 function roofline(out, p, top, rng, hex) {
   const S = out.shell, D = out.detail, { x0, x1, z0, z1 } = p; S.poly('slab', [[x0, top, z1], [x1, top, z1], [x1, top, z0], [x0, top, z0]], [0, 1, 0], 0x8a867c); for (const [a, b, c, d] of [[x0, z0, x1, z0 + 0.3], [x0, z1 - 0.3, x1, z1], [x0, z0, x0 + 0.3, z1], [x1 - 0.3, z0, x1, z1]]) { S.box('slab', a, top, b, c, top + 1, d, mul(hex, 0.9)); solid(out, a, top, b, c, top + 1, d); }
   const a = rng.range(x0 + 5, x1 - 10), b = rng.range(z0 + 5, z1 - 10); S.box('slab', a, top, b, a + 5, top + 3.2, b + 4.5, mul(hex, 0.8)); solid(out, a, top, b, a + 5, top + 3.2, b + 4.5); for (let i = 0; i < 3; i++) { const x = rng.range(x0 + 2, x1 - 3), z = rng.range(z0 + 2, z1 - 3); if (i === 0) { D.lathe('paint', x, top + 0.8, z, [[1, 0], [1, 1.5], [0.75, 1.8], [0, 1.95]], rng.chance(0.5) ? 0x22252a : 0x2f5d8a, 12); for (const [u, v] of [[-0.7, -0.7], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7]]) D.rod('dark', [x + u, top, z + v], [x + u, top + 0.85, z + v], 0.05, 0x3a3532); } else { D.box('metal', x, top, z, x + 1.6, top + 1.1, z + 1.1, 0x9a9e9e); D.lathe('dark', x + 0.8, top + 1.1, z + 0.55, [[0.4, 0], [0.4, 0.06], [0, 0.06]], 0x2a2c2e, 12); } }
-  if (rng.chance(0.45)) { const w = new Wall(S, p.faces[0] ?? 'S', x0, x1, z0, z1), u = w.len / 2; for (const s of [-1, 0, 1]) S.rod('metal', w.at(u + s * 4, top, -1.6), w.at(u + s * 4, top + 6.6, -1.6), 0.09, 0x4a4e52, 6); w.box('dark', u - 5.2, u + 5.2, top + 2.2, top + 6.8, -1.62, -1.5, 0x3a3d40, { skip: '' }); out.signs.push({ text: ADS[p.seed % ADS.length], at: w.at(u, top + 4.5, -1.4), n: w.n, w: 10, h: 4.2, bg: TINT[p.seed % 6], fg: '#f4e3bd', lit: true, far: true }); }
+  if (rng.chance(0.45)) { const w = new Wall(S, p.faces[0] ?? 'S', x0, x1, z0, z1), u = w.len / 2; for (const s of [-1, 0, 1]) S.rod('metal', w.at(u + s * 4, top, -1.6), w.at(u + s * 4, top + 6.6, -1.6), 0.09, 0x4a4e52, 6); w.box('dark', u - 5.2, u + 5.2, top + 2.2, top + 6.8, -1.62, -1.5, 0x3a3d40, { skip: '' }); out.signs.push({ ...(p.seed % 5 < 2 && { ad: BOARDS[p.seed % 7] }), text: ADS[p.seed % ADS.length], at: w.at(u, top + 4.5, -1.4), n: w.n, w: 10, h: 4.2, bg: TINT[p.seed % 6], fg: '#f4e3bd', lit: true, far: true }); }
 }
 /** Glass over a stone base, with fins, and a set-back at the top. */
 export function office(out, p) {

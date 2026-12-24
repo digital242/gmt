@@ -2,7 +2,7 @@
 
 A third-person, story-driven open world, built in phases on one persistent city. The city under the city is called Neeche.
 
-**This is phase 9.** The town is Dheradhun. The city at the other end of the road is Kharghar.
+**This is phase 10, the big map.** The town is Dheradhun. The city across the water is Kharghar.
 
 | Phase | What it added |
 | --- | --- |
@@ -15,10 +15,22 @@ A third-person, story-driven open world, built in phases on one persistent city.
 | 7 | The east gate, the road through the rock, and Kharghar: towers, crowds, traffic, robberies and accidents; and Hedzi's father, Devraj Kesari, at the top of his own tower, whom he beats, forgives, and builds an empire with |
 | 8 | The river gate, and four districts of Neeche behind it: Rang Bazaar, Jhoola, the black docks and the palace moat, with three seals to win; a map of the whole game with every side mission; a phone for cabs, deliveries and backup; two showrooms and a helmet shop; twelve more vehicles to own, six of them super bikes; ten commuter bikes and scooters in the traffic, which can be stolen; traffic police; and beaten enemies who drop money, weapons, car keys and odds and ends |
 | 9 | The inside of the palace: five rooms behind the door, the last line of the song to collect and to sing, a clerk, a flooded room, a stair that climbs out of the floor, a watchman, and Hedzi's mother; a clothes shop with fifteen outfits and five pieces of gear; a phone that looks and unlocks like one |
+| 10 | One big country, about 6.5 by 6 km, drawn after a street map: Kharghar in 21 districts on curved streets, with a coast, a round bay, a sea link, lakes, hills, an airport, an airfield, a port and an island; Dheradhun grown out through its four gates to a beach; jungle, a mountain with a road over the top, three villages and a dirt track; more than 9,700 houses; traffic, people and cabs on every street; a black map with white roads, a mark you can set anywhere, and a blue line to follow; Thermodrain covers, gratings and billboards |
 
 Phase 5 also brings lamps that light streets and rooms at night, sleeping to change the time of day, and a small marker over whatever you are asked to go to. Phase 4 also brought: the opening scene and the 24 years with Iqbal; Hedzi as the hero, at two, as a boy and as a grown man; three sets of clothes with cloaks that move; the gym, where his body changes; Meera, Zoya and Anaya; a new fighting style; five weapons with health and stamina bars; every vehicle in town to drive; and new lighting.
 
-The story ends when Hedzi forgives his father and the two of them start the empire together, at the top of the tower in Kharghar. There is no chapter after that. Still to come, only after approval: a last polish. It has not been started.
+The story ends when Hedzi forgives his father and the two of them start the empire together, at the top of the tower in Kharghar. There is no chapter after that.
+
+Still to come, each only after approval:
+
+- **Phase 11:** the famous places (beach, grand hotel, sea gate, station, sea road), a richer crowd, and temples, mosques and churches to visit.
+- **Phase 12:** a metro, trains, farms and animals.
+- **Phase 13:** bikes with real physics, first person, fuel, the rider group on the mountain, an off-road tournament, ziplining, bungee jumping and paragliding.
+- **Phase 14:** planes, helicopters, parachutes and the military base.
+- **Phase 15:** the city's services and the slum.
+- **Phase 16:** the film at the end, and a last polish.
+
+The airport, the base, the port, the slum and the dirt track are only built as places so far. Nothing happens in them yet.
 
 ## Engine
 
@@ -67,7 +79,7 @@ Open the address it prints. `npm run build` writes the finished game to `dist`, 
 | Drive: handbrake | Space | A | Brake |
 | Walk or run | Q | R3 | |
 | Change clothes, and put gear on or off | O or the phone, the wardrobe, or in settings | in settings | in settings |
-| The map: both cities, Neeche, the story and every side mission; click one to follow it | M | Back or D-pad down | Map |
+| The map: the whole country, Neeche, the story and every side mission; click one to follow it, or click any place to be shown the way there | M | Back or D-pad down | Map |
 | The phone: cab, a vehicle brought to you, backup, clothes and gear | P | | Phone |
 | In a cab: hurry the driver, stop here | hold Space, E | A, X | hold Brake, the gold button |
 | In a boat: go, slow, steer, cut the engine | W, S, A and D, Space | as in a car | as in a car |
@@ -76,13 +88,26 @@ Open the address it prints. `npm run build` writes the finished game to `dist`, 
 | Change age, child or grown (preview) | T | | |
 | As a boy or a teenager: let the years go on | T | | |
 | Tear all five ledgers, so that Rane comes (preview) | N | | |
-| Go straight to the road outside Kharghar (preview) | G | | |
+| Go straight to the end of the bridge to Kharghar (preview) | G | | |
 | Go straight to the river gate in Neeche; pressed again there, to the palace door with the song already learnt (preview) | U | | |
 | Rs 1,000 and the key to the garage (preview) | Y | | |
 | Show world streaming | F3 or ` | | |
 | Pause, controls and settings | Esc, H or F1 | Start | II |
 
 T, Y, N, G and U are there for testing. The story change happens by itself at the stepwell gate.
+
+## Play test of phase 10, about twenty-five minutes
+
+Press T to be grown.
+
+1. **The whole map.** Press M and turn the wheel all the way out. Drag it. Click any empty place: a blue mark appears, and a blue line runs there along the roads, on the map and on the small round map in the corner.
+2. **The town.** Leave the old walls by any of the four gates. South of the great gate is the sea road, and behind it the beach. Walk into the water: far out, a current turns you round. A car or a bike is pushed back onto the sand.
+3. **The jungle.** Take the Bijlee north. The road runs through Morgaon, one of three villages. The dirt track is west of it.
+4. **The mountain.** Mark Baagh Pahad on the map and follow the line over the hairpins to the top.
+5. **The bridge.** Drive east from the town to Kharghar. G puts you at its far end.
+6. **The city.** Mark the airport, then the port, then the military area on the island. Every one can be driven to, over the sea link and the long bridge. Get out anywhere: the streets have traffic and people.
+7. **Look down and up.** Thermodrain covers lie in the streets of the town and the city, the long gratings at the edge of the main roads and across the lion square. Their billboards stand by the main roads and on some roofs.
+8. **An old saved game.** It still opens. Whoever stood in Kharghar stands in the same spot of Kharghar.
 
 ## Play test of phase 9, about twenty-five minutes
 
@@ -183,7 +208,7 @@ To skip ahead, press T to grow up and Y for money: the first press of Y also fre
 npm test
 ```
 
-191 checks on the town, the city and what lies below, the districts and the map, movement, driving, the roads a cab takes, shops, helmets, fines, theft and what people drop, fighting, training, story, the childhood, Rane, Kharghar's crowds, traffic and story, the garage, the haveli and saving.
+191 checks on the town, the city and what lies below, the districts and the map, movement, driving, the big map and its bridges, the sea, the roads a cab takes, shops, helmets, fines, theft and what people drop, fighting, training, story, the childhood, Rane, Kharghar's crowds, traffic and story, the garage, the haveli and saving.
 
 ```bash
 npm run build && npm run test:browser
@@ -193,10 +218,11 @@ Plays the built game in Chromium, 31 checks: the story from the small child to t
 
 ## How the world works
 
-- One scene and one coordinate space. Neeche lies straight under Dheradhun, about 55 metres down. Ground, streets and houses come from plans (`layout.js`, `metro-plan.js`, `below-plan.js` and `deep-plan.js` in `src/world`), so a place is identical each time it is built.
+- One scene and one coordinate space. Neeche lies straight under Dheradhun, about 55 metres down. Ground, streets and houses come from plans (`atlas.js`, `layout.js`, `metro-plan.js`, `below-plan.js` and `deep-plan.js` in `src/world`), so a place is identical each time it is built.
 - 40 m chunks are built in small time slices around the player and dropped behind (`src/world/streamer.js`). The stair is long enough for the city below to be built before you see it.
 - Growing up changes the year. Chunks are replaced in place, nearest first. No scene is swapped.
-- Dheradhun and Kharghar share one map. The road between them runs in a cutting through the rock, and houses close the city's edge on every side. Below, it ends at rock, water and the shut door of the palace. Nothing invisible stops the player.
+- Everything stands on one map. Its land, water, roads and plots are numbers in `src/world/atlas-data.js`, read by `atlas.js`; `land-build.js` turns them into streets at any angle. The country ends at the sea on every side, and a current carries swimmers back. Below, it ends at rock, water and the shut door of the palace. No wall is invisible.
+- What lies further off than the built streets is drawn as plain land, blocks and water in the colour of the haze (`land-view.js`).
 - Fights happen in the street you are standing in. Losing one never reloads or fades.
 - The crowd of Kharghar, riders included, is drawn as copies: each of six people is walked once through their own steps, the bones are kept in a small table, and the graphics card moves the rest. Traffic is drawn the same way.
 - Whoever you call on the phone drives to you along the same roads (`src/vehicles/ways.js`). They start out of sight, slow down for people and cars, and go home again.

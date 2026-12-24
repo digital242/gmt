@@ -1,4 +1,4 @@
-// Mayabhai: The Redemption of Childhood. Phase 9: the last line of the song, the palace door, and whoever has been singing behind it.
+// Mayabhai: The Redemption of Childhood. Phase 10: one big country round the town and the city, with roads to every part of it.
 import * as THREE from 'three';
 import { clamp, damp, smooth, wrapAngle } from './core/math.js';
 import { Crew } from './combat/crew.js';
@@ -51,6 +51,7 @@ import { Puffs } from './world/puffs.js';
 import { Sky, TIME } from './world/sky.js';
 import { Skyline } from './world/skyline.js';
 import { LandView } from './world/land-view.js';
+import { screens } from './world/app-screens.js';
 import { paintCovers } from './world/covers.js';
 import { Lens } from './world/lens.js';
 import { Metropolis } from './world/metropolis.js';
@@ -470,6 +471,7 @@ function simulate(dt, inp) {
   else if (b) { const mode = animate(dt, b, hero, era || youth.age === 'teen' ? veer : null, col, { still: hold ? 9 : still, ready: fight > 0 && (aim !== null || sp < 0.3), look: look * (still > 0.4 || hero.mode === 'hang' ? 0.8 : 0.3), onStep: (v) => { audio.step(hero.crouching ? v * 0.4 : v, hero.stage === 'baby' ? 'baby' : 'adult'); if (hero.depth > 0.1) audio.splash(0.12); } }); if (era && veer.armed > 0) gang.arm(b, mode, veer.weapon ?? 'lathi'); }
   { const e = cam.cam.position, near = metro.here ? garage?.list ?? [] : []; metro.update(dt, { era: era && started && !change, pos: p, cam: { x: e.x, z: e.z, ...f }, riding: garage?.ride ?? null, folk: metro.here ? [...crew.men.filter((m) => !m.away), ...(calls?.allies ?? []), ...(mate.here && mate.mode !== 'ride' ? [mate] : [])] : [], parked: near, quiet: (metro.crowd.room = khar.stage === 'thrown' && !crew.extra.some((m) => !m.out) ? { x: 2574.5, z: 31, r: 7.5 } : null, !crew.hold) && !khar.fighting && fight <= 0 && !drill && !['asked', 'lane', 'meet', 'beaten', 'mercy'].includes(khar.stage) && hero.pos.y < 12 }); for (const [c, q] of metro.traffic.cues.splice(0)) if (c === 'hoot') audio.hoot(q.kind, Math.hypot(q.pos.x - p.x, q.pos.z - p.z)); audio.hum(metro.here && !paused ? Math.max(0.12, 1 - Math.max(0, p.y - 4) / 90) : 0); if (metro.here) metro.draw({ x: e.x, z: e.z, ...f }, clock); }
   if (era && garage) below(dt, view); if (youth.age) { years(dt, view); if (film) { gang.done(); return; } } if (era && garage) company(dt); gang.done();
+  if (hero.adrift > 0.5 && hero.mode === 'swim' && (drifted -= dt) <= 0) { drifted = 14; ui.caption('The current turns you round. It has done this before', 3.5); }
   if (hero.mode === 'swim') { const beat = Math.floor(clock * (sp > 0.5 ? 1.05 : 0.5)); if (beat !== stroke) { stroke = beat; audio.splash(hero.under ? 0.04 : 0.1 + sp * 0.05); } }
   gym.update(era, p); near = era && started && !change && !drill && !garage?.ride && ((hero.mode === 'ground' && hero.grounded) || hero.mode === 'swim') && veer.free ? garage.nearest(p) : null; if (hero.mode === 'swim' && !near?.spec.boat) near = null; for (const g of counter) g.visible = era === 1 && Math.abs(p.x - 2494) < 70 && Math.abs(p.z - 30) < 70; if (near?.kind === 'car' && !story.hired) near = null; act = youth.age && started && !drill ? youth.offer({ hero: veer }, youthDeeds) : era && started && !change && !drill && !film ? offer() : null; if (era && !greeted && !drill && indoors(p)) { greeted = true; ui.caption(who === 'veer' ? 'The gym Iqbal always said you had no money for' : 'It smells of iron and effort', 4); }
   // Story beats are places, not levels: they only watch where you are.
@@ -574,7 +576,7 @@ function following() { if (!chart.tracked || !['quiet', 'after', 'done'].include
 /** Somebody up in the daylight remembers a piece of it. */
 function ask(k) { palace.tell(k); goalT = 0; }
 const knows = () => !['wait', 'road', 'bank', 'asked', 'thrown', 'lane'].includes(khar.stage); // has he met Nargis?
-let goalT = 0, later = 0, greeted = false; const shaft = (p) => isBelow(p.x, p.z, p.y) && p.y > -50 && Math.max(Math.abs(p.x), Math.abs(p.z + 44)) < 10;
+let drifted = 0, goalT = 0, later = 0, greeted = false; const shaft = (p) => isBelow(p.x, p.z, p.y) && p.y > -50 && Math.max(Math.abs(p.x), Math.abs(p.z + 44)) < 10;
 function cue(c) {
   const car = garage.list[0].pos; if (c === 'horn') audio.horn(); else if (c === 'stop') { audio.skid(); audio.engine(null); cam.kick(0.5); const q = garage.list[0]; for (const [a, l] of [[1.4, 0.8], [1.4, -0.8], [-1.4, 0.8], [-1.4, -0.8]]) { const w = q.at(a, l); puffs.burst(w.x, car.y + 0.25, w.z, 4, { size: 1.1, speed: 1.4, life: 1.3 }); } } else if (c === 'mend') audio.spanner(); else if (c === 'chime') audio.chime(); else if (c === 'fit') { audio.chime(); doors.fitted = true; } else if (c === 'door') { audio.grind(3.4); cam.kick(0.6); for (let i = -2; i <= 2; i++) puffs.burst(i * 0.7, -11.7, -20.4, 4, { size: 1.1, speed: 0.7, life: 1.8, color: 0xb8a080 }); } else if (c === 'wheel') audio.ratchet(); else if (c === 'gate') audio.grind(4); else if (c === 'arrive') audio.arrive(); else if (c === 'starts') { audio.engine('car', 0.5, 1, 0); setTimeout(() => { if (!garage.ride) audio.engine(null); }, 1700); } else if (c === 'lullaby') { audio.lullaby(); ui.say(who === 'tara' ? 'You' : 'Tara', 'hums, looking at nothing. It is the song from the stepwell.', 7); }
   else if (c[0] === 'torn') { const [x, z] = c[1].book; puffs.paper(x, hero.pos.y + 0.8, z); audio.paper(); audio.chime(); works.earn(250, null); works.lines.push([`Under the ledger: ${rupees(250)}, this week’s takings from this street`, 5]); if (c[1] === crew.posts[0]) works.release(); keep(); }
@@ -741,7 +743,7 @@ function tick(now) {
 }
 
 // ------------------------------------------------------------------ start: the street is standing before the first picture is drawn
-await document.fonts.load('700 40px Inter'); { const { colour, slope } = paintCovers(), t = (c) => { const q = new THREE.CanvasTexture(c); q.anisotropy = 8; return q; }, M = materials.cover; M.map = t(colour); M.map.colorSpace = THREE.SRGBColorSpace; M.normalMap = t(slope); M.normalScale.set(1.1, 1.1); M.needsUpdate = true; } gang.furnish();
+await document.fonts.load('700 40px Inter'); { const { colour, slope } = paintCovers(), t = (c) => { const q = new THREE.CanvasTexture(c); q.anisotropy = 8; return q; }, M = materials.cover; city.covers = colour; city.screens = await screens().catch(() => null); M.map = t(colour); M.map.colorSpace = THREE.SRGBColorSpace; M.normalMap = t(slope); M.normalScale.set(1.1, 1.1); M.needsUpdate = true; } gang.furnish();
 hero.setStage('baby'); hero.teleport(SPAWN.x, SPAWN.z, SPAWN.yaw); origin = snapshot(); const resume = shelf.auto;
 if (resume) { // the title stands over the very place you stopped
   Object.assign(ESTATE, resume.estate); const p = resume.hero.pos; city.setEra(resume.era); DEEP.mended = !!resume.deep?.fixed?.every(Boolean); DEEP.free = resume.deep?.palace?.her === 2; if (p.y > -5) city.prime(p.x, p.z); else for (let i = 0; i < 400 && !city.readyBelow(p.x, p.z, 60); i++) city.update(p.x, p.z, 60, p.y); hero.setStage(resume.era ? 'adult' : resume.youth?.age ?? 'baby'); Object.assign(hero.pos, p); who = ''; sky.set(resume.t); sky.bakeReflections(); cam.stage(resume.era ? 'adult' : resume.youth?.age ?? 'baby'); cam.snap(p, resume.cam.yaw); cam.pitch = resume.cam.pitch; cam.shot = p.y > -4 && !resume.film ? 1 : 0; waking = resume; $('#begin').textContent = `Move to go on. ${String(resume.place).slice(0, 60)}`;

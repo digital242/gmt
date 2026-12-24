@@ -37,6 +37,7 @@ export const FLOOR = 3.3;
 /** These can be driven, so they are never part of the street: see vehicles/fleet.js. */
 const WHEELS = new Set(['rickshaw', 'wagon', 'van']);
 export function* buildChunk(ci, cj, era) {
+  MAKERS.fill?.();
   if (ci >= 60 && ci < 70 && cj >= -4 && cj < 6) { const got = yield* buildMetro(ci, cj, era); gridCovers(got, ci, cj); return got; }
   const out = { shell: new Batch(), detail: new Batch(), boxes: [], signs: [], terrain: terrain(ci, cj) };
   yield;
@@ -401,4 +402,4 @@ function lowGate(out, { x, z, half, axis }) {
   bar(-door - 0.16, door + 0.16, sill - 0.04, sill + 0.14, 0.05, TRIM, { skip: '' }); for (const s of [-1, 1]) bar(s < 0 ? -door - 0.16 : door, s < 0 ? -door : door + 0.16, lo - 0.3, sill - 0.04, 0.05, TRIM); bar(-h, h, top, top + 0.1, 0.07, TRIM, { skip: '' });
 }
 
-Object.assign(MAKERS, { groundHeight: (x, z, y) => groundHeight(x, z, y), turned, taken, turnBox, house, prop, tree, solid, facade, flats, office, lamp });
+MAKERS.fill = () => { MAKERS.fill = null; Object.assign(MAKERS, { groundHeight: (x, z, y) => groundHeight(x, z, y), turned, taken, turnBox, house, prop, tree, solid, facade, flats, office, lamp }); };

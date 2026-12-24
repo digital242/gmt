@@ -23,6 +23,7 @@ export const NODES = [], EDGES = [];
 }
 const G = 32, segs = new Map(), key = (i, j) => (i + 512) * 1024 + j + 512;
 for (const e of EDGES) for (let i = 1; i < e.pts.length; i++) { const a = e.pts[i - 1], b = e.pts[i], r = 22, q = { e, a, b, dx: b.x - a.x, dz: b.z - a.z, l2: (b.x - a.x) ** 2 + (b.z - a.z) ** 2 }; for (let u = Math.floor((Math.min(a.x, b.x) - r) / G); u <= Math.floor((Math.max(a.x, b.x) + r) / G); u++) for (let v = Math.floor((Math.min(a.z, b.z) - r) / G); v <= Math.floor((Math.max(a.z, b.z) + r) / G); v++) { const k = key(u, v); if (!segs.has(k)) segs.set(k, []); segs.get(k).push(q); } }
+const raised = new Set(); for (const [k, L] of segs) if (L.some((q) => q.a.up > 0 || q.b.up > 0)) raised.add(k);
 export const segsAt = (x, z) => segs.get(key(Math.floor(x / G), Math.floor(z / G))) ?? [];
 const hit = { e: null, d: 1e9, gap: 1e9, x: 0, z: 0, s: 0, up: 0 };
 /** The road whose edge is closest to a point, as far as fourteen metres away: { e, d: to its middle, gap: to its edge, x, z, s, up }. Always the same object. but: a road that does not count. */
@@ -35,7 +36,7 @@ export function along(e, s) { const P = e.pts; let a = 0, b = P.length - 1; s = 
 export function cuts(e) {
   if (e.cuts) return e.cuts; const n = Math.max(1, Math.round(e.len / 4)), out = []; for (let i = 0; i <= n; i++) { const s = (i / n) * e.len, p = along(e, s), a = along(e, s - 2.5), b = along(e, s + 2.5), dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1; out.push({ x: p.x, z: p.z, up: p.up, y: level(e, s, p.x, p.z) + p.up, s, nx: -dz / l, nz: dx / l }); }
   /* a small street gives way to a big one: where they meet it lies as high as the other */
-  for (const k of out) { if (k.up > 0) continue; const q = roadAt(k.x, k.z, e); if (q.e && !q.e.up && q.e.c !== e.c && q.gap < 7 && ({ 0: 0, 1: 1, 4: 2, 2: 3, 3: 4 }[q.e.c] > { 0: 0, 1: 1, 4: 2, 2: 3, 3: 4 }[e.c])) k.y = lerp(level(q.e, q.s, q.x, q.z), k.y, smooth(-1, 7, q.gap)); } return (e.cuts = out);
+  for (const k of out) { const y = deck(k.x, k.z); if (y > -1e8) { k.y = y; continue; } if (k.up > 0) continue; const q = roadAt(k.x, k.z, e); if (q.e && !q.e.up && q.e.c !== e.c && q.gap < 7 && ({ 0: 0, 1: 1, 4: 2, 2: 3, 3: 4 }[q.e.c] > { 0: 0, 1: 1, 4: 2, 2: 3, 3: 4 }[e.c])) k.y = lerp(level(q.e, q.s, q.x, q.z), k.y, smooth(-1, 7, q.gap)); } return (e.cuts = out);
 }
 
 // ------------------------------------------------------------------ the dirt track in the jungle
@@ -92,10 +93,16 @@ function wet(x, z, h) {
 }
 /** The ground outside the walls of the old town, roads and all. */
 export function country(x, z) {
-  const k = cityAt(x, z); if (k >= 1 && shore(x, z) > 8 && lake(x, z) < -8 && hill(x, z) <= 0) return PLAIN; let h = wet(x, z, open(x, z)); const q = roadAt(x, z); if (q.e && q.gap < 14 && q.up < 0.3) h = lerp(level(q.e, q.s, q.x, q.z), h, smooth(4.4, 14, q.gap)); if (k < 1) { const d = dirtAt(x, z); if (d && d.gap < 8 && !(q.e && q.gap < 3)) { const on = graded(d.x, d.z) + (d.lap ? humps(d.s) : 0); h = lerp(on - 0.06 * smooth(0, -2, d.gap), h, smooth(0.4, 8, d.gap)); } } return h;
+  const k = cityAt(x, z); if (k >= 1 && shore(x, z) > 8 && lake(x, z) < -8 && hill(x, z) <= 0) return PLAIN; let h = wet(x, z, open(x, z)); const q = roadAt(x, z); if (q.e && q.gap < 14) { const y = level(q.e, q.s, q.x, q.z); h = lerp(q.up < 0.3 ? y : Math.min(h, y), h, smooth(4.4, 14, q.gap)); } if (k < 1) { const d = dirtAt(x, z); if (d && d.gap < 8 && !(q.e && q.gap < 3)) { const on = graded(d.x, d.z) + (d.lap ? humps(d.s) : 0); h = lerp(on - 0.06 * smooth(0, -2, d.gap), h, smooth(0.4, 8, d.gap)); } } return h;
 }
 /** The top of a road where it has been lifted off the ground, or -Infinity. */
-export function deck(x, z) { const L = segsAt(x, z); let y = -Infinity; for (const q of L) { if (!q.e.up) continue; const t = q.l2 ? clamp(((x - q.a.x) * q.dx + (z - q.a.z) * q.dz) / q.l2, 0, 1) : 0, up = q.a.up + (q.b.up - q.a.up) * t; if (up < 0.03) continue; const px = q.a.x + q.dx * t, pz = q.a.z + q.dz * t; if (Math.hypot(x - px, z - pz) <= q.e.half + Math.max(1.2, q.e.path) + 0.15) y = Math.max(y, level(q.e, q.a.s + (q.b.s - q.a.s) * t, px, pz) + up); } return y; }
+export function deck(x, z) {
+  /* where two raised roads run into each other the height between them is shared out, so that nobody meets a step */
+  if (!raised.has(key(Math.floor(x / G), Math.floor(z / G)))) return -Infinity; let any = false, sum = 0, all = 0, e = null, d = 0, up = 0, at = 0, px = 0, pz = 0; const done = () => { if (!e) return; const w = e.half + Math.max(1.2, e.path) + 0.15 - d; if (w > 0) { sum += w * w * (level(e, at, px, pz) + up); all += w * w; any ||= up > 0.03; } };
+  for (const q of segsAt(x, z)) { const t = q.l2 ? clamp(((x - q.a.x) * q.dx + (z - q.a.z) * q.dz) / q.l2, 0, 1) : 0, X = q.a.x + q.dx * t, Z = q.a.z + q.dz * t, l = Math.hypot(x - X, z - Z); if (q.e !== e) { done(); e = q.e; d = 1e9; } if (l < d) { d = l; up = q.a.up + (q.b.up - q.a.up) * t; at = q.a.s + (q.b.s - q.a.s) * t; px = X; pz = Z; } } done(); return any ? sum / all : -Infinity;
+}
+/** Which way the land is from here, for whatever the sea is carrying back to it. */
+export function ashore(x, z) { const a = shore(x + 9, z) - shore(x - 9, z), b = shore(x, z + 9) - shore(x, z - 9), l = Math.hypot(a, b); return l > 0.01 ? { x: a / l, z: b / l } : { x: 0, z: 0 }; }
 export const wetAt = (x, z) => (shore(x, z) < 14 ? SEA : lake(x, z) > -8 ? POND : -Infinity);
 export { walled };
 
@@ -104,14 +111,14 @@ export { walled };
 export const PLACES = [], PLACE_CELL = 40; const plots = new Map(), greens = new Map(), at = (m, x, z, q) => { const k = key(Math.floor(x / 40), Math.floor(z / 40)); if (!m.has(k)) m.set(k, []); m.get(k).push(q); };
 export const plotsIn = (i, j) => plots.get(key(i, j)) ?? [], greensIn = (i, j) => greens.get(key(i, j)) ?? [];
 { const rnd = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
-  DATA.lots.split(';').forEach((s, id) => { const [x, z, w, d, yaw, zone, f] = nums(s), q = { id, x: x / 10, z: z / 10, w: w / 10, d: d / 10, yaw: yaw / 1000, zone: ZONES[zone], faces: ['N', 'S', 'E', 'W'].filter((_, i) => f & (1 << i)) }, r = rnd(id), big = Math.min(q.w, q.d), swell = 0.5 + 0.5 * Math.sin(q.x / 260 + 2) * Math.sin(q.z / 330);
+  DATA.lots.split(';').forEach((s, id) => { const [x, z, w, d, yaw, zone, f] = nums(s), q = { id, x: x / 10, z: z / 10, w: w / 10 - 0.5, d: d / 10 - 0.5, yaw: yaw / 1000, zone: ZONES[zone], faces: ['N', 'S', 'E', 'W'].filter((_, i) => f & (1 << i)) }, r = rnd(id), big = Math.min(q.w, q.d), swell = 0.5 + 0.5 * Math.sin(q.x / 260 + 2) * Math.sin(q.z / 330);
     q.floors = { port: 2 + Math.floor(r * 2), poor: 1 + (r > 0.55 ? 1 : 0), glass: Math.round(big > 17 ? 9 + r * r * 10 + swell * 3 : 5 + r * 4), villa: 2 + Math.floor(r * 3), mid: Math.round(big > 14 ? 5 + r * r * 7 + swell * 3 : 3 + r * 3), old: 2 + Math.floor(r * 3.4), town: r < 0.3 ? 1 : r < 0.78 ? 2 : 3, village: 1 }[q.zone]; PLACES.push(q); at(plots, q.x, q.z, q); });
   for (const s of DATA.greens.split(';')) { const [x, z, r] = nums(s); at(greens, x, z, { x, z, r }); } }
 
 // ------------------------------------------------------------------ what people call it
-export const DISTRICTS = [['Naya Kharghar', 2700, -3750], ['Machhi Colony', 2260, -3330], ['Gulmohar', 2560, -3180], ['The Glass Mile', 3050, -2880], ['Moti Nagar', 3420, -3080], ['Lake View', 4180, -3300], ['Purab Nagar', 4520, -3560], ['Station Road', 3820, -2650], ['Highway Colony', 4250, -2560], ['Sagar Nagar', 2420, -2060], ['Bada Bazaar', 2800, -2000], ['Teen Batti', 3380, -1960], ['Chandni Chowk', 3780, -2040], ['Tara Nagar', 4240, -1820], ['Purana Kharghar', 2760, -1220], ['Mill Road', 3080, -1160], ['Hill Road', 4300, -1380], ['Race Course', 2540, -620], ['Dock Road', 2960, -540], ['South Point', 2640, 520], ['Malabar', 2160, 0], ['The Far Shore', 4960, -1600]];
+export const DISTRICTS = [['Naya Kharghar', 2700, -3750], ['Machhi Colony', 2260, -3330], ['Gulmohar', 2560, -3180], ['The Glass Mile', 3050, -2880], ['Moti Nagar', 3420, -3080], ['Lake View', 4180, -3300], ['Purab Nagar', 4520, -3560], ['Station Road', 3820, -2650], ['Highway Colony', 4250, -2560], ['Sagar Nagar', 2540, -2060], ['Bada Bazaar', 2800, -2000], ['Teen Batti', 3380, -1960], ['Chandni Chowk', 3780, -2040], ['Tara Nagar', 4240, -1820], ['Purana Kharghar', 2760, -1220], ['Mill Road', 3080, -1160], ['Hill Road', 4300, -1380], ['Race Course', 2540, -620], ['Dock Road', 2960, -540], ['South Point', 2640, 520], ['Malabar', 2160, 0], ['The Far Shore', 4960, -1600]];
 /** The name of a place in the open country or the new city, for the map, the phone and the list of saved games. */
 export function regionName(x, z, y = 0) {
-  const d = shore(x, z), top = deck(x, z); if (top > -1e8 && y > top - 1.5 && d < 0) return x < 2150 && z > -200 ? 'The bridge to Kharghar' : x < 2500 ? 'The sea link' : 'The long bridge'; if (d < -2) return 'In the sea'; const v = VILLAGES.find((q) => Math.hypot(q.x - x, q.z - z) < q.r + 6); if (v) return v.name; if (cityAt(x, z) < 0.5) { const t = dirtAt(x, z); if (t && t.gap < 6 && t.lap) return 'The dirt track'; if (townAt(x, z) > -4) return z > 268 ? 'Samudra beach, Dheradhun' : 'Dheradhun'; if (d < 26) return 'The shore'; if (z > -160 && x > 0 && roadAt(x, z).gap < 8) return 'The road to Kharghar'; if (Math.hypot(x - PEAK.x, z - PEAK.z) < 330) return `${PEAK.name}, the mountain`; return z < -4260 ? 'The north range' : 'The jungle'; }
+  const d = shore(x, z), top = deck(x, z); if (top > -1e8 && y > top - 1.5 && d < 0) return x < 2150 && z > -200 ? 'The bridge to Kharghar' : x < 2500 ? 'The sea link' : 'The long bridge'; if (d < -2) return 'In the sea'; const v = VILLAGES.find((q) => Math.hypot(q.x - x, q.z - z) < q.r + 6); if (v) return v.name; if (cityAt(x, z) < 0.5) { const t = dirtAt(x, z); if (t && t.gap < 6 && t.lap) return 'The dirt track'; if (z > 262 && Math.abs(x) < 720 && d < 70) return 'Samudra beach, Dheradhun'; if (townAt(x, z) > -4) return 'Dheradhun'; if (d < 26) return 'The shore'; if (z > -160 && x > 0 && roadAt(x, z).gap < 8) return 'The road to Kharghar'; if (Math.hypot(x - PEAK.x, z - PEAK.z) < 330) return `${PEAK.name}, the mountain`; return z < -4260 ? 'The north range' : 'The jungle'; }
   for (const [P, n] of [[AIR, 'Kharghar airport'], [HELI, 'The airfield'], [BASE, 'The military area'], [POOR, 'Lal Basti']]) if (inside(P, x, z)) return n; if (PORTS.some((P) => inside(P, x, z))) return 'The port'; if (hill(x, z) > 0) return 'The hills'; if (lake(x, z) > 0) return 'In the lake'; let best = '', m = 1e9; for (const [n, a, b] of DISTRICTS) { const e = Math.hypot(a - x, b - z); if (e < m) { m = e; best = n; } } return `${best}, Kharghar`;
 }

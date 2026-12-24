@@ -1,5 +1,6 @@
 // Kinematic character movement shared by every life stage. Pure logic: no rendering, no DOM.
 import { clamp, damp, lerp, smooth, wrapAngle } from '../core/math.js';
+import { SEA, ashore, shore } from '../world/atlas.js';
 import { waterAt } from '../world/layout.js';
 
 export const BODY = {
@@ -153,6 +154,8 @@ export class Controller {
     const p = this.pos, v = this.vel, w = waterAt(p.x, p.z, p.y), rest = w - this.float; this.depth = w - p.y; this.under = this.depth > this.float + 0.35; this.sprinting = buttons.sprint && len > 0.1; this.airTime = 0;
     const top = this.sprinting ? 2.9 : 1.9, k = damp(3.4, dt); v.x += (wish.x * top - v.x) * k; v.z += (wish.z * top - v.z) * k;
     if (len > 0.05) this.yaw = wrapAngle(this.yaw + clamp(wrapAngle(Math.atan2(wish.x, wish.z) - this.yaw) * damp(5, dt), -0.2, 0.2));
+    // Far out there is a current, and it only knows the way back.
+    this.adrift = 0; if (w === SEA && Math.max(Math.abs(p.x), Math.abs(p.z)) > 190) { const d = shore(p.x, p.z), f = clamp((-d - 92) / 36, 0, 1); if (f > 0) { const q = ashore(p.x, p.z); this.adrift = f; v.x += q.x * f * 13 * dt; v.z += q.z * f * 13 * dt; } }
     // Hold to dive. Let go and you float back up by yourself: the water here is not out to get anyone.
     const vy = buttons.duck ? -1.9 : buttons.jump && this.under ? 2.4 : clamp((rest - p.y) * 2.4, -1.6, 1.25); v.y += (vy - v.y) * damp(4.5, dt);
     p.x += v.x * dt; p.z += v.z * dt; p.y = Math.min(p.y + v.y * dt, rest + 0.12);

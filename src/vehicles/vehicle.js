@@ -1,6 +1,7 @@
 // One car and one motorbike. Forgiving arcade handling on the real collision world. Pure logic: no rendering, no DOM.
 import { clamp, damp, wrapAngle } from '../core/math.js';
-import { groundHeight } from '../world/layout.js';
+import { SEA, ashore, shore } from '../world/atlas.js';
+import { groundHeight, waterAt } from '../world/layout.js';
 
 export const SPEC = {
   // discs: [distance ahead of the middle, radius] of the circles that stand in for the body.
@@ -66,7 +67,9 @@ export class Vehicle {
     // Slices short enough that nothing can be passed through.
     const n = Math.max(1, Math.ceil((Math.hypot(this.vel.x, this.vel.z) * dt) / 0.16)); for (let i = 0; i < n; i++) { this.pos.x += (this.vel.x * dt) / n; this.pos.z += (this.vel.z * dt) / n; this.#push(); }
 
-    const e = this.#ground(this.pos.y + S.low + 0.03); if (this.pos.y > e.y + 0.06 + Math.abs(v) * 0.012) { this.air += dt; this.vy -= 17 * dt; this.pos.y = Math.max(e.y, this.pos.y + this.vy * dt); if (this.pos.y === e.y) { this.hit = Math.max(this.hit, -this.vy * 0.4); this.dive -= this.vy * 0.012; this.air = this.vy = 0; } }
+    // The sea lets nobody drive into it: it takes hold of the wheels, lifts, and carries whatever it is back to the sand.
+    const w = Math.abs(this.pos.x) > 188 || Math.abs(this.pos.z) > 188 ? waterAt(this.pos.x, this.pos.z, this.pos.y) : -Infinity, deep = w - this.pos.y; this.awash = deep > 0.12 ? deep : 0; if (this.awash) { const k = 1 - damp(Math.min(3.4, deep * 4), dt); this.vel.x *= k; this.vel.z *= k; if (deep > 0.5 && w === SEA && shore(this.pos.x, this.pos.z) < 12) { const q = ashore(this.pos.x, this.pos.z), f = (deep > 1.1 ? 14 : 9) * dt; this.vel.x += q.x * f; this.vel.z += q.z * f; } if (deep > 0.95) { this.pos.y = w - 0.95; this.vy = 0; this.air = 0; } }
+    const e = this.#ground(this.pos.y + S.low + 0.03); if (this.awash > 0.9 && e.y < this.pos.y) { this.pitch *= 0.97; this.roll *= 0.97; } else if (this.pos.y > e.y + 0.06 + Math.abs(v) * 0.012) { this.air += dt; this.vy -= 17 * dt; this.pos.y = Math.max(e.y, this.pos.y + this.vy * dt); if (this.pos.y === e.y) { this.hit = Math.max(this.hit, -this.vy * 0.4); this.dive -= this.vy * 0.012; this.air = this.vy = 0; } }
     else { this.air = this.vy = 0; this.pos.y += (e.y - this.pos.y) * damp(e.y > this.pos.y ? 26 : 20, dt); }
     const t = damp(this.air > 0 ? 1.5 : 13, dt); this.pitch += (e.pitch - this.pitch) * t; this.roll += (e.roll - this.roll) * t;
     this.v = this.vel.x * Math.sin(this.yaw) + this.vel.z * Math.cos(this.yaw); this.spin += (this.v * dt) / 0.35; const a = clamp((this.v - v0) / dt, -14, 10);
