@@ -103,6 +103,14 @@ export class Audio {
   /** Tyres, metal, and a great deal of glass. */
   smash(d) { if (!this.ctx) return; const k = 1 / (1 + (d / 26) ** 2); this.#burst('lowpass', 420, 90, 1.1, 0.7 * k, 0.5, 0, true); this.#burst('bandpass', 2600, 900, 2.5, 0.35 * k, 0.6, 0.03, true); this.#burst('highpass', 5200, 3800, 1, 0.16 * k, 0.9, 0.1, true); }
   /** A whistle that means: everybody stop. */
+  /** The rumble of a train. k: how loud, v: how fast, inside: with the walls round you. */
+  rail(k, v, inside) { if (!this.ctx) return; const c = this.ctx, t = c.currentTime; if (!this.wheels) { if (k < 0.01) return; const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), o = c.createOscillator(), og = c.createGain(); s.buffer = this.noise; s.loop = true; s.playbackRate.value = 0.7; f.type = 'lowpass'; f.Q.value = 0.9; g.gain.value = 0; o.type = 'triangle'; og.gain.value = 0; s.connect(f).connect(g).connect(this.master); o.connect(og).connect(g); s.start(); o.start(); this.wheels = { f, g, o, og }; } const W = this.wheels; W.g.gain.setTargetAtTime(Math.min(1, k) * 0.34, t, 0.15); W.f.frequency.setTargetAtTime((inside ? 190 : 420) + v * (inside ? 13 : 38), t, 0.15); W.o.frequency.setTargetAtTime(58 + v * 7, t, 0.12); W.og.gain.setTargetAtTime(v > 0.4 ? 0.07 : 0, t, 0.2); }
+  /** Two wheels over a gap in the rail. */
+  joint(k = 1) { if (!this.ctx) return; const t = this.ctx.currentTime; for (const [d, a] of [[0, 1], [0.13 / Math.max(0.35, k), 0.75]]) { this.#tone('sine', 96, 52, 0.13 * a, 0.1, false, t + d); this.#tone('triangle', 620, 380, 0.025 * a, 0.04, false, t + d); } }
+  /** The doors are about to shut. */
+  doorbell(metro) { if (!this.ctx) return; const t = this.ctx.currentTime; (metro ? [988, 784, 659] : [660, 660]).forEach((f, i) => this.#tone('sine', f, f * 0.998, 0.07, 0.42, true, t + i * 0.24)); }
+  /** The horn of an engine: two notes that belong together. */
+  whoop(k = 1) { if (!this.ctx || k < 0.02) return; const t = this.ctx.currentTime; for (const [d, l] of [[0, 0.5], [0.62, 1.1]]) for (const f of [311, 370, 466]) this.#tone('sawtooth', f, f * 0.992, 0.035 * k, l, true, t + d); }
   /** A telephone, ringing at the other end. */
   ring() { if (!this.ctx) return; const t = this.ctx.currentTime; for (const d of [0, 0.34]) for (const f of [440, 554]) this.#tone('sine', f, f, 0.04, 0.26, false, t + d); }
   whistle(k = 1) { if (!this.ctx) return; const t = this.ctx.currentTime; for (const [d, l] of [[0, 0.18], [0.26, 0.5]]) for (const f of [2350, 2480]) this.#tone('square', f, f * 1.01, 0.02 * k, l, true, t + d); }
