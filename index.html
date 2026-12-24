@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-  <meta name="claude:search" content="Mayabhai: The Redemption of Childhood, a third-person open-world game set in the desert city of Dheradhun and in Neeche, the city of lanterns under it. Climb, swim, drive, fight, run a garage, rebuild a haveli, go down the stepwell without a cut, live through a childhood, face Rane, take the road to the crowded city of Kharghar and the father at the top of its tower, open the river gate to the districts of Neeche, buy scooters, super bikes, super cars and vintage cars, call a cab or backup on the phone, wear a helmet or be fined, and save anywhere. Phase 8.">
+  <meta name="claude:search" content="Mayabhai: The Redemption of Childhood, a third-person open-world game set in the desert city of Dheradhun and in Neeche, the city of lanterns under it. Climb, swim, drive, fight, run a garage, rebuild a haveli, go down the stepwell without a cut, live through a childhood, face Rane, take the road to the crowded city of Kharghar and the father at the top of its tower, open the river gate to the districts of Neeche, finish a song at the palace door and meet whoever has been singing it, buy scooters, super bikes, super cars and vintage cars, call a cab or backup on the phone, wear a helmet or be fined, dress in fifteen outfits, and save anywhere. Phase 9.">
   <title>Mayabhai: The Redemption of Childhood</title>
 </head>
 <body>
@@ -20,7 +20,7 @@
     <div id="boss"><b></b><i><span></span></i><small></small></div>
     <div id="hint"></div>
     <div id="stick"><i></i></div>
-    <nav id="touch"><button id="tRun">Run</button><button id="tJump">Jump</button><button id="tDuck">Crouch</button><button id="tHit">Hit</button><button id="tHeavy">Heavy</button><button id="tGuard">Guard</button><button id="tUse" hidden>Get in</button><button id="tMap">Map</button><button id="tPhone">Phone</button><button id="tPause" aria-label="Pause">II</button></nav>
+    <nav id="touch"><button id="tRun">Run</button><button id="tJump">Jump</button><button id="tDuck">Crouch</button><button id="tHit">Hit</button><button id="tHeavy">Heavy</button><button id="tThrow" hidden>Star</button><button id="tGuard">Guard</button><button id="tUse" hidden>Get in</button><button id="tMap">Map</button><button id="tPhone">Phone</button><button id="tPause" aria-label="Pause">II</button></nav>
     <pre id="debug" hidden></pre>
   </div>
   <section id="menu" hidden aria-label="Paused">
@@ -55,7 +55,10 @@
   </section>
   <section id="phone" hidden aria-label="Phone">
     <div class="set">
-      <header><h2>Phone</h2><span id="phoneTime"></span></header>
+      <span class="pill" aria-hidden="true"><i></i></span>
+      <div class="bar"><b id="phoneTime"></b><span><em id="phoneBars" aria-hidden="true"><i></i><i></i><i></i><i></i></em><em class="cell" aria-hidden="true"><i></i></em></span></div>
+      <div class="lock" aria-hidden="true"><i class="shut"></i><strong id="lockTime"></strong><small id="lockPlace"></small><u class="torch"></u><u class="lens"></u></div>
+      <header><h2>Phone</h2><span id="phoneMoney"></span></header>
       <p class="note"></p>
       <ol></ol>
       <button id="phoneBack" type="button">Put away</button>

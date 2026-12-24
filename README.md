@@ -2,7 +2,7 @@
 
 A third-person, story-driven open world, built in phases on one persistent city. The city under the city is called Neeche.
 
-**This is phase 8.** The town is Dheradhun. The city at the other end of the road is Kharghar.
+**This is phase 9.** The town is Dheradhun. The city at the other end of the road is Kharghar.
 
 | Phase | What it added |
 | --- | --- |
@@ -14,10 +14,11 @@ A third-person, story-driven open world, built in phases on one persistent city.
 | 6 | The years with Iqbal, played at nine and at fifteen in the old streets; Rane himself, who takes Tara and is fought where it all began |
 | 7 | The east gate, the road through the rock, and Kharghar: towers, crowds, traffic, robberies and accidents; and Hedzi's father, Devraj Kesari, at the top of his own tower, whom he beats, forgives, and builds an empire with |
 | 8 | The river gate, and four districts of Neeche behind it: Rang Bazaar, Jhoola, the black docks and the palace moat, with three seals to win; a map of the whole game with every side mission; a phone for cabs, deliveries and backup; two showrooms and a helmet shop; twelve more vehicles to own, six of them super bikes; ten commuter bikes and scooters in the traffic, which can be stolen; traffic police; and beaten enemies who drop money, weapons, car keys and odds and ends |
+| 9 | The inside of the palace: five rooms behind the door, the last line of the song to collect and to sing, a clerk, a flooded room, a stair that climbs out of the floor, a watchman, and Hedzi's mother; a clothes shop with fifteen outfits and five pieces of gear; a phone that looks and unlocks like one |
 
 Phase 5 also brings lamps that light streets and rooms at night, sleeping to change the time of day, and a small marker over whatever you are asked to go to. Phase 4 also brought: the opening scene and the 24 years with Iqbal; Hedzi as the hero, at two, as a boy and as a grown man; three sets of clothes with cloaks that move; the gym, where his body changes; Meera, Zoya and Anaya; a new fighting style; five weapons with health and stamina bars; every vehicle in town to drive; and new lighting.
 
-Still to come, each only after approval: the inside of the palace and the end of the song, the empire Hedzi runs with his father, and a last polish. None of these has been started.
+Still to come, each only after approval: the empire Hedzi runs with his father, and a last polish. Neither has been started.
 
 ## Engine
 
@@ -56,6 +57,8 @@ Open the address it prints. `npm run build` writes the finished game to `dist`, 
 | Strike, three in a row; at a sprint, a running strike | Left click or J | X | Hit |
 | Heavy blow, goes through a guard | F or K | Y | Heavy |
 | Guard; raised just in time it parries | Hold right click or L | LB | Guard |
+| Throw a star, once he owns them | X | | Star |
+| Sing: low, middle, high, as each note reaches the bar; stop | A, Space, D; C | Left stick left, A, left stick right; B | the three keys beside the notes |
 | Dodge, while enemies are near | Space (hold Shift to jump instead) | A | Dodge |
 | Take a man down from behind | Crouch behind him, then E | B, then X | Crouch, then the gold button |
 | Lock on | R, Tab or middle click | RB | |
@@ -63,9 +66,9 @@ Open the address it prints. `npm run build` writes the finished game to `dist`, 
 | Drive: steer | A, D | Left stick | Push sideways |
 | Drive: handbrake | Space | A | Brake |
 | Walk or run | Q | R3 | |
-| Change clothes | O, the wardrobe, or in settings | in settings | in settings |
+| Change clothes, and put gear on or off | O or the phone, the wardrobe, or in settings | in settings | in settings |
 | The map: both cities, Neeche, the story and every side mission; click one to follow it | M | Back or D-pad down | Map |
-| The phone: cab, a vehicle brought to you, backup | P | | Phone |
+| The phone: cab, a vehicle brought to you, backup, clothes and gear | P | | Phone |
 | In a cab: hurry the driver, stop here | hold Space, E | A, X | hold Brake, the gold button |
 | In a boat: go, slow, steer, cut the engine | W, S, A and D, Space | as in a car | as in a car |
 | Save on the spot | B | in the menu | in the menu |
@@ -74,12 +77,27 @@ Open the address it prints. `npm run build` writes the finished game to `dist`, 
 | As a boy or a teenager: let the years go on | T | | |
 | Tear all five ledgers, so that Rane comes (preview) | N | | |
 | Go straight to the road outside Kharghar (preview) | G | | |
-| Go straight to the river gate in Neeche (preview) | U | | |
+| Go straight to the river gate in Neeche; pressed again there, to the palace door with the song already learnt (preview) | U | | |
 | Rs 1,000 and the key to the garage (preview) | Y | | |
 | Show world streaming | F3 or ` | | |
 | Pause, controls and settings | Esc, H or F1 | Start | II |
 
 T, Y, N, G and U are there for testing. The story change happens by itself at the stepwell gate.
+
+## Play test of phase 9, about twenty-five minutes
+
+Press T to be grown, then U for the river gate, and U again for the palace door with the song already learnt. To earn it instead, finish phase 8's three seals, listen at the door, and ask any three of these four about the song: Iqbal, Nargis, Old Nuru on the far side of the docks, and Moti. Iqbal and Nargis can also be asked by phone.
+
+1. **The door.** Press E. She sings a line; you answer with the one she never sings. Press A for a low note, Space for a middle one and D for a high one as each reaches the bar. If it goes wrong she waits and starts again. The door sinks into the floor. Walk in: there is no cut.
+2. **The hall of names.** Look up. Then go west.
+3. **The counting house.** Four masks, and somebody you know at a desk. Win, talk to him, and read the open book on its stand, twice.
+4. **The drowned room.** Cross the hall and go east, walk round the water to the far wall, and put the handle on the wheel. Watch the water go. Take the steps down on the near side and pick up a key.
+5. **The stair.** Back in the hall it has climbed out of the floor. The watchman at the top is a fair fight and not a short one. Going back down calls it off.
+6. **Her room.** Take either of the last two stairs. After the scene, sing the whole song with her.
+7. **Afterwards.** Paper keeps falling over Neeche. Talk to her at the window, look at the shoes, go back to the clerk and the watchman, and listen to what people say in Rang Bazaar. The song from the stepwell now has its last line everywhere.
+8. **The tailor.** Press G for Kharghar, Y for money, and ask the phone for a cab to the showrooms. Raat Tailors is on the first avenue, opposite the helmet shop. Press E at a stand to try something on, E again to buy it. Walk out without paying and see what he says.
+9. **Gear.** At the back of the shop. With the katana set on he draws a sword when a fight starts and puts it away after it. X throws a star. The armor set stops a quarter of every blow. The phone, under "What he wears", puts each piece on and off.
+10. **The phone.** Press P: it unlocks by itself, or at once if you press anything.
 
 ## Play test of phase 8, about thirty minutes
 
@@ -99,7 +117,7 @@ Press T to be grown. Y gives you Rs 1,000 a press.
 10. **Rang Bazaar.** Talk to Moti in the Exchange. Mend three boxes of wires in the dark quarter and look up.
 11. **Jhoola.** Climb the hanging town to Pari, then to the rope house at the top. Win there and ring the bell. The basket will carry you after that.
 12. **The black docks.** Talk to Salim, take a boat, and bring three people across while the black boats look for you.
-13. **The palace.** Turn the three wheels at its door and listen. It stays shut for now: what is inside is a later phase.
+13. **The palace.** Turn the three wheels at its door and listen. What it wants is in the play test of phase 9.
 
 ## Play test of phase 7, about twenty-five minutes
 

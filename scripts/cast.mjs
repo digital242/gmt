@@ -1,6 +1,7 @@
 // Who everyone is and what they wear.
 // A garment is a piece of MakeHuman's clothing shell. `field(point, bone, landmarks)` is positive where there is cloth and
 // is cut exactly along zero; `fit` lets it out (fraction of body height); `fabric` is a tile drawn by fabric.mjs.
+import { wardrobe } from './wardrobe.mjs';
 const lin = (h) => [16, 8, 0].map((s) => { const c = ((h >> s) & 255) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
 const arm = /Arm|hand|fingers/, side = (r) => r.slice(-1), min = Math.min, NO = -1;
 const both = (part, list) => Object.fromEntries(Object.entries(list).flatMap(([k, v]) => ['l', 'r'].map((s) => [`${part}/${s}-${k}`, v])));
@@ -316,3 +317,6 @@ Object.assign(CAST, {
   watchman: man({ age: { old: 0.78, young: 0.22 }, height: 1.97, muscle: ['maxmuscle', 0.75], weight: ['maxweight', 0.4], skin: 0x7a4c30, beard: 1.0, moustache: { w: 1.8, curl: 0.1, span: 1.2 }, hair: { ...short, tufts: 240, length: 0.014, thick: 0.004, lift: 0.001, color: 0xa39c92, tip: 0xd8d2c8 }, detail: { 'expression/units/caucasian/mouth-corner-puller': 0.05, 'nose/nose-hump-incr': 0.45, 'chin/chin-width-incr': 0.4 },
     garments: [bottom({ to: 0.0, fit: 0.0135, fold: 0.003, fabric: { kind: 'plain', base: 0x1c2624 }, tile: 0.11, shade: creases(0.3) }), belt(0xa8843c), top({ sleeve: 0.5, hem: 0.04, collar: 0.015, fit: 0.0165, fold: 0.0028, fabric: { kind: 'plain', base: 0x2c3a37, weave: 0.3 }, tile: 0.12, shade: creases(0.28), cuts: [(p, r, t) => (arm.test(r) ? t.along(p, side(r)) - 0.45 : 1)], ...band(0xb08a3c, (p, r, t) => arm.test(r) && t.along(p, side(r)) > 0.45) }), top({ sleeve: 0.06, hem: 0.05, collar: 0.03, open: 0.03, fit: 0.026, cover: false, fabric: { kind: 'plain', base: 0x3f6660, weave: 0.4 }, tile: 0.14, shade: creases(0.2) }), shoes({ upper: 0x2a2018, top: 0.05 })], rings: kada }),
 });
+
+// ------------------------------------------------------------------ the wardrobe: clothes without a head in them, for all three of his bodies
+Object.assign(CAST, wardrobe({ hero, shoes, top, bottom, skirt, belt, band, creases, lerpN, min, arm, side, lin, NO }));

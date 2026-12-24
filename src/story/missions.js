@@ -6,6 +6,7 @@ import { KEEPERS, NEED, NURU } from './palace.js';
 import { HAVELI, SHOP } from '../world/estate-plan.js';
 import { GYM } from '../world/gym-plan.js';
 import { isBelow } from '../world/layout.js';
+import { GEAR, LOOKS } from '../world/wardrobe-plan.js';
 import { FLEET, RACE, ROOMS, piece } from '../world/showroom-plan.js';
 import { GATE as EAST, PLACES } from '../world/metro-plan.js';
 
@@ -30,6 +31,7 @@ export function missions(g) {
     add('water', 'side', 'The seal of Water', ['Salim, at the black docks', `${D.ashore.filter(Boolean).length} of 3 people brought across`, 'Won'][D.water], SALIM, D.water === 2); if (D.water === 1) SLEEPERS.forEach((s, i) => { if (!D.aboard[i]) add(`person ${i}`, 'side', s.name, 'Waiting for a boat', s, D.ashore[i], { small: true }); });
     const b = near(g, g.boats ?? []); if (b) add('boat', 'ride', 'Machhli', 'A boat with an engine', { ...b, y: -56 });
   }
+  const C = g.closet; if (C) add('clothes', 'side', 'Raat Tailors', `Fifteen outfits, and gear to go over them. ${C.looks.size + C.gear.size} of ${LOOKS.length + GEAR.length} yours`, { x: ROOMS.wear.seller.x, z: 53 }, C.looks.size + C.gear.size === LOOKS.length + GEAR.length);
   const P = g.pocket; if (P) {
     add('helmets', 'side', 'A helmet', P.style ? 'He puts it on by himself' : 'Head Office, on the first avenue. The police fine bare heads', { x: ROOMS.helmets.seller.x, z: 26 }, !!P.style); add('motors', 'side', 'Shehzada Motors', `Super cars and vintage cars. ${sold(P, 'motors')}`, { x: 705.7, z: 53 }, FLEET.every((q) => q.from !== 'motors' || P.has(q.id))); add('cycles', 'side', 'Toofani Two-Wheelers', `Super bikes and scooters. ${sold(P, 'cycles')}`, { x: 705.7, z: 27 }, FLEET.every((q) => q.from !== 'cycles' || P.has(q.id)));
     add('nawab', 'side', 'The car nobody can wake', P.has('nawab') ? 'The Nawab is yours' : `Begum Sahiba’s vintage car, ${P.nawab} of 3 mended`, piece('nawab'), P.has('nawab')); add('race', 'side', 'Once round the city', P.has('naagin') ? `Naagin is yours. Best time ${P.best.toFixed(1)} seconds` : 'Beat Billu’s clock on two wheels and win his super bike. He also buys anything you have picked up', RACE.start, P.has('naagin')); add('titli', 'side', 'Under the sheet', P.has('titli') ? 'Titli is yours' : `Mend three engines for Iqbal, ${Math.min(3, w.jobs ?? 0)} of 3`, { x: SHOP.listen.x, z: SHOP.listen.z + 3 }, P.has('titli'));

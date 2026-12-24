@@ -20,4 +20,13 @@ export function load(name) {
   }));
   return cache.get(name);
 }
-export async function person(name) { const s = clone(await load(name)), root = new THREE.Group(); root.name = name; root.add(s); const rig = new Rig(s); return { name, root, rig, cloth: clothsFor(name).map((c) => new Cloth(rig, c, name)) }; }
+/** His own head and hands on one body, and the clothes from the shop on the same bones. */
+const SHAPE = /(_fit|_buff)?$/;
+export async function dressed(name) {
+  const shape = SHAPE.exec(name)[0], [bare, clothes] = await Promise.all([load(`bare${shape}`), load(name)]), s = clone(bare); attach(s, clone(clothes)); return s;
+}
+/** Move the skin of `from` onto the bones of `to`: the two were made on the same skeleton. Returns what was added. */
+export function attach(to, from) {
+  const bones = {}, added = []; to.traverse((o) => { if (o.isBone) bones[o.name] = o; }); from.updateMatrixWorld(true); const list = []; from.traverse((o) => { if (o.isSkinnedMesh) list.push(o); }); for (const o of list) { const k = o.skeleton, to0 = new THREE.Skeleton(k.bones.map((b) => bones[b.name]), k.boneInverses); o.removeFromParent(); o.bind(to0, o.bindMatrix); to.add(o); added.push(o); } return added;
+}
+export async function person(name) { const s = name.startsWith('wear_') ? await dressed(name) : clone(await load(name)), root = new THREE.Group(); root.name = name; root.add(s); const rig = new Rig(s); const hooded = name.startsWith('wear_hunter'); if (hooded) s.traverse((o) => { if (o.isMesh && /hair/.test(o.material.name)) o.visible = false; }); return { name, root, rig, hooded, cloth: clothsFor(name).map((c) => new Cloth(rig, c, name)) }; }

@@ -18,8 +18,8 @@ export function makeHelmet(style = 'plain') {
 export class Helmets {
   constructor() { this.made = new Map(); }
   wear(person, style) {
-    let q = this.made.get(person); if (!style) { if (q?.on) { q.on = false; q.root.visible = false; for (const o of q.hair) o.visible = true; } return; }
+    let q = this.made.get(person); if (!style) { if (q?.on) { q.on = false; q.root.visible = false; person.helmet = false; for (const o of q.hair) o.visible = !person.hooded && !person.covered; } return; }
     if (!q) { const head = person.rig.bone.head, hair = []; let top = -Infinity, box = new THREE.Box3(); person.root.updateMatrixWorld(true); person.root.traverse((o) => { if (o.isMesh && /hair|curl|braid|bun/i.test(o.material.name)) hair.push(o); }); void top; void box; const k = person.rig.k; q = { on: false, hair, root: new THREE.Group(), style: null, k }; q.root.position.set(0, 0.093 * k, 0.012 * k); q.root.scale.setScalar(1.02 * k); head.add(q.root); this.made.set(person, q); }
-    if (q.style !== style) { q.root.clear(); q.root.add(makeHelmet(style)); q.style = style; } if (!q.on) { q.on = true; q.root.visible = true; for (const o of q.hair) o.visible = false; }
+    if (q.style !== style) { q.root.clear(); q.root.add(makeHelmet(style)); q.style = style; } if (!q.on) { q.on = true; q.root.visible = true; person.helmet = true; for (const o of q.hair) o.visible = false; }
   }
 }

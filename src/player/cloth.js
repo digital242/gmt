@@ -13,6 +13,9 @@ export const CLOTHS = {
   veer_guard: [{ kind: 'cloak', color: 0xb9ad98, lining: 0.12, hem: 0.12, flare: [0.17, 0.24], gap: [1.0, 1.35], swept: 1.5, rest: 1, torn: 0.16 }],
 };
 /** The clothes a model wears that hang free. */
+/** The ends of a sash, for every outfit from the shop that has one. */
+const SASH = { shadow: 0x17171a, raven: 0x8a1c1c, dragon: 0x981b1b, lotus: 0x3c2258, fox: 0x4a1a1e, wind: 0x343941, desert: 0x5e4630, frost: 0x62666d, viper: 0x223021, serpent: 0x383c42, omen: 0x3a1a20 };
+for (const [k, color] of Object.entries(SASH)) CLOTHS[`wear_${k}`] = [{ kind: 'sash', color }];
 export const clothsFor = (name) => CLOTHS[name.replace(/_(fit|buff)$/, '')] ?? [];
 
 export class Cloth {

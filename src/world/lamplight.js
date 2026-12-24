@@ -6,6 +6,7 @@ import { GYM } from './gym-plan.js';
 import { estateLamps } from './estate-plan.js';
 import { groundHeight, propsIn } from './layout.js';
 import { POSTS } from './metro-plan.js';
+import { ROOMS } from './showroom-plan.js';
 import { LAMPS, LANTERNS, TOWER, ring } from './below-plan.js';
 import { LAMPS2, LANTERNS2 } from './deep-plan.js';
 
@@ -46,9 +47,11 @@ export function stand(list) { const v = LIGHT.lampFeet.value; for (let i = 0; i 
 // Above the ground a few real lamps are enough: the dozen nearest to you, street lamps and whatever hangs in the workshop and the haveli.
 const posts = []; for (let i = -5; i < 5; i++) for (let j = -5; j < 5; j++) for (const q of propsIn(i, j, 1)) if (q.type === 'lamp') posts.push([q.x, groundHeight(q.x, q.z) + 3.35, q.z, 1.25, true]);
 for (const q of POSTS) posts.push([q.x + q.dx * 2.1, (q.way ? groundHeight(q.x, q.z) : 0) + 5.4, q.z + q.dz * 2.1, 2.7, true]);
+/** The tailor's shop is lit at any hour: nobody buys black cloth in the dark. */
+const shop = []; { const r = ROOMS.wear; for (const x of [723.4, 730.6, 738.2, 745.2]) for (const z of [54, 59.4, 64.6]) shop.push([x, r.y + 3.7, z, 3.4, false]); }
 /** Choose them. night: 0..1. Indoors they burn all day; in the street they only count once the sun has gone. */
 export function burn(at, night, era) {
-  const list = [...(era ? estateLamps() : []), ...(night > 0.02 ? posts : [])].map((q) => ({ q, d: Math.hypot(q[0] - at.x, (q[1] - at.y) * 2.2, q[2] - at.z) })).filter((q) => q.d < 30).sort((a, b) => a.d - b.d).slice(0, NEAR), v = LIGHT.yard.value;
+  const list = [...(era ? estateLamps() : []), ...(era ? shop : []), ...(night > 0.02 ? posts : [])].map((q) => ({ q, d: Math.hypot(q[0] - at.x, (q[1] - at.y) * 2.2, q[2] - at.z) })).filter((q) => q.d < 30).sort((a, b) => a.d - b.d).slice(0, NEAR), v = LIGHT.yard.value;
   LIGHT.yardOn.value = list.length; const edge = list.length === NEAR ? Math.max(12, list[NEAR - 1].d) : 30; v.forEach((o, i) => { const l = list[i]; if (!l) return o.set(0, -999, 0, 0); const [x, y, z, k, street] = l.q; o.set(x, y, z, k * (street ? night : 0.42 + night * 0.58) * Math.min(1, (edge - l.d) / 4 + (i < NEAR - 1 ? 0.12 : 0))); });
 }
 

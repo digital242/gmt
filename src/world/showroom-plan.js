@@ -1,4 +1,4 @@
-// Where vehicles and helmets are sold: three open shops on the first avenue of Kharghar, one across the road from the other.
+// Where vehicles and helmets are sold: four open shops on the first avenue of Kharghar, one across the road from the other.
 // Pure data: no rendering, no DOM.
 import { KERB } from './metro-plan.js';
 
@@ -7,6 +7,7 @@ const Y = KERB + 0.06;
 export const ROOMS = {
   motors: { id: 'motors', name: 'Shehzada Motors', x0: 691.4, x1: 720, z0: 51.4, z1: 69.4, dir: 1, front: 51.4, top: 4.7, y: Y, bay: { z: 45.6, yaw: -Math.PI / 2, xs: [705, 698, 712, 692, 718] }, seller: { x: 705.7, z: 66.6, yaw: Math.PI }, sign: 'SHEHZADA MOTORS', bg: '#17120c', fg: '#f0c050', says: ['Do not touch the paint. Touch the price first.', 'Vintage is only old with a better story.', 'You came in on foot. Nobody goes out of here on foot.'] },
   cycles: { id: 'cycles', name: 'Toofani Two-Wheelers', x0: 691.4, x1: 720, z0: 12.6, z1: 28.6, dir: -1, front: 28.6, top: 4.4, y: Y, bay: { z: 34.4, yaw: Math.PI / 2, xs: [706, 702, 710, 698, 714] }, seller: { x: 705.7, z: 15.2, yaw: 0 }, sign: 'TOOFANI TWO-WHEELERS', bg: '#7a1414', fg: '#fff2d8', says: ['A bike is a horse that remembers.', 'Buy a helmet next door first. The man with the whistle is not joking.', 'The yellow one is my wife’s favourite. She is not for sale. The scooter is.'] },
+  wear: { id: 'wear', tailor: true, name: 'Raat Tailors', x0: 720, x1: 748.6, z0: 51.4, z1: 69.4, dir: 1, front: 51.4, top: 4.4, y: Y, seller: { x: 734.3, z: 67.4, yaw: Math.PI }, sign: 'RAAT TAILORS', bg: '#141012', fg: '#e8b84a', says: [''] },
   helmets: { id: 'helmets', name: 'Head Office', x0: 720, x1: 748.6, z0: 18.6, z1: 28.6, dir: -1, front: 28.6, top: 4.2, y: Y, seller: { x: 734.3, z: 20.6, yaw: 0 }, sign: 'HEAD OFFICE: HELMETS', bg: '#1f3f5f', fg: '#ffffff', says: ['You have one head. I have forty-one helmets. Think about it.', 'He will stop you at the crossing. He always stops them at the crossing.', 'I put in a second one, for whoever sits behind you. No charge. I am a romantic.'] },
 };
 /** Everything he can own besides the Bijlee. from: which room sells it, or how else it is come by. */

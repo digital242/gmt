@@ -9,6 +9,8 @@ export const WEAPONS = {
   // Rane's: ebony with a silver head, and what is inside it. And what Iqbal teaches with.
   cane:    { name: 'Silver cane', long: 0.94, hands: 1, reach: 0, dmg: 1, effort: 0.7, uses: 20 },
   blade:   { name: 'Cane sword', long: 0.98, hands: 1, reach: 0.12, dmg: 1.25, effort: 0.7, uses: 20 },
+  // From the shop on the first avenue. He uses the flat of it.
+  katana:  { name: 'Katana', long: 1.0, hands: 2, reach: 0.05, dmg: 1.35, effort: 0.8, uses: 99 },
   paper:   { name: 'Yesterday’s news', long: 0.42, hands: 1, reach: 0.15, dmg: 0, effort: 0.2, uses: 99 },
   spanner: { name: 'Spanner', long: 0.46, hands: 1, reach: 0.2, dmg: 1.3, effort: 1.05, uses: 26 },
 };

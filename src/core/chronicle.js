@@ -2,6 +2,7 @@
 // is made from its plan. Pure logic: no rendering, no DOM. The browser's own storage is handed in, so this can be tested.
 import { ESTATE, HAVELI, inHaveli, inShop } from '../world/estate-plan.js';
 import { Palace } from '../story/palace.js';
+import { Wardrobe } from '../story/wardrobe.js';
 import { Collection } from '../story/collection.js';
 import { indoors } from '../world/gym-plan.js';
 import { deepName, isDeep } from '../world/deep-plan.js';
@@ -19,8 +20,9 @@ const FIGHTER = ['hp', 'wind', 'spent', 'armed', 'weapon'];
 
 /** w: { crew, story, descent, passage, training, fans, mate, works, house, youth, feud } */
 export function capture(w) {
-  const { crew, story, descent, passage, training, fans, mate, works, house, youth, feud, khar, deep, pocket } = w;
+  const { crew, story, descent, passage, training, fans, mate, works, house, youth, feud, khar, deep, pocket, closet } = w;
   return {
+    ...(closet && { closet: closet.save() }),
     ...(pocket && { pocket: pocket.save() }),
     ...(deep && { deep: deep.save() }), ...(youth && { youth: youth.save() }), ...(feud && { feud: feud.save() }), ...(khar && { khar: khar.save() }), estate: { ...ESTATE }, works: works.save(), house: house.save(), training: pick(training, ['strength', 'stamina', 'sets', 'last']),
     story: { ...pick(story, ['stage', 'sung', 'big']), told: [...story.told] }, descent: { ...pick(descent, ['stage', 'next']), said: [...descent.said] }, passage: pick(passage, ['doorOpen', 'gateOpen']),
@@ -31,7 +33,7 @@ export function capture(w) {
 }
 /** Put it all back. The caller has already made it the right year, and hands in the hero's fighter. */
 export function apply(w, s) {
-  const { crew, story, descent, passage, training, fans, mate, works, house, arena, trail, youth, feud, khar, deep, pocket } = w; crew.dismiss(); pocket?.load(s.pocket); deep?.load(s.deep); youth?.load(s.youth); feud?.load(s.feud); khar?.load(s.khar); Object.assign(ESTATE, s.estate); works.load(s.works); house.load(s.house); Object.assign(training, s.training); training.set = null;
+  const { crew, story, descent, passage, training, fans, mate, works, house, arena, trail, youth, feud, khar, deep, pocket, closet } = w; crew.dismiss(); closet?.load(s.closet); pocket?.load(s.pocket); deep?.load(s.deep); youth?.load(s.youth); feud?.load(s.feud); khar?.load(s.khar); Object.assign(ESTATE, s.estate); works.load(s.works); house.load(s.house); Object.assign(training, s.training); training.set = null;
   Object.assign(story, s.story, { told: new Set(s.story.told), queue: [], words: [], cues: [], calm: 0, page: null, t: 0 }); if (story.stage === 'dash') story.stage = 'wait'; Object.assign(descent, s.descent, { said: new Set(s.descent.said), lines: [], words: [], cues: [], hush: 6, arrive: -9, t: 0 });
   Object.assign(passage, s.passage, { door: s.passage.doorOpen ? 1 : 0, gate: s.passage.gateOpen ? 1 : 0 }); passage.set(s.era);
   if (crew.here) for (const m of crew.men) arena.remove(m.f); crew.turns.clear(); crew.here = s.era && s.here >= 0 ? crew.posts[s.here] : null; crew.truce = s.truce; crew.words = []; crew.drops = s.drops.map((d) => ({ ...d })); crew.won = null;
@@ -52,7 +54,7 @@ export function check(s) {
   try {
     if (!s || s.v !== VERSION || (s.era !== 0 && s.era !== 1) || !num(s.t) || !num(s.played)) return null; const p = s.hero.pos; if (![p.x, p.y, p.z, s.hero.yaw].every(num) || Math.abs(p.z) > 500 || p.x < -400 || p.x > 1200 || p.y < -105 || p.y > 80) return null;
     if (s.posts.length !== 5 || s.fans.list.length !== 3 || !num(s.works.money) || !Array.isArray(s.works.book) || s.estate.haveli < 0 || s.estate.haveli > 4 || !Array.isArray(s.story.told) || !Array.isArray(s.descent.said) || !s.training || !s.passage || !s.house) return null;
-    if (s.youth && (![null, 'boy', 'teen'].includes(s.youth.age) || !Array.isArray(s.youth.said) || s.youth.pals.length !== 2 || !num(s.youth.kite.s))) return null; if (s.feud && (typeof s.feud.stage !== 'string' || ![1, 2, 3].includes(s.feud.part) || !num(s.feud.hp))) return null; if (s.khar && (typeof s.khar.stage !== 'string' || !Array.isArray(s.khar.said) || ![null, 'empire'].includes(s.khar.end))) return null; if (s.deep && (![s.deep.colour, s.deep.height, s.deep.water].every((v) => [0, 1, 2, 3].includes(v)) || !Array.isArray(s.deep.said) || !Array.isArray(s.deep.fixed) || !s.deep.works || (s.deep.palace && !Palace.good(s.deep.palace)))) return null; if (s.pocket && !Collection.good(s.pocket)) return null; /* all of these came later: a game saved before them is still a game */
+    if (s.youth && (![null, 'boy', 'teen'].includes(s.youth.age) || !Array.isArray(s.youth.said) || s.youth.pals.length !== 2 || !num(s.youth.kite.s))) return null; if (s.feud && (typeof s.feud.stage !== 'string' || ![1, 2, 3].includes(s.feud.part) || !num(s.feud.hp))) return null; if (s.khar && (typeof s.khar.stage !== 'string' || !Array.isArray(s.khar.said) || ![null, 'empire'].includes(s.khar.end))) return null; if (s.deep && (![s.deep.colour, s.deep.height, s.deep.water].every((v) => [0, 1, 2, 3].includes(v)) || !Array.isArray(s.deep.said) || !Array.isArray(s.deep.fixed) || !s.deep.works || (s.deep.palace && !Palace.good(s.deep.palace)))) return null; if (s.pocket && !Collection.good(s.pocket)) return null; if (s.closet && !Wardrobe.good(s.closet)) return null; /* all of these came later: a game saved before them is still a game */
     return s;
   } catch { return null; }
 }

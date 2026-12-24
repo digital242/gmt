@@ -36,6 +36,8 @@ export const MOVES = {
   slam:     { span: 1.7, hit: 0.92, reach: 1.55, dmg: 26, knock: 5.6, crush: true, step: 1.7, next: 1.6 },
   pound:    { span: 1.75, hit: 0.96, reach: 1.9, dmg: 17, knock: 5.6, crush: true, step: 1.5, next: 1.6, wood: true },
 };
+/** A star, out of a pouch. Not a blow: nobody is near enough for one. It stings, it does not kill. */
+export const STAR = { dmg: 11, stun: 0.6, push: 1.1, thrown: true };
 /** Breath. Every blow costs some, and so does stopping one. Run out and you are winded until enough of it is back. */
 export const BREATH = { max: 100, blow: 0.62, dodge: 13, block: 1, hurt: 0.3, wait: 0.65, back: 32, again: 34 };
 const COMBO = [['jab', 'cross', 'left', 'kick'], ['sweep', 'back', 'over'], ['cross', 'left', 'kick'], ['jab', 'cross', 'upper', 'side']], HEAVY = [['haymaker', 'spin'], ['smash']];
@@ -76,7 +78,7 @@ export class Fighter {
 
   // ------------------------------------------------------------------ being hit
   hurt(by, m) {
-    if (this.safe) return this.state === 'dodge' ? 'dodged' : null; const dmg = m.dmg * by.power * (by.gear?.dmg ?? 1) * (by.weak ? 0.5 : 1), a = Math.atan2(by.pos.x - this.pos.x, by.pos.z - this.pos.z), off = Math.abs(wrapAngle(a - this.ctrl.yaw)), into = { x: -Math.sin(a), z: -Math.cos(a) };
+    if (this.safe) return this.state === 'dodge' ? 'dodged' : null; const dmg = m.dmg * by.power * ((!m.thrown && by.gear?.dmg) || 1) * (by.weak ? 0.5 : 1) * (this.plates ? 0.75 : 1), a = Math.atan2(by.pos.x - this.pos.x, by.pos.z - this.pos.z), off = Math.abs(wrapAngle(a - this.ctrl.yaw)), into = { x: -Math.sin(a), z: -Math.cos(a) };
     if (this.guarding && off < 1.7 && !m.crush) {
       if (this.guardT < PARRY) { by.#tire(22); by.#stagger(1.5, { x: -into.x * 1.4, z: -into.z * 1.4 }); by.open = true; this.calm = 0; return 'parry'; }
       if (!m.breaks && !this.spent) { this.#tire(dmg * BREATH.block); this.hp = Math.max(1, this.hp - dmg * 0.12); this.calm = 0; this.#to('block', 0.24); this.guarding = true; this.force = { x: into.x * 2.2, z: into.z * 2.2 }; return 'block'; }

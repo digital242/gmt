@@ -3,11 +3,11 @@ const $ = (q) => document.querySelector(q);
 export class Phone {
   constructor() {
     this.root = $('#phone'); this.list = $('#phone ol'); this.on = false; this.trail = []; $('#phoneBack').onclick = () => this.back(); this.root.addEventListener('pointerdown', (e) => { if (e.target === this.root) this.onShut?.(); });
-    this.root.addEventListener('keydown', (e) => { const n = /^(Digit|Numpad)([1-9])$/.exec(e.code)?.[2], b = [...this.list.querySelectorAll('button')], i = b.indexOf(document.activeElement); if (n) { b[n - 1]?.click(); } else if (e.code === 'ArrowDown' || e.code === 'KeyS') b[(i + 1) % b.length]?.focus(); else if (e.code === 'ArrowUp' || e.code === 'KeyW') b[(i - 1 + b.length) % b.length]?.focus(); else if (e.code === 'Backspace' || e.code === 'ArrowLeft') this.back(); else if (e.code === 'KeyE' && i >= 0) b[i].click(); else return; e.preventDefault(); });
+    this.root.addEventListener('pointerdown', () => this.root.firstElementChild.classList.remove('locked')); this.root.addEventListener('keydown', (e) => { this.root.firstElementChild.classList.remove('locked'); const n = /^(Digit|Numpad)([1-9])$/.exec(e.code)?.[2], b = [...this.list.querySelectorAll('button')], i = b.indexOf(document.activeElement); if (n) { b[n - 1]?.click(); } else if (e.code === 'ArrowDown' || e.code === 'KeyS') b[(i + 1) % b.length]?.focus(); else if (e.code === 'ArrowUp' || e.code === 'KeyW') b[(i - 1 + b.length) % b.length]?.focus(); else if (e.code === 'Backspace' || e.code === 'ArrowLeft') this.back(); else if (e.code === 'KeyE' && i >= 0) b[i].click(); else return; e.preventDefault(); });
   }
   /** page: { title, note, rows: [{ name, sub, off: why it cannot be done just now, page: () => page, go }] } */
-  open(page, time) { this.on = true; this.trail = []; this.root.hidden = false; $('#phoneTime').textContent = time; this.#show(page); }
-  shut() { this.on = false; this.root.hidden = true; }
+  open(page, { time, money, place, bars }) { this.on = true; this.trail = []; this.root.hidden = false; for (const q of ['#phoneTime', '#lockTime']) $(q).textContent = time; $('#lockPlace').textContent = place; $('#phoneMoney').textContent = money; [...$('#phoneBars').children].forEach((o, i) => o.classList.toggle('off', i >= bars)); this.#show(page); const s = this.root.firstElementChild; s.classList.add('locked'); clearTimeout(this.timer); this.timer = setTimeout(() => s.classList.remove('locked'), 650); }
+  shut() { this.on = false; this.root.hidden = true; clearTimeout(this.timer); }
   back() { if (this.trail.length < 2) return this.onShut?.(); this.trail.pop(); this.#show(this.trail.pop()); }
   #show(make) {
     this.trail.push(make); const page = make(); $('#phone h2').textContent = page.title; $('#phone .note').textContent = page.note ?? ''; $('#phoneBack').textContent = this.trail.length > 1 ? 'Back' : 'Put away';
