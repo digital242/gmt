@@ -78,8 +78,8 @@ export function makeMaterials() {
         g += vec2(0.6, 0.8) * cos(dot(q, vec2(0.6, 0.8)) * 1.9 + t * 0.8) * 0.020; g += vec2(-0.7, 0.7) * cos(dot(q, vec2(-0.7, 0.7)) * 3.7 - t * 1.2) * 0.017; g += vec2(0.2, -0.98) * cos(dot(q, vec2(0.2, -0.98)) * 8.3 + t * 1.9 + sin(q.x * 1.7)) * 0.016; g += vec2(0.97, -0.24) * cos(dot(q, vec2(0.97, -0.24)) * 14.0 - t * 2.6 + sin(q.y * 2.1)) * 0.012;
         vec2 e = q - wWho.xy; float r = length(e) + 1e-3; g += e / r * cos(r * 9.0 - t * 7.0) * exp(-r * 0.75) * 0.2 * wWho.z;
         vec3 v = cameraPosition - vW; float far = length(v); v /= far; bool under = v.y < 0.0; vec3 n = normalize(vec3(-g.x, 1.0, -g.y)); if (under) n = -n; float look = clamp(dot(v, n), 0.0, 1.0), fr = 0.04 + 0.96 * pow(1.0 - look, 5.0);
-        vec3 d = reflect(-v, n), sum = vec3(0.0); if (!under) { d.y = abs(d.y) + 0.02; d = normalize(d); float s = 0.7; for (int i = 0; i < 9; i++) { sum += lampAt(vW + d * s) * min(1.0, 0.35 + s * 0.06); s *= 1.55; } sum *= 0.2; sum /= 1.0 + 0.5 * max(sum.r, max(sum.g, sum.b)); }
-        vec3 here = lampAt(vW + vec3(0.0, 0.9, 0.0)), body = vec3(0.010, 0.045, 0.045) + here * vec3(0.05, 0.13, 0.11); vec3 c = under ? vec3(0.05, 0.30, 0.27) + here * 0.35 : mix(body, sum + body * 0.4, clamp(fr * 1.6 + 0.10, 0.0, 1.0));
+        vec3 d = reflect(-v, n), sum = vec3(0.0); if (!under) { d.y = abs(d.y) + 0.02; d = normalize(d); float s = 0.7; for (int i = 0; i < 9; i++) { sum += lampAt(vW + d * s) * min(1.0, 0.35 + s * 0.06); s *= 1.55; } sum *= 0.2; float grey = dot(sum, vec3(0.3, 0.6, 0.1)); sum = max(vec3(0.0), mix(vec3(grey), sum, 1.9)) * vec3(0.72, 1.0, 0.94); sum /= 1.0 + 4.0 * max(sum.r, max(sum.g, sum.b)); }
+        vec3 here = lampAt(vW + vec3(0.0, 0.9, 0.0)); here /= 1.0 + 0.9 * max(here.r, max(here.g, here.b)); vec3 body = vec3(0.010, 0.045, 0.045) + here * vec3(0.05, 0.13, 0.11); vec3 c = under ? vec3(0.05, 0.30, 0.27) + here * 0.35 : mix(body, sum + body * 0.4, clamp(fr * 1.6 + 0.10, 0.0, 1.0));
         gl_FragColor = vec4(c, under ? 0.5 : mix(0.98, 0.7, pow(look, 1.3)));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
