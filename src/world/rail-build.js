@@ -1,6 +1,7 @@
 // The railway and the metro, drawn a square of the map at a time: the long deck on its piers, the rails on it, and the stations
 // up there with their platforms, roofs, benches, boards and stairs.
 import { roadAt } from './atlas.js';
+import { groundHeight } from './layout.js';
 import { MAKERS } from './makers.js';
 import { stationSigns } from './signs-build.js';
 import { EDGE, HALF, LINES, PLAT, STOPS, WIDE, inTo, outOf, piecesIn, sidesOf } from './rail.js';
@@ -11,11 +12,11 @@ const besides = (L, s, side) => L.stops.some((q) => Math.abs(q.s - s) < L.reach 
 /** Where the legs of the deck stand at a point of the line: metres to the right of its middle. One leg if nothing is below, one each side of a road otherwise. */
 const legs = new Map(); export function legsAt(L, i) {
   const k = `${L.id}${i}`; if (legs.has(k)) return legs.get(k); const p = L.pts[i], free = (o, m) => { const x = p.x + p.nx * o, z = p.z + p.nz * o; return roadAt(x, z).gap > m; }; let out = [];
-  if (free(0, 1.5) && free(1.2, 0.8) && free(-1.2, 0.8)) out = [0]; else { const find = (s) => { for (let o = 3.6; o < 15; o += 0.3) if (free(s * o, 0.42)) return s * o; return null; }, a = find(-1), b = find(1); if (a !== null && b !== null && b - a < 25) out = [a, b]; } legs.set(k, out); return out;
+  if (free(0, 1.5) && free(1.2, 0.8) && free(-1.2, 0.8)) out = [0]; else { const find = (s) => { for (let o = 3.6; o < 20; o += 0.25) if (free(s * o, 0.34)) return s * o; return null; }, a = find(-1), b = find(1); if (a !== null && b !== null && b - a < 31) out = [a, b]; } legs.set(k, out); return out;
 }
 /** The stairs of a station on one side: how far out they are, and in which way they go down. Frame of the stop. */
 const flights = new Map(); export function stairsOf(q, side) {
-  const k = `${q.line.id}${q.id}${side}`; if (flights.has(k)) return flights.get(k); const ground = (x, z) => { const p = outOf(q, x, z); return MAKERS.groundHeight(p.x, p.z) - q.y; }; let best = null;
+  const k = `${q.line.id}${q.id}${side}`; if (flights.has(k)) return flights.get(k); const ground = (x, z) => { const p = outOf(q, x, z); return groundHeight(p.x, p.z) - q.y; }; let best = null;
   for (const dir of [1, -1]) for (let o = WIDE + 0.5; o < 17; o += 0.25) { let ok = true; for (let z = 0; z < 26 && ok; z += 3) for (const u of [0, 0.85, 1.7]) { const p = outOf(q, side * (o + u), dir * (1.2 + z)); if (roadAt(p.x, p.z).gap < 0.22) { ok = false; break; } } if (!ok) continue; if (!best || o < best.o - 0.6) best = { o, dir }; break; }
   best ??= { o: WIDE + 0.5, dir: 1 }; const { o, dir } = best, rise = 0.19, run = 0.33, x = side * (o + 0.85); let n = 0; while (n < 140 && PLAT - (n + 1) * rise > ground(x, dir * (1.2 + n * run)) + 0.05) n++; const z1 = dir * (1.2 + n * run), f = { side, dir, o, x, n, rise, run, z0: dir * 1.2, z1, foot: outOf(q, x, z1 + dir * 1.6), top: outOf(q, x, 0), head: outOf(q, side * 5.9, 0) }; flights.set(k, f); return f;
 }
