@@ -1,6 +1,7 @@
 // The way down. The anklet opens the door, the stair ends in water, and on the far side of the wall there is a city.
 // Like everything in this story it only watches where you are and speaks up. Pure logic: no rendering, no DOM.
 import { DOOR, GATE, LAKE, NORTH_GATE, TOWER, WINCH, ring } from '../world/below-plan.js';
+import { isDeep } from '../world/deep-plan.js';
 import { WELL, isBelow } from '../world/layout.js';
 
 /** Overheard in the lanes, one at a time. */
@@ -10,7 +11,7 @@ const TALK = [
 ];
 const PLACES = [
   { id: 'market', at: (p) => ring(p.x, p.z) > 33 && ring(p.x, p.z) < 38 && p.y < -53 && p.y > -55, text: 'Every stall has a scale, and none of them is for weighing food.' },
-  { id: 'high', at: (p) => p.y > -45.5 && ring(p.x, p.z) > 69, text: 'From up here the lanterns look like stars that somebody has to refill.' },
+  { id: 'high', at: (p) => p.y > -45.5 && ring(p.x, p.z) > 69 && !isDeep(p.x, p.z), text: 'From up here the lanterns look like stars that somebody has to refill.' },
 ];
 export class Descent {
   constructor(passage) { this.passage = passage; this.stage = 'door'; this.said = new Set(); this.lines = []; this.words = []; this.cues = []; this.hush = 14; this.t = 0; this.next = 0; }
@@ -28,7 +29,7 @@ export class Descent {
     if (this.stage === 'below' && this.t - this.arrive > 1.2 && out && !c.under) { if (this.#once('neeche', 'Neeche. A city that never paid its way out.', 7)) this.hush = 9; }
     if (out && this.said.has('neeche') && this.hush <= 0) for (const q of PLACES) if (q.at(p) && c.grounded && this.#once(q.id, q.text)) { this.hush = 10; return; }
     if (out && p.z < NORTH_GATE.z + 14 && Math.abs(p.x) < 14 && this.#once('river', 'The song comes down the river, through the bars. Whoever sings it knows you are here.', 7)) { this.cues.push('chime'); this.hush = 12; }
-    if (out && w.talker && c.mode === 'ground' && this.hush <= 0 && this.said.has('neeche')) { this.words.push(['Someone', TALK[this.next++ % TALK.length]]); this.hush = 13; }
+    if (out && w.talker && !isDeep(p.x, p.z) && c.mode === 'ground' && this.hush <= 0 && this.said.has('neeche')) { this.words.push(['Someone', TALK[this.next++ % TALK.length]]); this.hush = 13; }
     if (w.mate && out && this.said.has('neeche') && this.hush <= 0 && !this.said.has('tara')) { this.said.add('tara'); this.words.push([w.mate.f.name, w.mate.f.name === 'Tara' ? 'Eight years I drove for a man, and never knew what I was driving over.' : 'I heard this place before I saw it.']); this.hush = 10; }
   }
   /** What the use key would do here, or null. */

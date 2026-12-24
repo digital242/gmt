@@ -4,16 +4,20 @@ import * as THREE from 'three';
 import { C, DOOR, RIM } from './below-plan.js';
 import { BELOW, buildBelow, buildShaft } from './below-build.js';
 import { buildChunk } from './build.js';
+import { DEEPS, buildDeep } from './deep-build.js';
+import { VOIDS, isDeep, voidAt } from './deep-plan.js';
 import { lamplit } from './lamplight.js';
 import { CHUNK, chunkKey, chunkOf, isBelow } from './layout.js';
 
 const LOAD = 185, DROP = 225, DETAIL = 95, SHADOW = 75, NEAR = 62;
 /** The city below is made while you are still on the stairs, and let go once you are well away from the well. */
-const UNDER = [{ key: 'shaft', make: () => buildShaft(), d: 0 }, ...BELOW.map(([i, j]) => ({ key: `b:${i},${j}`, i, j, make: () => buildBelow(i, j) }))];
+const UNDER = [{ key: 'shaft', make: () => buildShaft(), d: 0 }, ...BELOW.map(([i, j]) => ({ key: `b:${i},${j}`, i, j, make: () => buildBelow(i, j), rooms: ['ghat'] })), ...DEEPS.map(([i, j]) => ({ key: `d:${i},${j}`, i, j, make: () => buildDeep(i, j), rooms: VOIDS.filter((v) => v.x1 > i * CHUNK - 1.6 && v.x0 < (i + 1) * CHUNK + 1.6 && v.z1 > j * CHUNK - 1.6 && v.z0 < (j + 1) * CHUNK + 1.6).map((v) => v.id) }))];
+/** From where you are, which of the caves can be looked into. */
+const SEE = { ghat: ['ghat', 'throat a'], 'throat a': ['ghat', 'throat a', 'throat b'], 'throat b': ['throat a', 'throat b', 'throat c'], 'throat c': ['throat b', 'throat c', 'bazaar'], bazaar: ['throat c', 'bazaar', 'east cut', 'docks', 'west cut', 'north a'], 'east cut': ['bazaar', 'east cut', 'docks'], docks: ['docks', 'east cut', 'bazaar'], 'west cut': ['bazaar', 'west cut', 'jhoola'], jhoola: ['jhoola', 'west cut'], 'north a': ['bazaar', 'north a', 'north b'], 'north b': ['north a', 'north b', 'north c'], 'north c': ['north b', 'north c', 'palace'], palace: ['north c', 'palace'] }, FARTHEST = 150, LET = 200;
 
 export class Streamer {
   constructor(scene, collision, materials) {
-    this.scene = scene; this.col = collision; this.mat = materials; this.era = 0; this.chunks = new Map(); this.job = null; this.signs = new Map(); this.lit = []; this.under = new Map(); this.open = false; this.deep = 'above';
+    this.scene = scene; this.col = collision; this.mat = materials; this.era = 0; this.chunks = new Map(); this.job = null; this.signs = new Map(); this.lit = []; this.under = new Map(); this.renew = new Set(); this.open = false; this.deep = 'above';
     this.stats = { built: 0, dropped: 0, waits: 0, worst: 0 }; this.scale = 1;
   }
   dist(c, x, z) { return Math.hypot(Math.max(c.x0 - x, 0, x - c.x0 - CHUNK), Math.max(c.z0 - z, 0, z - c.z0 - CHUNK)); }
@@ -33,10 +37,10 @@ export class Streamer {
   /** What is missing below. y and door decide how much of it is needed at all. */
   #lower(x, y, z) {
     if (!this.era) return []; const well = Math.hypot(x - DOOR.x, z - DOOR.z), low = y < -5; if (!low && well > 70) return [];
-    return UNDER.filter((u) => !this.under.has(u.key) && (low || u.key === 'shaft')).map((u) => ({ ...u, d: u.key === 'shaft' ? 0 : 1 + this.dist({ x0: u.i * CHUNK, z0: u.j * CHUNK }, x, z) })).sort((a, b) => a.d - b.d);
+    return UNDER.filter((u) => (!this.under.has(u.key) || this.renew.has(u.key)) && (low || u.key === 'shaft')).map((u) => ({ ...u, d: u.key === 'shaft' ? (isDeep(x, z) ? 60 : 0) : 1 + this.dist({ x0: u.i * CHUNK, z0: u.j * CHUNK }, x, z) })).filter((u) => u.d < FARTHEST).sort((a, b) => a.d - b.d);
   }
   #next(x, y, z) {
-    const top = this.#wanted(x, z), low = this.#lower(x, y, z), a = top[0], b = low[0]; if (b && (!a || y < -14 || a.d > 55 || (b.key === 'shaft' && a.d > 25))) return { ...b, low: true, gen: b.make() }; return a && { ...a, gen: buildChunk(a.i, a.j, this.era) };
+    const top = y < -20 && isDeep(x, z + 20) ? [] : this.#wanted(x, z), low = this.#lower(x, y, z), a = top[0], b = low[0]; if (b && (!a || y < -14 || a.d > 55 || (b.key === 'shaft' && a.d > 25))) return { ...b, low: true, gen: b.make() }; return a && { ...a, gen: buildChunk(a.i, a.j, this.era) };
   }
 
   update(x, z, budget = 3, y = 0, eye = null) {
@@ -51,9 +55,10 @@ export class Streamer {
   /** Two cities share the map. Only what could be seen from here is drawn: the streets, the way down, the city of lanterns, or two of them at once where they meet. */
   #layers(x, y, z, e) {
     const well = Math.hypot(x - DOOR.x, z - DOOR.z); if (this.under.size && (!this.era || (y > -3 && well > 90))) { for (const [k, c] of this.under) { this.#dispose(c); this.col.remove(k); this.stats.dropped++; } this.under.clear(); }
+    for (const [k, c] of this.under) if (k !== 'shaft' && this.dist(c, x, z) > LET) { this.#dispose(c); this.col.remove(k); this.under.delete(k); this.stats.dropped++; }
     const inTower = Math.max(Math.abs(e.x - C.x), Math.abs(e.z - C.z)) < 9.6, down = isBelow(e.x, e.z, e.y) || y < -14, out = e.y < -14 && !inTower, up = !down || (e.y > -21 && y > -22), city = out || (down && (e.y < -46 || y < -48)); this.deep = !down ? 'above' : city ? 'city' : 'shaft';
     if (this.sunlit !== up) { this.sunlit = up; for (const c of this.chunks.values()) c.group.visible = up; } for (const c of this.chunks.values()) if (c.group.visible !== up) c.group.visible = up;
-    for (const [k, c] of this.under) { if (k === 'shaft') { c.group.visible = down || (this.open && well < 80); continue; } c.group.visible = city; if (city) c.detail.visible = this.dist(c, e.x, e.z) < DETAIL * Math.max(0.6, this.scale) * 0.75; }
+    const room = isDeep(e.x, e.z) ? voidAt(e.x, e.z)?.id ?? this.room : 'ghat', looks = SEE[room] ?? SEE.bazaar; this.room = room; for (const [k, c] of this.under) { if (k === 'shaft') { c.group.visible = (down || (this.open && well < 80)) && !isDeep(e.x, e.z); continue; } c.group.visible = city && c.rooms.some((r) => looks.includes(r)); if (city) c.detail.visible = this.dist(c, e.x, e.z) < DETAIL * Math.max(0.6, this.scale) * 0.75; }
   }
   /** Is everything within r metres below in place? */
   readyBelow(x, z, r = NEAR) { return UNDER.every((u) => this.under.has(u.key) || (u.key !== 'shaft' && this.dist({ x0: u.i * CHUNK, z0: u.j * CHUNK }, x, z) > r)); }
@@ -73,7 +78,7 @@ export class Streamer {
     for (const [batch, to] of [[data.shell, group], [data.detail, detail]]) for (const [m, geo] of batch.geometries()) { const mesh = new THREE.Mesh(geo, this.mat[m]); if (m === 'lake') mesh.renderOrder = 2; to.add(mesh); }
     if (data.halos.length) { const g = new THREE.BufferGeometry(), c = new THREE.Color(), p = [], t = [], s = []; for (const [x, y, z, hex, size, k] of data.halos) { c.setHex(hex); p.push(x, y, z); t.push(c.r, c.g, c.b, k); s.push(size); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('tint', new THREE.Float32BufferAttribute(t, 4)); g.setAttribute('size', new THREE.Float32BufferAttribute(s, 1)); g.computeBoundingSphere(); g.boundingSphere.radius += 4; const o = new THREE.Points(g, this.mat.halo); o.renderOrder = 4; group.add(o); }
     for (const s of data.signs) detail.add(this.#sign(s)); group.add(detail); group.traverse((o) => { o.matrixAutoUpdate = false; }); this.scene.add(group); this.col.add(job.key, data.boxes);
-    this.under.set(job.key, { group, detail, x0: (job.i ?? 0) * CHUNK, z0: (job.j ?? 0) * CHUNK }); this.stats.built++;
+    const old = this.under.get(job.key); if (old) this.#dispose(old); this.renew.delete(job.key); this.under.set(job.key, { rooms: job.rooms ?? [], group, detail, x0: (job.i ?? 0) * CHUNK, z0: (job.j ?? 0) * CHUNK }); this.stats.built++;
   }
 
   #install(job, data) {
@@ -111,6 +116,8 @@ export class Streamer {
   setEra(e) { this.era = e; }
   /** Something has been built or mended here: make this piece of the city again, in place. The old one stays until the new one is ready. */
   redo(x, z) { const c = this.chunks.get(chunkKey(chunkOf(x), chunkOf(z))); if (c) c.stale = true; if (this.job && !this.job.low && this.job.i === chunkOf(x) && this.job.j === chunkOf(z)) this.job = null; }
+  /** The same for what lies under the ground: every square that touches this rectangle. */
+  redoBelow(r) { for (const u of UNDER) if (u.make && u.key !== 'shaft' && u.i * CHUNK < r.x1 && (u.i + 1) * CHUNK > r.x0 && u.j * CHUNK < r.z1 && (u.j + 1) * CHUNK > r.z0 && this.under.has(u.key)) this.renew.add(u.key); if (this.job?.low) this.job = null; }
   /** Is the piece here the way it should be by now? */
   fresh(x, z) { const c = this.chunks.get(chunkKey(chunkOf(x), chunkOf(z))); return !!c && c.era === this.era && !c.stale; }
   /** True when every chunk within `r` metres exists in the current era. */

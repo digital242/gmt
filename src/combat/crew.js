@@ -18,6 +18,9 @@ export const KIND = {
 Object.assign(KIND, {
   suit:  { model: 'suit_a', max: 48, power: 0.7, moves: ['swing', 'hook', 'swing'], cover: 0.2, weapon: 'spanner', lungs: 0.55 },
   baton: { model: 'suit_a', max: 50, power: 0.7, moves: ['lathi', 'sweep2'], cover: 0.22, weapon: 'rod', lungs: 0.5 },
+  // The palace's people. They do not speak, and they do not hurry.
+  mask:   { model: 'keeper', max: 54, power: 0.75, moves: ['lathi', 'sweep2', 'lathi'], cover: 0.28, weapon: 'lathi', lungs: 0.6 },
+  warden: { model: 'warden', max: 118, power: 0.95, moves: ['pound'], cover: 0, tough: true, big: true, weapon: 'hammer', lungs: 0.65 },
   bull:  { model: 'suit_b', max: 105, power: 0.9, moves: ['pound'], cover: 0, tough: true, big: true, weapon: 'hammer', lungs: 0.6 },
 });
 export const POSTS = [
@@ -31,7 +34,7 @@ export const WAKE = 62, SLEEP = 74, LEASH = 46, NO = { sprint: false, walk: fals
 
 class Man {
   constructor(col, post, [kind, x, z, x2, z2], rng) {
-    this.kind = kind; this.spec = KIND[kind]; this.post = post; this.home = { x: post.x + x, z: post.z + z, y: post.y > 20 ? post.y + 1 : post.street ? 0.9 : undefined }; this.walk = { x: post.x + x2, z: post.z + z2 }; this.ctrl = new Controller(col); this.ctrl.setStage('guard'); this.rng = rng;
+    this.kind = kind; this.spec = KIND[kind]; this.post = post; this.home = { x: post.x + x, z: post.z + z, y: post.at !== undefined ? post.at : post.y > 20 ? post.y + 1 : post.street ? 0.9 : undefined }; this.walk = { x: post.x + x2, z: post.z + z2 }; this.ctrl = new Controller(col); this.ctrl.setStage('guard'); this.rng = rng;
     this.f = new Fighter(this.ctrl, { side: 'rane', name: kind, max: this.spec.max, power: this.spec.power, tough: this.spec.tough, big: this.spec.big, armed: 999, weapon: this.spec.weapon, lungs: this.spec.lungs }); this.settle();
   }
   settle() { this.ctrl.teleport(this.home.x, this.home.z, this.rng() * 6.28, this.home.y); this.f.hp = this.f.max; this.f.wind = 100; this.f.spent = false; this.f.take(this.spec.weapon, 999); this.f.reset(); this.f.gone = false; Object.assign(this, { mind: 'post', alarm: 0, last: null, lost: 0, wait: 1 + this.rng() * 4, out: false, bend: 1, spin: this.rng.chance(0.5) ? 1 : -1, cover: 0, beaten: 0, foe: null, way: null, wayT: 0, apart: 0, stuck: 0, idle: 0, away: false, flee: null, next: null }); }
@@ -57,9 +60,9 @@ export class Crew {
 
   /** w: { hero, mate, riding, trail, cam: {x, z, fx, fz} } */
   update(dt, w) {
-    if (!this.on) return; const h = w.hero.pos; if (isBelow(h.x, h.z, h.y)) { if (this.here) this.#leave(); return; } this.truce = Math.max(0, this.truce - dt); this.hush = Math.max(0, this.hush - dt);
+    if (!this.on) return; const h = w.hero.pos; const low = isBelow(h.x, h.z, h.y); if (low) { if (this.here) this.#leave(); if (!this.extra.length) return; } this.truce = Math.max(0, this.truce - dt); this.hush = Math.max(0, this.hush - dt);
     if (this.here && Math.hypot(this.here.x - h.x, this.here.z - h.z) > SLEEP) this.#leave();
-    if (!this.here && !this.hold) for (const p of this.posts) if (Math.hypot(p.x - h.x, p.z - h.z) < WAKE) { if (p.away > (p.cleared ? 300 : 15)) { p.men.forEach((m) => m.settle()); p.cleared = false; } this.here = p; for (const m of p.men) { if (!m.away) this.arena.add(m.f); } break; }
+    if (!this.here && !this.hold && !low) for (const p of this.posts) if (Math.hypot(p.x - h.x, p.z - h.z) < WAKE) { if (p.away > (p.cleared ? 300 : 15)) { p.men.forEach((m) => m.settle()); p.cleared = false; } this.here = p; for (const m of p.men) { if (!m.away) this.arena.add(m.f); } break; }
     for (const p of this.posts) p.away = p === this.here ? 0 : p.away + dt;
     if (w.hero.state === 'out' && !this.hold) { this.spared = (this.spared ?? 0) + dt; if (this.spared > 2.4 && this.truce <= 0) { this.say('Leave it. The dead pay nothing.'); this.truce = 14; for (const m of this.men) if (!m.out) { m.mind = 'home'; m.alarm = 0; } } } else this.spared = 0;
     this.#order(dt, w); for (const m of this.men) m.boss ? m.think(dt, w) : this.#one(m, dt, w); if (this.extra.some((m) => m.away && !m.boss)) this.extra = this.extra.filter((m) => !m.away || m.boss);

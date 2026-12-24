@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import { clamp, damp, smooth } from '../core/math.js';
 import { SEATS, makeBike, makeCar } from './models.js';
+import { Launch } from './boat.js';
 import { SPEC, Vehicle } from './vehicle.js';
 import { MAKE, parked } from './fleet.js';
 
-const PARK = { car: [31.5, 43.6, Math.PI], bike: [31.1, 48.6, Math.PI - 0.5] }, GEARS = { car: [0, 5.5, 10, 14.5, 19], bike: [0, 5, 9, 13.5, 18, 22], rickshaw: [0, 3.5, 6.5, 10, 13.5], wagon: [0, 4.5, 8, 12, 16], van: [0, 4.5, 8, 12, 15], taxi: [0, 5, 9, 13, 18], hatch: [0, 5, 9, 13.5, 18.5], saloon: [0, 6, 11, 16, 22], jeep: [0, 5, 9.5, 14, 19], bus: [0, 3.5, 6.5, 10, 15] }, GRIP = { L: new THREE.Vector3(0.33, 0.185, -0.215), R: new THREE.Vector3(-0.33, 0.185, -0.215) };
+const PARK = { car: [31.5, 43.6, Math.PI], bike: [31.1, 48.6, Math.PI - 0.5] }, GEARS = { car: [0, 5.5, 10, 14.5, 19], bike: [0, 5, 9, 13.5, 18, 22], rickshaw: [0, 3.5, 6.5, 10, 13.5], wagon: [0, 4.5, 8, 12, 16], van: [0, 4.5, 8, 12, 15], taxi: [0, 5, 9, 13, 18], hatch: [0, 5, 9, 13.5, 18.5], saloon: [0, 6, 11, 16, 22], jeep: [0, 5, 9.5, 14, 19], bus: [0, 3.5, 6.5, 10, 15], boat: [0, 7, 13] }, GRIP = { L: new THREE.Vector3(0.33, 0.185, -0.215), R: new THREE.Vector3(-0.33, 0.185, -0.215) };
 
 export class Garage {
   constructor(scene, col) {
@@ -17,7 +18,7 @@ export class Garage {
   around(p, near = 95) {
     if (!this.out) return; let made = 0; for (const s of this.street) {
       const v = s.v, d = Math.hypot((v?.pos.x ?? s.x) - p.x, (v?.pos.z ?? s.z) - p.z);
-      if (!v && d < near && made < (d < 30 ? 9 : 1)) { made++; const q = (s.v = new Vehicle(s.kind, this.col, s.x, s.z, s.yaw, `${s.kind}:${s.i}`)); q.home = s; q.model = this.#model(s); q.model.root.visible = true; this.list.push(q); }
+      if (!v && d < near && made < (d < 30 ? 9 : 1)) { made++; const q = (s.v = new (s.kind === 'boat' ? Launch : Vehicle)(s.kind, this.col, s.x, s.z, s.yaw, `${s.kind}:${s.i}`)); q.home = s; q.model = this.#model(s); q.model.root.visible = true; this.list.push(q); }
       else if (v && d > near + 25 && v !== this.ride) { Object.assign(s, { x: v.pos.x, z: v.pos.z, yaw: v.yaw, v: null }); v.block(false); v.model.root.visible = false; this.spare.push([s.kind, s.k, v.model]); this.list.splice(this.list.indexOf(v), 1); }
       else if (v && !v.driven && d < 40 && !v.set) { v.set = true; v.settle(); }
     }
@@ -25,7 +26,7 @@ export class Garage {
   spare = [];
   #model(s) { const i = this.spare.findIndex(([kind, k]) => kind === s.kind && k === s.k); if (i >= 0) return this.spare.splice(i, 1)[0][2]; const m = MAKE[s.kind](s.k); m.root.rotation.order = m.body.rotation.order = 'YXZ'; this.scene.add(m.root); return m; }
   /** Somebody else's vehicle, here for a while: nobody else gets in unless it is `open`. */
-  guest(kind, k, x, z, yaw) { const v = new Vehicle(kind, this.col, x, z, yaw, `guest:${kind}:${this.guests++}`); v.block(false); v.guest = true; v.k = k; v.model = this.#model({ kind, k }); v.model.root.visible = this.out; this.list.push(v); return v; }
+  guest(kind, k, x, z, yaw) { const v = new (kind === 'boat' ? Launch : Vehicle)(kind, this.col, x, z, yaw, `guest:${kind}:${this.guests++}`); v.block(false); v.guest = true; v.k = k; v.model = this.#model({ kind, k }); v.model.root.visible = this.out; this.list.push(v); return v; }
   guests = 0;
   dismiss(v) { if (!this.list.includes(v) || v === this.ride) return false; v.block(false); v.model.root.visible = false; this.spare.push([v.kind, v.k, v.model]); this.list.splice(this.list.indexOf(v), 1); return true; }
   /** They exist once Hedzi is grown. Wherever they were left is where they stay. */
@@ -50,7 +51,7 @@ export class Garage {
       const { root, body, wheels, helm, fork, front, rear } = v.model; root.position.set(v.pos.x, v.pos.y, v.pos.z); const stand = v.kind === 'bike' ? (v.stand = (v.stand ?? 0.12) + ((v === this.ride ? (Math.abs(v.v) < 0.8 ? 0.05 : 0) : 0.16) - (v.stand ?? 0.12)) * damp(8, dt)) : 0;
       if (wheels) { root.rotation.set(-v.pitch, v.yaw, v.roll); body.rotation.set(v.dive, 0, -v.lean); body.position.y = Math.min(0, v.air ? 0 : v.dive * -0.05); for (const h of wheels) { h.rotation.y = h.userData.front ? -v.steer : 0; h.userData.tyre.rotation.x = v.spin * h.userData.side; } helm.rotation.z = v.steer * v.model.turnSteer; }
       else { root.rotation.set(-v.pitch + v.dive * 0.7, v.yaw, -v.lean - stand); v.model.stand.rotation.x = v === this.ride ? 1.25 : 0; fork.rotation.y = -v.steer * 0.8 + (v === this.ride ? 0 : 0.5); front.rotation.x = rear.rotation.x = v.spin; }
-      root.updateMatrixWorld();
+      if (v.spec.boat && v !== this.ride && !v.moving) v.rock(dt); root.updateMatrixWorld();
     }
   }
   /** Move somebody's root onto a vehicle, easing them over from where they stood. */
@@ -63,6 +64,8 @@ export class Garage {
   }
   /** The same for whoever comes along. */
   beside(root, v, from, t) { this.#aboard(root, v, from, smooth(0, 1, t / 0.45)); return v.spec.wheels > 2 ? { mode: 'passenger', seat: SEATS[`${v.kind} beside`] ?? SEATS.beside, speed: v.v } : { mode: 'pillion', seat: SEATS.behind, speed: v.v, tuck: smooth(9, 20, v.v) }; }
+  /** Three more places in a boat, for whoever is being taken across. */
+  ferry(root, v, i) { this.#aboard(root, v, null, 1); return { mode: 'passenger', seat: SEATS[`boat ${i}`], speed: v.v }; }
   get name() { return this.ride?.spec.name; }
 }
 export { SPEC };

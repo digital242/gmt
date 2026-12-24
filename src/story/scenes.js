@@ -108,4 +108,14 @@ export const TOGETHER = {
       cam: [c.x + Math.sin(a) * l, UP + y, c.z + Math.cos(a) * l, c.x + Math.sin(dir) * m, UP + h, c.z + Math.cos(dir) * m] };
   },
 };
-export const SCENES = { price: PRICE, taken: TAKEN, broken: BROKEN, lane: LANE, father: FATHERS, humbled: HUMBLED, together: TOGETHER };
+/** Three wheels are home. The door lets out a breath; and over it, at a window, somebody sings one verse and stops in the wrong place. */
+export const VERSE = {
+  name: 'verse', len: 30,
+  say: [[0.6, 'cue', 'grind'], [2.4, 'cap', 'Three wheels. The door breathes out, and does not open.', 4.6], [8.2, 'cue', 'lullaby'], [13.6, 'say', 'Hedzi', 'I know this one.'], [17.4, 'say', 'Hedzi', 'That is not the end of it. There is another line.'], [21.6, 'cue', 'dark'], [23, 'cap', 'The window goes dark. The last lock has no keyhole. It is waiting for the rest of the song.', 6]],
+  sky: (t, from) => from,
+  at(t, from) {
+    const y = -45.99, H = { x: 0, z: -456.4 }; return { actors: { hero: { ...to(from, { ...H, yaw: Math.PI }, t, 1.8), y, look: 0, gaze: -0.42 * ease(t, 7.6, 9.6) } },
+      cam: along([[0, 2.6, y + 1.7, -453.6, 0, y + 2.6, -461], [4.4, 1.4, y + 1.5, -455, 0, y + 3, -461.6], [8, 1.7, y + 1.3, -454.4, 0, y + 7, -461], [12.6, 1.2, y + 1.9, -453.8, 0.2, y + 17, -459.6], [17, -1.2, y + 1.7, -458.9, 0, y + 1.68, -456.4], [21, 1.5, y + 1.6, -453.2, 0.2, y + 17.4, -459.6], [25.4, 3.2, y + 3.4, -448.8, 0, y + 12, -460], [30, 1.8, y + 2.6, -452.6, 0, y + 1.6, -457]], t) };
+  },
+};
+export const SCENES = { price: PRICE, taken: TAKEN, broken: BROKEN, lane: LANE, father: FATHERS, humbled: HUMBLED, together: TOGETHER, verse: VERSE };

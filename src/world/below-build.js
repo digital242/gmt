@@ -4,6 +4,7 @@ import { hash2, makeRng } from '../core/math.js';
 import { Batch, Wall } from './batch.js';
 import { AFLOAT, BRIDGES, C, CANAL, CAUSE, FLIGHT, FLIGHTS, FLOOR, GATE, GHAT, HALL, LAKE, LAMPS, LANTERNS, MOORED, NEON, RIM, SIDES, SPIRAL, STACKS, STALLS, STEP, SUMP, TIER, TOWER, WINCH, rect, ring, roofAt, spot } from './below-plan.js';
 import { chhatri, grip, mul, prop, solid } from './build.js';
+import { RIVERGATE } from './deep-plan.js';
 import { CHUNK } from './layout.js';
 
 const ROCK = 0x8a6d58, STONE = 0xc09a72, TRIM = 0xe0c79c, WOOD = 0x5a3a24, IRON = 0x2c2a2a, TIN = [0x6d7f82, 0x8a5a3c, 0x54706c, 0x7d6a58], DYES = [0xc23b22, 0xe08a1c, 0x1f8f80, 0x8c2f5e, 0x2f5f8c, 0xe8dcc0], EDGE = RIM[3];
@@ -11,7 +12,8 @@ const ROCK = 0x8a6d58, STONE = 0xc09a72, TRIM = 0xe0c79c, WOOD = 0x5a3a24, IRON 
 export const BELOW = []; for (let i = -3; i <= 2; i++) for (let j = -4; j <= 1; j++) BELOW.push([i, j]);
 const fresh = () => ({ shell: new Batch(), detail: new Batch(), boxes: [], signs: [], halos: [] });
 /** Colours brighter than white, for things that are themselves alight. */
-const lit = (batch, m, k, draw) => { const p = batch.part(m), n = p.col.length; draw(); for (let i = n; i < p.col.length; i++) p.col[i] *= k; };
+export const MOOD = { dim: 1 }; // a street whose wires are dead: 0.03
+export const lit = (batch, m, k, draw) => { const p = batch.part(m), n = p.col.length; draw(); for (let i = n; i < p.col.length; i++) p.col[i] *= k * MOOD.dim; };
 const sheer = (out) => { out.boxes.at(-1).sheer = true; };
 
 export function* buildBelow(ci, cj) {
@@ -64,8 +66,8 @@ export function* buildBelow(ci, cj) {
 }
 
 /** A paper lantern: brightest round its middle, with a dark cap. */
-function lantern(B, x, y, z, r, c, k = 1.6, n = 12) { lit(B, 'glow', k, () => B.lathe('glow', x, y, z, [[r * 0.45, 0], [r * 0.9, r * 0.35], [r, r * 0.8], [r * 0.9, r * 1.25], [r * 0.45, r * 1.6]], c, n, 0.7)); B.lathe('dark', x, y + r * 1.58, z, [[r * 0.5, 0], [r * 0.3, r * 0.14], [0, r * 0.2]], 0x1c1512, 8); }
-function lamp(out, l) {
+export function lantern(B, x, y, z, r, c, k = 1.6, n = 12) { lit(B, 'glow', k, () => B.lathe('glow', x, y, z, [[r * 0.45, 0], [r * 0.9, r * 0.35], [r, r * 0.8], [r * 0.9, r * 1.25], [r * 0.45, r * 1.6]], c, n, 0.7)); B.lathe('dark', x, y + r * 1.58, z, [[r * 0.5, 0], [r * 0.3, r * 0.14], [0, r * 0.2]], 0x1c1512, 8); }
+export function lamp(out, l) {
   const D = out.detail, r = l.kind === 'chain' ? 0.36 : 0.19;
   if (l.kind === 'teal') { out.halos.push([l.x, l.y, l.z, l.c, 5, 0.5]); return; } if (l.kind === 'none') return;
   if (l.kind === 'diya') { D.lathe('clay', l.x, l.y - 0.44, l.z, [[0.06, 0], [0.16, 0.05], [0.18, 0.1]], 0x9c4f2e, 8); lit(D, 'glow', 2, () => D.lathe('glow', l.x, l.y - 0.36, l.z, [[0.03, 0], [0.03, 0.06], [0, 0.16]], 0xffb84d, 5)); out.halos.push([l.x, l.y - 0.28, l.z, l.c, 0.9, 0.8]); return; }
@@ -91,7 +93,7 @@ function tower(out, cut, mine) {
 }
 
 // ------------------------------------------------------------------ houses on houses
-function stack(out, s) {
+export function stack(out, s, neon = NEON, over = roofAt) {
   const rng = makeRng(s.id, 2, 71), S = out.shell, D = out.detail, along = s.face === 'N' || s.face === 'S'; let push = 0, last = null;
   const rectOf = (front, a, b) => { const r = { x0: s.x0, x1: s.x1, z0: s.z0, z1: s.z1 }; if (s.face === 'W') r.x0 -= front; if (s.face === 'E') r.x1 += front; if (s.face === 'N') r.z0 -= front; if (s.face === 'S') r.z1 += front; if (along) { r.x0 += a; r.x1 -= b; } else { r.z0 += a; r.z1 -= b; } return r; };
   for (let f = 0; f < s.floors; f++) {
@@ -107,8 +109,8 @@ function stack(out, s) {
     if (s.t < 2 && f * FLOOR > 2.9) { const b = new Wall(D, { N: 'S', S: 'N', E: 'W', W: 'E' }[s.face], r.x0, r.x1, r.z0, r.z1), n = Math.max(1, Math.round(W / 3)); for (let i = 0; i < n; i++) if (rng.chance(0.62)) pane(out, D, b, ((i + 0.5) / n) * W, y + 0.95, rng, true); b.box('wood', -0.04, W + 0.04, y - 0.12, y + 0.06, 0, 0.12, WOOD, { skip: '' }); }
     last = r; if (push < 0.55) push += rng.range(0, 0.3);
   }
-  for (const n of NEON) if (n.s === s) { const r = last, w = new Wall(D, s.face, s.x0, s.x1, s.z0, s.z1), css = '#' + n.c.toString(16).padStart(6, '0'); if (n.blade) { const d = 0.62 + n.w / 2, p = w.at(n.u, n.y, d); out.signs.push({ text: n.text, at: p, n: w.u, w: n.w, h: n.h, neon: css, bg: '#120d10', fg: css }); D.rod('metal', w.at(n.u, n.y + n.h / 2 + 0.05, 0), w.at(n.u, n.y + n.h / 2 + 0.05, d + n.w / 2), 0.025, IRON, 5); out.halos.push([...p, n.c, 2.6, 0.16]); } else { const p = w.at(n.u, n.y, 0.52); out.signs.push({ text: n.text, at: p, n: w.n, w: n.w, h: n.h, neon: css, bg: '#120d10', fg: css }); out.halos.push([...w.at(n.u, n.y, 0.7), n.c, n.w * 1.1, 0.13]); } void r; }
-  roof(out, s, last, rng);
+  for (const n of neon) if (n.s === s) { const r = last, w = new Wall(D, s.face, s.x0, s.x1, s.z0, s.z1), css = '#' + n.c.toString(16).padStart(6, '0'); if (MOOD.dim < 1) { const d = n.blade ? 0.62 + n.w / 2 : 0.52; out.signs.push({ text: n.text, at: w.at(n.u, n.y, d), n: n.blade ? w.u : w.n, w: n.w, h: n.h, bg: '#161113', fg: '#4a4040' }); continue; } if (n.blade) { const d = 0.62 + n.w / 2, p = w.at(n.u, n.y, d); out.signs.push({ text: n.text, at: p, n: w.u, w: n.w, h: n.h, neon: css, bg: '#120d10', fg: css }); D.rod('metal', w.at(n.u, n.y + n.h / 2 + 0.05, 0), w.at(n.u, n.y + n.h / 2 + 0.05, d + n.w / 2), 0.025, IRON, 5); out.halos.push([...p, n.c, 2.6, 0.16]); } else { const p = w.at(n.u, n.y, 0.52); out.signs.push({ text: n.text, at: p, n: w.n, w: n.w, h: n.h, neon: css, bg: '#120d10', fg: css }); out.halos.push([...w.at(n.u, n.y, 0.7), n.c, n.w * 1.1, 0.13]); } void r; }
+  roof(out, s, last, rng, over);
 }
 /** A square window: shutters, a lit pane, a cloth, or nothing but the dark. */
 function pane(out, D, w, u, v, rng, high) {
@@ -130,15 +132,15 @@ function front(D, out, w, W, y, rng) {
   w.box('wood', a, b, y, y + 0.72, 0.42, 0.62, 0x6b4a30); w.box('cloth', a, b, y + 0.12, y + 0.66, 0.62, 0.64, dye); { const q = w.bounds(a, b, 0, 0.64); solid(out, q.x0, y - 1, q.z0, q.x1, y + 0.72, q.z1, true); } for (let u = a + 0.2; u < b - 0.2; u += 0.5) if (rng.chance(0.7)) D.lathe('clay', ...w.at(u, y + 0.72, 0.52), [[0.08, 0], [0.14, 0.05], [0.09, 0.15], [0, 0.19]], rng.pick([0xd9622b, 0xc9a227, 0x7f9a3a, 0xb8342a, 0xe8dcc0]), 7);
   w.quad('tin', [[a - 0.3, y + 2.62, 1.35], [b + 0.3, y + 2.62, 1.35], [b + 0.3, y + 2.92, 0.05], [a - 0.3, y + 2.92, 0.05]], rng.pick(TIN)); w.quad('tin', [[a - 0.3, y + 2.88, 0.05], [b + 0.3, y + 2.88, 0.05], [b + 0.3, y + 2.58, 1.35], [a - 0.3, y + 2.58, 1.35]], 0x4a4442, 0.7);
 }
-function roof(out, s, r, rng) {
-  const D = out.detail, S = out.shell, y = s.y + s.floors * FLOOR, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2, w = r.x1 - r.x0, d = r.z1 - r.z0, k = rng(), room = roofAt(cx, cz) - y > 4.5;
+function roof(out, s, r, rng, over) {
+  const D = out.detail, S = out.shell, y = s.y + s.floors * FLOOR, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2, w = r.x1 - r.x0, d = r.z1 - r.z0, k = rng(), room = over(cx, cz) - y > 4.5;
   for (const [a, b, c, e] of [[r.x0, r.z0, r.x1, r.z0 + 0.14], [r.x0, r.z1 - 0.14, r.x1, r.z1], [r.x0, r.z0, r.x0 + 0.14, r.z1], [r.x1 - 0.14, r.z0, r.x1, r.z1]]) S.box('wood', a, y, b, c, y + 0.16, e, WOOD);
   if (k < 0.4 && w > 4 && d > 4) { const x = cx + rng.range(-0.8, 0.8), z = cz + rng.range(0, 1); D.lathe('tin', x, y, z, [[0.72, 0], [0.72, 1.15], [0.5, 1.35], [0, 1.42]], rng.pick([0x2a5f6a, 0x3a3634, 0x7a5236]), 12, 0.7); solid(out, x - 0.62, y, z - 0.62, x + 0.62, y + 1.3, z + 0.62); }
   else if (k < 0.75 && room && w > 4.4 && d > 4.4) { const x0 = cx - 1.6, x1 = cx + 1.6, z0 = cz - 1.3, z1 = cz + 1.3; for (const x of [x0, x1]) for (const z of [z0, z1]) { D.rod('wood', [x, y, z], [x, y + 2.1, z], 0.05, WOOD, 5); solid(out, x - 0.06, y, z - 0.06, x + 0.06, y + 2.1, z + 0.06, true); } D.box('tin', x0 - 0.3, y + 2.1, z0 - 0.3, x1 + 0.3, y + 2.17, z1 + 0.3, rng.pick(TIN), { skip: '' }); solid(out, x0 - 0.3, y + 2.1, z0 - 0.3, x1 + 0.3, y + 2.17, z1 + 0.3); lantern(D, cx, y + 1.6, cz, 0.15, 0xffb25c, 2); out.halos.push([cx, y + 1.75, cz, 0xffa53c, 1.5, 0.6]); }
   if (rng.chance(0.6)) { const z = r.z0 + 0.5, a = r.x0 + 0.4, b = r.x1 - 0.4; for (const x of [a, b]) D.rod('wood', [x, y, z], [x, y + 1.9, z], 0.035, WOOD); D.rod('dark', [a, y + 1.85, z], [b, y + 1.8, z], 0.008, 0x9a8f80, 3); for (let x = a + 0.3; x < b - 0.8; x += rng.range(0.8, 1.4)) { const q = rng.range(0.5, 0.9), h = rng.range(0.6, 1.2); D.poly('cloth', [[x, y + 1.82 - h, z + 0.05], [x + q, y + 1.82 - h, z - 0.04], [x + q, y + 1.82, z], [x, y + 1.82, z]], [0, 0, 1], rng.pick(DYES), [0.8, 0.8, 1, 1]); } }
   if (rng.chance(0.4)) { const x = r.x1 - 0.7, z = r.z1 - 0.7; D.rod('metal', [x, y, z], [x, y + 2.6, z], 0.03, IRON, 5); for (let i = 0; i < 4; i++) D.rod('metal', [x - 0.5 + i * 0.08, y + 1.7 + i * 0.25, z], [x + 0.5 - i * 0.08, y + 1.7 + i * 0.25, z], 0.012, IRON, 4); }
 }
-function boat(out, b) {
+export function boat(out, b) {
   const S = Math.sin(b.yaw), K = Math.cos(b.yaw), D = out.detail, L = 2.5, y = LAKE.level - 0.28, N = 8, hull = (t, v) => { const q = Math.max(0.03, Math.pow(Math.max(0, 1 - Math.abs(t) ** 2.6), 0.75)) * (0.52 + v * 0.26), up = v * 0.52 + Math.abs(t) ** 3 * 0.34; return [q, up]; }, P = (a, h, l) => [b.x + a * K + l * S, y + h, b.z - a * S + l * K];
   for (let i = 0; i < N; i++) { const t0 = -1 + (2 * i) / N, t1 = -1 + (2 * (i + 1)) / N; for (const s of [-1, 1]) { const [a0, u0] = hull(t0, 0), [a1, u1] = hull(t0, 1), [b0, v0] = hull(t1, 0), [b1, v1] = hull(t1, 1), out4 = [P(s * a0, u0, t0 * L), P(s * b0, v0, t1 * L), P(s * b1, v1, t1 * L), P(s * a1, u1, t0 * L)], n = [s * K, 0.15, -s * S]; D.poly('wood', s > 0 ? [...out4].reverse() : out4, n, 0x7a4a2c, [0.7, 0.7, 1, 1]); D.poly('wood', s > 0 ? out4 : [...out4].reverse(), n.map((v) => -v), 0x5a3a24, [0.6, 0.6, 1, 1]); D.rod('wood', P(s * a1, u1, t0 * L), P(s * b1, v1, t1 * L), 0.035, 0xb5432a, 5); } const [a, u] = hull(t0, 0), [c, v] = hull(t1, 0); D.poly('wood', [P(-a, u + 0.06, t0 * L), P(a, u + 0.06, t0 * L), P(c, v + 0.06, t1 * L), P(-c, v + 0.06, t1 * L)].reverse(), [0, 1, 0], 0x6b4a30); }
   for (const t of [-0.45, 0.35]) { const [a, u] = hull(t, 0.8), q = [P(-a, u, t * L - 0.15), P(a, u, t * L - 0.15), P(a, u, t * L + 0.15), P(-a, u, t * L + 0.15)].reverse(); D.poly('wood', q, [0, 1, 0], 0x9a6a42); } D.rod('wood', P(0.3, 0.5, -1.2), P(0.55, 0.62, 1.7), 0.03, 0x9a6a42, 5);
@@ -158,11 +160,13 @@ function rock(out, X0, Z0, mine, cut) {
     const s = { E: -1, W: 1, N: 1, S: -1 }[f], river = (f === 'N' || f === 'S') && Math.abs(u + 2) < 6.1, P = (q, v) => { const l = EDGE + 0.4 + hash2(q, v * 3, 31) * 1.8, [x, z] = spot(f, l, q); return [x, v, z]; }; const m = spot(f, EDGE - 0.1, Math.max(-EDGE + 0.1, Math.min(EDGE - 0.1, u + 2))); if (!mine(...m) || river) continue;
     for (let v = -47; v < -23; v += 4) { const q = s > 0 !== (f === 'E' || f === 'W') ? [P(u, v), P(u + 4, v), P(u + 4, v + 4), P(u, v + 4)] : [P(u + 4, v), P(u, v), P(u, v + 4), P(u + 4, v + 4)], nn = { E: [-1, 0, 0], W: [1, 0, 0], N: [0, 0, 1], S: [0, 0, -1] }[f], e1 = q[1].map((c, i) => c - q[0][i]), e2 = q[2].map((c, i) => c - q[0][i]), cr = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]], ln = Math.hypot(...cr) || 1, good = cr[0] * nn[0] + cr[2] * nn[2] > 0, pts = good ? q : [q[1], q[0], q[3], q[2]]; out.shell.poly('rock', pts, cr.map((c) => (c / ln) * (good ? 1 : -1)), 0x6e5648, 0.8 + 0.3 * hash2(u, v, 5)); }
   }
-  for (const f of ['E', 'W', 'N', 'S']) { const r = cut(rect(f, EDGE, EDGE + 1.5, -EDGE - 1.5, EDGE + 1.5)) ?? null, lap = rect(f, EDGE, EDGE + 1.5, -EDGE - 1.5, EDGE + 1.5), q = r ?? null; if (q) { solid(out, q.x0, LAKE.bed - 1, q.z0, q.x1, -18, q.z1); sheer(out); } void lap; }
+  for (const f of ['E', 'W', 'S']) { const q = cut(rect(f, EDGE, EDGE + 1.5, -EDGE - 1.5, EDGE + 1.5)); if (q) { solid(out, q.x0, LAKE.bed - 1, q.z0, q.x1, -18, q.z1); sheer(out); } }
+  // The north side has two ways through it: the river's arch, and a door at the head of a stair.
+  { const G = RIVERGATE, E = EDGE + 1.5, d = G.door; for (const [a, b, y0, y1] of [[-E, -G.half, LAKE.bed - 1, -18], [G.half, d.x0, LAKE.bed - 1, -18], [d.x1, E, LAKE.bed - 1, -18], [-G.half, G.half, G.y + G.high, -18], [d.x0, d.x1, LAKE.bed - 1, d.y], [d.x0, d.x1, d.y + d.high, -18]]) { const q = cut({ x0: a, x1: b, z0: C.z - E, z1: C.z - EDGE }); if (q) { solid(out, q.x0, y0, q.z0, q.x1, y1, q.z1); sheer(out); } } }
   for (const f of ['N', 'S']) { const [x, z] = spot(f, EDGE - 0.05, -0.01); if (!mine(x, z)) continue; const S = out.shell, w = new Wall(S, SIDES[f].face, C.x - 8, C.x + 8, f === 'N' ? z - 2 : z, f === 'N' ? z : z + 2), top = -36, y = LAKE.level - 1.5;
-    w.sheet('stone', 0, 16, LAKE.bed, top, 0xb08c68, null); w.box('stone', -0.2, 16.2, top - 0.5, top, 0, 0.7, TRIM, { skip: '' }); w.box('stone', 0, 16, -46.2, -45.8, 0, 0.4, TRIM, { skip: '' });
-    w.arch(8, y, 7, 10.4, { panel: 'glow', panelHex: f === 'N' ? 0x1c8f86 : 0x0f5650, frame: TRIM, depth: 0.7, border: 0.8, mat: 'stone', cusps: 4 }); for (let i = -6; i <= 6; i++) { const u = 8 + i * 0.52, h = y + 9.6 - Math.abs(i) * 0.62; w.b.rod('metal', w.at(u, y, 0.45), w.at(u, h, 0.45), 0.055, 0x2a2523, 6); } for (let k = 0; k < 4; k++) w.b.rod('metal', w.at(4.7, y + 1.6 + k * 1.7, 0.45), w.at(11.3, y + 1.6 + k * 1.7, 0.45), 0.05, 0x2a2523, 6);
-    for (const u of [2, 14]) for (const v of [-45.4, -41]) w.arch(u, v, 1.6, 2.8, { panel: 'glow', panelHex: 0xb2551f, frame: TRIM, depth: 0.2, border: 0.25, mat: 'stone', cusps: 3 }); const b = w.bounds(0, 16, 0, 0.6); solid(out, b.x0, LAKE.bed - 1, b.z0, b.x1, top, b.z1); sheer(out); out.halos.push([...w.at(8, LAKE.level + 3, 1), 0x35d6c0, 11, 0.28]); }
+    if (f === 'N') { const G = RIVERGATE, h = [8 - G.half, 8 + G.half, G.y, G.y + G.high], d = [8 + G.door.x0, 8 + G.door.x1, G.door.y, G.door.y + G.door.high], v = new Wall(S, 'N', C.x - 8, C.x + 8, z - 1.5, z); w.sheet('stone', 0, 12.6, LAKE.bed, top, 0xb08c68, h); w.sheet('stone', 12.6, 16, LAKE.bed, top, 0xb08c68, d); v.sheet('stone', 3.4, 16, LAKE.bed, top, 0x9c7c64, [16 - h[1], 16 - h[0], h[2], h[3]]); v.sheet('stone', 0, 3.4, LAKE.bed, top, 0x9c7c64, [16 - d[1], 16 - d[0], d[2], d[3]]); w.gateway(8, G.y, G.half * 2, G.high, 1.5, { hex: 0xb08c68, frame: TRIM, border: 0.8, depth: 0.5, cusps: 4 }); w.gateway((d[0] + d[1]) / 2, G.door.y, d[1] - d[0], G.door.high, 1.5, { hex: 0xb08c68, frame: TRIM, border: 0.26, depth: 0.2, cusps: 2 }); } else w.sheet('stone', 0, 16, LAKE.bed, top, 0xb08c68, null); w.box('stone', -0.2, 16.2, top - 0.5, top, 0, 0.7, TRIM, { skip: '' }); w.box('stone', 0, 16, -46.2, -45.8, 0, 0.4, TRIM, { skip: '' });
+if (f === 'S') { w.arch(8, y, 7, 10.4, { panel: 'glow', panelHex: 0x0f5650, frame: TRIM, depth: 0.7, border: 0.8, mat: 'stone', cusps: 4 }); for (let i = -6; i <= 6; i++) { const u = 8 + i * 0.52, h = y + 9.6 - Math.abs(i) * 0.62; w.b.rod('metal', w.at(u, y, 0.45), w.at(u, h, 0.45), 0.055, 0x2a2523, 6); } for (let k = 0; k < 4; k++) w.b.rod('metal', w.at(4.7, y + 1.6 + k * 1.7, 0.45), w.at(11.3, y + 1.6 + k * 1.7, 0.45), 0.05, 0x2a2523, 6); }
+    for (const u of [2, 14]) for (const v of [-45.4, -41]) if (f === 'S' || u < 9 || v > -44) w.arch(u, v, 1.6, 2.8, { panel: 'glow', panelHex: 0xb2551f, frame: TRIM, depth: 0.2, border: 0.25, mat: 'stone', cusps: 3 }); if (f === 'S') { const b = w.bounds(0, 16, 0, 0.6); solid(out, b.x0, LAKE.bed - 1, b.z0, b.x1, top, b.z1); sheer(out); } out.halos.push([...w.at(8, LAKE.level + 3, 1), 0x35d6c0, 11, 0.28]); }
 }
 
 // ------------------------------------------------------------------ the way down

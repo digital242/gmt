@@ -6,26 +6,40 @@ import { GYM } from './gym-plan.js';
 import { estateLamps } from './estate-plan.js';
 import { groundHeight, propsIn } from './layout.js';
 import { POSTS } from './metro-plan.js';
-import { C, LAMPS, LANTERNS, TOWER, ring } from './below-plan.js';
+import { LAMPS, LANTERNS, TOWER, ring } from './below-plan.js';
+import { LAMPS2, LANTERNS2 } from './deep-plan.js';
 
-const LO = [-93, -62, C.z - 93], SIZE = [186, 58, 186], N = [84, 29, 84], TOP = 3.2;
-const lin = new THREE.Color();
-/** Pure sums, so it can be tested. */
-export function pour() {
-  const n = N[0] * N[1] * N[2], sum = new Float32Array(n * 3), way = new Float32Array(n * 3), step = SIZE.map((s, i) => s / N[i]), inside = (x, z) => ring(x, z) < TOWER.out - 0.6;
-  const put = (x, y, z, hex, r, k) => {
-    lin.setHex(hex); const home = inside(x, z), a = [x, y, z].map((v, i) => Math.max(0, Math.floor((v - r - LO[i]) / step[i]))), b = [x, y, z].map((v, i) => Math.min(N[i] - 1, Math.ceil((v + r - LO[i]) / step[i])));
+const TOP = 3.2, lin = new THREE.Color(), throat = (l) => l.z > -206 && l.z < -130 && Math.abs(l.x) < 34;
+/** Two blocks: one over Diya Ghat, one over everything up the river. Both hold the bend in the tunnel between them, and it is there, where neither place can be seen from the other, that one is changed for the other. */
+export const BLOCKS = [
+  { lo: [-93, -62, -206], size: [186, 58, 255], n: [84, 29, 115], lamps: [...LAMPS, ...LAMPS2.filter(throat)], lanterns: LANTERNS, tower: true },
+  { lo: [-190, -100, -494], size: [410, 92, 366], n: [160, 36, 143], lamps: LAMPS2, lanterns: LANTERNS2 },
+];
+/** Pure sums, so it can be tested. A block can be poured all at once or a lamp at a time. */
+export class Pour {
+  constructor(b) { this.b = b; const n = b.n[0] * b.n[1] * b.n[2]; this.sum = new Float32Array(n * 3); this.way = new Float32Array(n * 3); this.step = b.size.map((s, i) => s / b.n[i]); this.light = new Uint8Array(n * 4); this.from = new Uint8Array(n * 4); this.n = n; }
+  put(x, y, z, hex, r, k) {
+    const { b: { lo: LO, n: N, tower }, sum, way, step } = this, inside = (x, z) => tower && ring(x, z) < TOWER.out - 0.6; lin.setHex(hex); const home = inside(x, z), a = [x, y, z].map((v, i) => Math.max(0, Math.floor((v - r - LO[i]) / step[i]))), b = [x, y, z].map((v, i) => Math.min(N[i] - 1, Math.ceil((v + r - LO[i]) / step[i])));
     for (let j = a[1]; j <= b[1]; j++) for (let l = a[2]; l <= b[2]; l++) for (let i = a[0]; i <= b[0]; i++) {
       const px = LO[0] + (i + 0.5) * step[0], py = LO[1] + (j + 0.5) * step[1], pz = LO[2] + (l + 0.5) * step[2], dx = x - px, dy = y - py, dz = z - pz, d = Math.hypot(dx, dy, dz); if (d >= r || (py < -13 && inside(px, pz) !== home)) continue;
       const w = (k * (1 - d / r) ** 1.6) / (1 + d * d * 0.09), o = (j * N[2] + l) * N[0] + i, q = w / (d + 1.4); sum[o * 3] += lin.r * w; sum[o * 3 + 1] += lin.g * w; sum[o * 3 + 2] += lin.b * w; way[o * 3] += dx * q; way[o * 3 + 1] += dy * q; way[o * 3 + 2] += dz * q; }
-  };
-  for (const l of LAMPS) put(l.x, l.y, l.z, l.c, l.r * 1.25, l.k * 1.15); for (const l of LANTERNS) put(l.x, l.y + 0.3, l.z, l.c, 15, 0.42 * l.s);
-  const light = new Uint8Array(n * 4), from = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { let t = 0; for (let c = 0; c < 3; c++) { const v = sum[i * 3 + c]; t += v; light[i * 4 + c] = Math.min(255, Math.sqrt(v / TOP) * 255); from[i * 4 + c] = 128; } t /= 2.2; if (t > 1e-4) for (let c = 0; c < 3; c++) from[i * 4 + c] = Math.max(0, Math.min(255, 128 + (way[i * 3 + c] / t) * 127)); light[i * 4 + 3] = from[i * 4 + 3] = 255; }
-  return { light, from };
+  }
+  /** Turn the sums into pixels, `count` of them at a time. */
+  set(from = 0, count = this.n) { const { sum, way, light, from: dir } = this, end = Math.min(this.n, from + count); for (let i = from; i < end; i++) { let t = 0; for (let c = 0; c < 3; c++) { const v = sum[i * 3 + c]; t += v; light[i * 4 + c] = Math.min(255, Math.sqrt(v / TOP) * 255); dir[i * 4 + c] = 128; } t /= 2.2; if (t > 1e-4) for (let c = 0; c < 3; c++) dir[i * 4 + c] = Math.max(0, Math.min(255, 128 + (way[i * 3 + c] / t) * 127)); light[i * 4 + 3] = dir[i * 4 + 3] = 255; } return end; }
+  /** Yields between lamps, so that it can be spread over many frames. only: which lamps. */
+  *run(only = (l) => !l.dark) { for (const l of this.b.lamps) if (only(l)) { this.put(l.x, l.y, l.z, l.c, l.r * 1.25, l.k * 1.15); yield; } for (const l of this.b.lanterns) if (only(l)) { this.put(l.x, l.y + 0.3, l.z, l.c, 15, 0.42 * l.s); yield; } for (let i = 0; i < this.n;) { i = this.set(i, 24000); yield; } return this; }
 }
-const tex = (data) => { const t = new THREE.Data3DTexture(data, N[0], N[2], N[1]); t.format = THREE.RGBAFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.ClampToEdgeWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
+export function pour(k = 0, only) { const p = new Pour(BLOCKS[k]); for (const _ of p.run(only)); return p; }
+const tex = (data, N) => { const t = new THREE.Data3DTexture(data, N[0], N[2], N[1]); t.format = THREE.RGBAFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.ClampToEdgeWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
 const p = pour(), COUNT = 12, NEAR = 12;
-export const LIGHT = { lampC: { value: tex(p.light) }, lampD: { value: tex(p.from) }, roomOn: { value: 0 }, yard: { value: Array.from({ length: NEAR }, () => new THREE.Vector4(0, -999, 0, 0)) }, yardOn: { value: 0 }, lampFeet: { value: Array.from({ length: COUNT }, () => new THREE.Vector4(0, -999, 0, 0)) } };
+export const LIGHT = { lampC: { value: tex(p.light, p.b.n) }, lampD: { value: tex(p.from, p.b.n) }, lampLo: { value: new THREE.Vector3(...p.b.lo) }, lampSize: { value: new THREE.Vector3(...p.b.size) }, roomOn: { value: 0 }, yard: { value: Array.from({ length: NEAR }, () => new THREE.Vector4(0, -999, 0, 0)) }, yardOn: { value: 0 }, lampFeet: { value: Array.from({ length: COUNT }, () => new THREE.Vector4(0, -999, 0, 0)) } };
+const pots = [{ p, c: LIGHT.lampC.value, d: LIGHT.lampD.value }, null]; let job = null, now = 0;
+/** A little more of the second block, while there is time. ms: how much of it. Returns true once it is all there. */
+export function pourOn(ms = 1.5, mended = false) { const q = pots[1]; if (q && (!mended || q.mended) && !job) return true; if (!job) { const P = q?.p ?? new Pour(BLOCKS[1]); job = { P, run: P.run(q ? (l) => l.dark : (l) => !l.dark || mended), mended }; } const t = performance.now(); let r; do r = job.run.next(); while (!r.done && performance.now() - t < ms); if (!r.done) return false; const P = job.P; if (q) { q.c.needsUpdate = q.d.needsUpdate = true; q.mended = job.mended; } else pots[1] = { p: P, c: tex(P.light, P.b.n), d: tex(P.from, P.b.n), mended: job.mended }; job = null; return true; }
+/** Forget what was poured up the river: another saved game may have it dark where this one is light. */
+export function pourAgain() { job = null; if (pots[1]) { pots[1].c.dispose(); pots[1].d.dispose(); } pots[1] = null; if (now) see(0); }
+/** Which block the eye is in. */
+export function see(z) { const k = z < -166 && pots[1] ? 1 : 0; if (k === now) return k; now = k; const q = pots[k]; LIGHT.lampC.value = q.c; LIGHT.lampD.value = q.d; LIGHT.lampLo.value.set(...q.p.b.lo); LIGHT.lampSize.value.set(...q.p.b.size); return k; }
 /** Who stands where: a little darkness under each pair of feet. */
 export function stand(list) { const v = LIGHT.lampFeet.value; for (let i = 0; i < COUNT; i++) { const q = list[i]; if (q) v[i].set(q.x, q.y, q.z, 1); else v[i].set(0, -999, 0, 0); } }
 
@@ -40,11 +54,11 @@ export function burn(at, night, era) {
 
 const f = (a) => a.map((v) => v.toFixed(2)).join(', ');
 export const LAMP_GLSL = `
-uniform highp sampler3D lampC; uniform highp sampler3D lampD; uniform vec4 lampFeet[${COUNT}]; uniform float roomOn; uniform vec4 yard[${NEAR}]; uniform int yardOn;
+uniform highp sampler3D lampC; uniform highp sampler3D lampD; uniform vec3 lampLo, lampSize; uniform vec4 lampFeet[${COUNT}]; uniform float roomOn; uniform vec4 yard[${NEAR}]; uniform int yardOn;
 bool roomIn(vec3 q){ return roomOn > 0.5 && all(greaterThan(q, vec3(${f([GYM.room.x0 - 0.14, GYM.y - 0.05, GYM.room.z0 - 0.2])}))) && all(lessThan(q, vec3(${f([GYM.room.x1 + 0.2, GYM.y + GYM.high + 0.03, GYM.room.z1 + 0.2])}))); }
 /** Strip lights under the ceiling of the gym. dir and gloss: a second reading, for what shines. */
 vec3 roomAt(vec3 q, vec3 n, vec3 r, float gloss, out vec3 shine){ const vec2 P[${GYM.lamps.length}] = vec2[](${GYM.lamps.map((l) => `vec2(${f([l.x, l.z])})`).join(', ')}); float e = 0.0, g = 0.0; for (int i = 0; i < ${GYM.lamps.length}; i++) { vec3 d = vec3(P[i].x, ${(GYM.y + GYM.high - 0.1).toFixed(2)}, P[i].y) - q; d.x -= clamp(d.x, -0.68, 0.68); float l2 = dot(d, d); d *= inversesqrt(l2 + 1e-4); e += max(0.0, dot(n, d) * 0.8 + 0.2) / (0.7 + l2 * 0.42); g += pow(max(0.0, dot(r, d)), mix(6.0, 220.0, gloss * gloss)) / (0.8 + l2 * 0.12); } shine = vec3(1.0, 0.96, 0.88) * g; float day = exp(-(q.x - ${GYM.room.x0.toFixed(2)}) * 0.55); return vec3(1.0, 0.95, 0.86) * (e * 1.12 + 0.2 + max(0.0, -n.y) * 0.34) + vec3(1.0, 0.82, 0.6) * day * (0.45 + 0.55 * max(0.0, -n.x)); }
-vec3 lampCell(vec3 q){ return ((q - vec3(${f(LO)})) / vec3(${f(SIZE)})).xzy; }
+vec3 lampCell(vec3 q){ return ((q - lampLo) / lampSize).xzy; }
 vec3 lampAt(vec3 q){ vec3 c = texture(lampC, lampCell(q)).rgb; return c * c * ${TOP.toFixed(2)}; }
 /** x: how far a place belongs to the dark (0 is the open air), y: how much daylight still finds its way in. */
 vec2 lampDark(vec3 q){ if (q.y < -14.0) return vec2(1.0, 0.0); if (q.y > -4.4 || q.z > -20.02 || q.z < -54.2 || abs(q.x) > 9.9) return vec2(0.0, 1.0); return vec2(1.0, smoothstep(-28.0, -19.0, q.z)); }
