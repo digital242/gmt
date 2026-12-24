@@ -11,6 +11,7 @@ import { turnBox } from './collision.js';
 import { gridCovers } from './covers.js';
 import { buildLand, country, soil } from './land-build.js';
 import { MAKERS } from './makers.js';
+import { rails } from './rail-build.js';
 import { buildMetro, facade, flats, lamp, office } from './metro-build.js';
 import { plotsIn } from './atlas.js';
 import { GATE } from './metro-plan.js';
@@ -40,7 +41,7 @@ export const FLOOR = 3.3;
 const WHEELS = new Set(['rickshaw', 'wagon', 'van']);
 export function* buildChunk(ci, cj, era) {
   MAKERS.fill?.();
-  if (ci >= 60 && ci < 70 && cj >= -4 && cj < 6) { const got = yield* buildMetro(ci, cj, era); gridCovers(got, ci, cj); return got; }
+  if (ci >= 60 && ci < 70 && cj >= -4 && cj < 6) { const got = yield* buildMetro(ci, cj, era); gridCovers(got, ci, cj); if (era) yield* rails(got, ci, cj); return got; }
   const out = { shell: new Batch(), detail: new Batch(), boxes: [], signs: [], terrain: terrain(ci, cj) };
   yield;
   for (const lot of lotsIn(ci, cj)) { if (lot.kind === 'gone') continue; if (lot.kind === 'haveli') yield* haveli(out, era); else if (lot.kind === 'yard') yard(out, lot, era); else house(out, lot, era); yield; }
@@ -48,7 +49,7 @@ export function* buildChunk(ci, cj, era) {
   for (const a of ALLEYS) if (Math.floor(a.x / CHUNK) === ci && Math.floor(a.z / CHUNK) === cj) lowGate(out, a);
   yield;
   cityWall(out, ci, cj, era);
-  if (era) gridCovers(out, ci, cj); if (country(ci, cj)) yield* buildLand(out, ci, cj, era);
+  if (era) gridCovers(out, ci, cj); if (country(ci, cj)) yield* buildLand(out, ci, cj, era); if (era) yield* rails(out, ci, cj);
   if (ci === -1 && cj === -1) { tank(out); yield; }
   if (ci >= -1 && ci <= 0 && cj >= -1 && cj <= 0) { stepwell(out, ci, cj, era); yield; }
   return out;

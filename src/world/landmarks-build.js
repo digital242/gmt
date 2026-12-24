@@ -10,7 +10,7 @@ const C = 40, G = 0.14, mul = (hex, k) => ((Math.min(255, ((hex >> 16) & 255) * 
 const WHITE = 0xf0ece0, MARBLE = 0xe8e2d4, GOLD = 0xd8a840, SANDY = 0xd8a878, PINK = 0xc98a6e, BASALT = 0xc0a070, GREY = 0xa8a49a, DARK = 0x4a4540, TILE = 0xa8452e, WOOD = 0x6b4426;
 
 /** A few habits every one of these buildings shares. y0 is what it stands on. */
-class Site {
+export class Site {
   constructor(out) { this.out = out; this.S = out.shell; this.D = out.detail; }
   solid(x0, y0, z0, x1, y1, z1, sheer = false) { MAKERS.solid(this.out, x0, y0, z0, x1, y1, z1); if (sheer) this.out.boxes.at(-1).sheer = true; }
   /** A block you can bump into. */

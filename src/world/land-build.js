@@ -9,6 +9,7 @@ import { billboards } from './billboards.js';
 import { covers } from './covers.js';
 import { landmarks } from './landmarks-build.js';
 import { siteAt } from './sites.js';
+import { railAt } from './rail.js';
 
 const RANK = [0, 1, 3, 4, 2], C = 40, TAR = 0x2e2f32, WORN = 0x4a4540, TRACK = 0x8a6c48, LINE = 0xd8d4c4, GOLD = 0xe0b040, SLAB = 0xb4aea0, STONE = 0xa8a090;
 const mul = (hex, k) => ((Math.min(255, ((hex >> 16) & 255) * k) << 16) | (Math.min(255, ((hex >> 8) & 255) * k) << 8) | Math.min(255, (hex & 255) * k)) >>> 0;
@@ -152,7 +153,7 @@ function soldiers(out, ci, cj) {
 /** plants: [[kind, x, y, z, size, turn]] */
 function* green(out, ci, cj) {
   const P = (out.plants ??= []), rng = makeRng(ci, cj, 131), X = ci * C, Z = cj * C, g = (x, z) => MAKERS.groundHeight(x, z), put = (kind, x, z, k = 1) => { const y = g(x, z); P.push([kind, x, y, z, k, rng() * 6.283]); const [r, h] = TRUNK[kind]; if (r) out.boxes.push({ x0: x - r * k * 0.8, x1: x + r * k * 0.8, z0: z - r * k * 0.8, z1: z + r * k * 0.8, y0: y - 1, y1: y + h * k, soft: true, sheer: kind !== 'rock' }); }, cx = X + 20, cz = Z + 20, wild = Math.max(wildAt(cx, cz), wildAt(X + 4, Z + 4), wildAt(X + 36, Z + 36)), wood = hill(cx, cz) > -24;
-  const clear = (x, z, m) => { if (siteAt(x, z, 0.6)) return false; const q = roadAt(x, z); if (q.e && q.gap <= m) return false; const t = wild > 0 ? dirtAt(x, z) : null; return !t || t.gap > m; };
+  const clear = (x, z, m) => { if (siteAt(x, z, 0.6)) return false; { const r = railAt(x, z); if (r && r.d < (r.line.stops.some((q) => Math.abs(q.s - r.s) < r.line.reach + 4) ? 14 : 7.4)) return false; } const q = roadAt(x, z); if (q.e && q.gap <= m) return false; const t = wild > 0 ? dirtAt(x, z) : null; return !t || t.gap > m; };
   if (wild > 0.05 || wood) { const thick = 0.45 + 0.75 * smooth(0.25, 0.75, hash2(Math.floor(ci / 2), Math.floor(cj / 2), 9)); for (let n = 0; n < 34; n++) { const x = X + rng() * C, z = Z + rng() * C, k = Math.max(wildAt(x, z), smooth(0, 14, hill(x, z))), r = rng(), y = g(x, z); if (rng() > k * thick || lake(x, z) > -9 || !clear(x, z, 3.4)) continue; const steep = Math.abs(g(x + 2, z) - g(x - 2, z)) + Math.abs(g(x, z + 2) - g(x, z - 2)); if (steep > 6) { put('rock', x, z, 0.8 + rng() * 2.4); continue; } put(r < 0.34 ? 'broad' : r < 0.62 ? 'sal' : r < 0.7 ? 'banyan' : r < 0.84 ? 'bamboo' : r < 0.93 && y < 18 ? 'palm' : 'broad', x, z, 0.8 + rng() * 0.55); } yield; for (let n = 0; n < 90; n++) { const x = X + rng() * C, z = Z + rng() * C, r = rng(); if (rng() > Math.max(wildAt(x, z), smooth(0, 14, hill(x, z))) || !clear(x, z, 0.9) || lake(x, z) > -7) continue; put(r < 0.3 ? 'bush' : r < 0.56 ? 'fern' : r < 0.95 ? 'tuft' : 'rock', x, z, r > 0.95 ? 0.3 + rng() * 0.7 : 0.8 + rng() * 0.9); } yield; }
   // Palms where the sand begins, and grass at the top of the beach.
   const d = shore(cx, cz); if (d < 60 && d > -30) for (let n = 0; n < 9; n++) { const x = X + rng() * C, z = Z + rng() * C, q = shore(x, z), city = cityAt(x, z) > 0.5; if (q < (city ? 5 : 15) || q > (city ? 11 : 36) || !clear(x, z, 1.6) || MAKERS.taken(out, x, z, 1.6)) continue; put('palm', x, z, 0.85 + rng() * 0.4); }
