@@ -1,7 +1,7 @@
 // The streets as one living thing: its people, its cars, its lights, and what all of them do about each other and about you.
 import * as THREE from 'three';
 import { Traffic } from '../vehicles/traffic.js';
-import { TrafficView } from '../vehicles/traffic-view.js';
+import { KHAKI, TrafficView } from '../vehicles/traffic-view.js';
 import { Citizens } from './citizens.js';
 import { Crowd } from './crowd.js';
 import { CrowdView } from './crowd-view.js';
@@ -23,9 +23,9 @@ export class Metropolis {
   /** w: { pos, cam: {x, z, fx, fz}, riding, folk: everybody else who is about, era } */
   update(dt, w) {
     const on = !!w.era && w.pos.y > -5 && Math.max(Math.abs(w.pos.x), Math.abs(w.pos.z)) > 130; this.here = on; if (!on) { if (this.crowd.list.length || this.traffic.list.length) this.clear(); return; } this.t += dt; this.view.summon(); this.signals ??= new Signals(this.scene);
-    const p = w.pos, others = [...(w.riding ? [w.riding] : [{ pos: p }]), ...w.folk, ...w.parked.filter((v) => v !== w.riding)]; this.traffic.update(dt, { pos: p, cam: w.cam, t: this.t, others, crowd: this.people }); const go = { pos: p, cam: w.cam, t: this.t, car: w.riding, hour: w.hour, wet: w.wet, movers: this.traffic.list.filter((q) => Math.abs(q.pos.x - p.x) < 90 && Math.abs(q.pos.z - p.z) < 90) }; this.crowd.update(dt, go); if (w.posts) this.citizens.update(dt, { ...go, hour: w.hour ?? 12, wet: w.wet ?? 0, posts: w.posts, trouble: this.crowd.trouble }); this.#block(this.traffic.list.filter((q) => Math.hypot(q.pos.x - p.x, q.pos.z - p.z) < 22 && Math.abs(q.pos.y - p.y) < 8)); this.lift.update(dt, p); this.life.update(dt, { pos: p, quiet: w.quiet, riding: w.riding, t: this.t });
+    const p = w.pos, others = [...(w.riding ? [w.riding] : [{ pos: p }]), ...w.folk, ...w.parked.filter((v) => v !== w.riding)]; this.traffic.update(dt, { pos: p, cam: w.cam, t: this.t, others, crowd: this.people }); const go = { pos: p, cam: w.cam, t: this.t, car: w.riding, hour: w.hour, wet: w.wet, movers: this.traffic.list.filter((q) => Math.abs(q.pos.x - p.x) < 90 && Math.abs(q.pos.z - p.z) < 90) }; this.crowd.update(dt, go); if (w.posts) this.citizens.update(dt, { ...go, hour: w.hour ?? 12, wet: w.wet ?? 0, posts: w.posts, trouble: this.crowd.trouble }); this.#block(this.traffic.list.filter((q) => !q.body && !(w.riding && !w.riding.chauffeur) && q.state !== 'left' && Math.hypot(q.pos.x - p.x, q.pos.z - p.z) < 22 && Math.abs(q.pos.y - p.y) < 8)); this.lift.update(dt, p); this.life.update(dt, { pos: p, quiet: w.quiet, riding: w.riding, t: this.t });
   }
   /** eye: { x, z, fx, fz } */
-  draw(eye, clock) { this.view.begin(); this.cars.update(this.traffic, eye, this.view); this.view.update(this.crowd, eye, clock); this.view.update(this.citizens, eye, clock); this.view.done(); this.signals?.update(this.here && Math.hypot(eye.x - 2600, eye.z - 40) < 700, this.t); }
+  draw(eye, clock, extra) { this.view.begin(); if (extra) { for (const m of extra.men) this.view.fighter(m, eye, clock); for (const f of extra.falls) this.view.fallen(f, eye); for (const v of extra.cars) this.view.driver(2, v.pos.x, v.pos.y, v.pos.z, v.yaw, 1, Math.hypot(v.pos.x - eye.x, v.pos.z - eye.z), KHAKI); } this.cars.update(this.traffic, eye, this.view); this.view.update(this.crowd, eye, clock); this.view.update(this.citizens, eye, clock); this.view.done(); this.signals?.update(this.here && Math.hypot(eye.x - 2600, eye.z - 40) < 700, this.t); }
 }
 export { THREE };

@@ -44,14 +44,16 @@ export class Garage {
   /** The ground they stand on may have been rebuilt or streamed back in. */
   nearest(p) { let best = null, d = Infinity; if (this.out) for (const v of this.list) { if ((v.guest && !v.open) || v.home?.stock || v.moving) continue; const q = v.near(p) * (v.home ? 1.05 : 1); if (q < d) { d = q; best = v; } } return best; }
 
-  enter(v, hero) { this.ride = v; v.driven = true; v.block(false); this.leaving = false; this.t = 0; this.from = { ...hero.pos, yaw: hero.yaw }; }
+  /** As good as new. */
+  repair(v) { v.dent = 0; }
+  enter(v, hero) { this.gear = 1; this.shifted = 0; v.tipped = 0; this.ride = v; v.driven = true; v.block(false); this.leaving = false; this.t = 0; this.from = { ...hero.pos, yaw: hero.yaw }; }
   /** Returns the place to stand, or null when every side is blocked. */
   exit(taken) { const v = this.ride, q = v.exit(taken); if (!q) return null; v.driven = false; v.vel.x = v.vel.z = v.v = v.steer = v.gas = 0; v.settle(); this.ride = null; this.leaving = false; return { ...q, yaw: v.yaw }; }
 
   /** One step of whichever vehicle is being driven. */
-  drive(dt, inp, limit) {
-    const v = this.ride, hold = this.leaving; this.t += dt; v.update(dt, { gas: hold ? 0 : clamp((inp.ay ?? inp.y) + (inp.gas ?? 0), -1, 1), steer: inp.ax ?? inp.x, hand: hold || inp.jump, limit });
-    const s = Math.abs(v.v), g = GEARS[v.kind] ?? [0, 0.24, 0.45, 0.68, 0.85, 1].map((k) => k * v.spec.top); let i = 1; while (i < g.length - 1 && s > g[i] * 0.96) i++; const want = s < 0.5 ? 0.04 + v.gas * 0.4 : 0.22 + 0.72 * clamp((s - g[i - 1] * 0.55) / (g[i] - g[i - 1] * 0.55), 0, 1); this.rev += (want - this.rev) * damp(9, dt); this.slip = v.air > 0 ? 0 : smooth(0.8, 3.5, Math.abs(v.vel.x * Math.cos(v.yaw) - v.vel.z * Math.sin(v.yaw))) + (inp.jump && s > 5 ? 0.35 : 0);
+  drive(dt, inp, limit, wet = 0) {
+    const v = this.ride, hold = this.leaving; this.t += dt; v.update(dt, { gas: hold ? 0 : clamp((inp.ay ?? inp.y) + (inp.gas ?? 0), -1, 1), steer: inp.ax ?? inp.x, hand: hold || inp.jump, limit, wet, push: !!inp.sprint && !(inp.gas > 0) });
+    const s = Math.abs(v.v), g = GEARS[v.kind] ?? [0, 0.24, 0.45, 0.68, 0.85, 1].map((k) => k * v.spec.top); let i = 1; while (i < g.length - 1 && s > g[i] * 0.96) i++; if (i !== this.gear) { this.shifted = i > (this.gear ?? 1) ? 1 : -1; this.gear = i; } const want = s < 0.5 ? 0.04 + v.gas * 0.4 : 0.22 + 0.72 * clamp((s - g[i - 1] * 0.55) / (g[i] - g[i - 1] * 0.55), 0, 1); this.rev += (want - this.rev) * damp(9, dt); this.slip = v.air > 0 ? 0 : smooth(0.8, 3.5, Math.abs(v.vel.x * Math.cos(v.yaw) - v.vel.z * Math.sin(v.yaw))) + (inp.jump && s > 5 ? 0.35 : 0) + v.over * 0.6 + Math.min(0.6, Math.abs(v.whirl) * 0.3);
     return v;
   }
   /** Put the models where the vehicles are. */
@@ -59,8 +61,8 @@ export class Garage {
     if (!this.out) return;
     for (const v of this.list) {
       const { root, body, wheels, helm, fork, front, rear } = v.model; if (v.home?.stock) { const near = !this.eye || Math.hypot(v.pos.x - this.eye.x, v.pos.z - this.eye.z) < 46; root.visible = near; if (!near) continue; } else { const near = v === this.ride || !this.eye || Math.hypot(v.pos.x - this.eye.x, v.pos.z - this.eye.z) < 150; if (root.visible !== near) root.visible = near; if (!near && v.settled) continue; v.settled = !near; } root.position.set(v.pos.x, v.pos.y, v.pos.z); const stand = v.spec.wheels === 2 ? (v.stand = (v.stand ?? 0.12) + ((v === this.ride || v.moving ? (Math.abs(v.v) < 0.8 ? 0.05 : 0) : 0.16) - (v.stand ?? 0.12)) * damp(8, dt)) : 0;
-      if (wheels) { root.rotation.set(-v.pitch, v.yaw, v.roll); body.rotation.set(v.dive, 0, -v.lean); body.position.y = Math.min(0, v.air ? 0 : v.dive * -0.05); for (const h of wheels) { h.rotation.y = h.userData.front ? -v.steer : 0; h.userData.tyre.rotation.x = v.spin * h.userData.side; } helm.rotation.z = v.steer * v.model.turnSteer; }
-      else { root.rotation.set(-v.pitch + v.dive * 0.7, v.yaw, -v.lean - stand); v.model.stand.rotation.x = v === this.ride || v.moving ? 1.25 : 0; fork.rotation.y = -v.steer * 0.8 + (v === this.ride || v.moving ? 0 : 0.5); front.rotation.x = rear.rotation.x = v.spin; }
+      if (wheels) { root.rotation.set(-v.pitch, v.yaw, v.roll); body.rotation.set(v.dive + v.dent * 0.02, 0, -v.lean + v.dent * 0.025); if (v.crumple !== v.dent) { v.crumple = v.dent; body.scale.z = 1 - 0.07 * v.dent; } body.position.y = Math.min(0, v.air ? 0 : v.dive * -0.05); for (const h of wheels) { h.rotation.y = h.userData.front ? -v.steer : 0; h.userData.tyre.rotation.x = v.spin * h.userData.side; } helm.rotation.z = v.steer * v.model.turnSteer; }
+      else { v.fall = (v.fall ?? 0) + ((v.tipped ?? 0) * 1.32 - (v.fall ?? 0)) * damp(7, dt); root.rotation.set(-v.pitch + v.dive * 0.7, v.yaw, -v.lean - stand + v.fall); if (Math.abs(v.fall) > 0.02) root.position.y += Math.abs(Math.sin(v.fall)) * 0.16; v.model.stand.rotation.x = v === this.ride || v.moving ? 1.25 : 0; fork.rotation.y = -v.steer * 0.8 + (v === this.ride || v.moving ? 0 : 0.5); front.rotation.x = rear.rotation.x = v.spin; }
       if (v.spec.boat && v !== this.ride && !v.moving) v.rock(dt); root.updateMatrixWorld();
     }
   }

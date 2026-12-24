@@ -13,9 +13,10 @@ const POCKETS = {
   rane: { money: [30, 90], keys: [0.14, ['wagon', 'sipahi', 'tarang']], things: [0.5, ['dice', 'comb', 'lighter', 'photo', 'ticket', 'chain']], tea: 0.3 },
   suit: { money: [120, 320], keys: [0.4, ['saloon', 'saloon', 'hatch']], things: [0.7, ['ring', 'watch', 'glasses', 'cigars', 'lighter', 'chain']], tea: 0.15 },
   mask: { money: [80, 200], keys: [0, []], things: [0.8, ['pearl', 'wick', 'ring']], tea: 0.25 },
+  local: { money: [10, 70], keys: [0, []], things: [0.4, ['comb', 'photo', 'ticket', 'lighter', 'watch']], tea: 0.25 },
   cop: { money: [100, 250], keys: [0.5, ['jeep', 'raftaar']], things: [1, ['whistle', 'fines', 'badge', 'photo']], tea: 0.4 },
 };
-const OF = { suit: 'suit', baton: 'suit', bull: 'suit', mask: 'mask', warden: 'mask', cop: 'cop' };
+const OF = { suit: 'suit', baton: 'suit', bull: 'suit', mask: 'mask', warden: 'mask', cop: 'cop', local: 'local' };
 export class Loot {
   constructor(seed = 12) { this.rng = makeRng(seed, 71); this.list = []; this.dry = 0; this.id = 0; }
   clear() { this.list.length = 0; }

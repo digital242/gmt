@@ -53,6 +53,12 @@ export class UI {
   boss(q) { const e = $('#boss'); e.classList.toggle('on', !!q); if (!q) return; const [name, bar, note] = e.children; if (name.textContent !== q.name) name.textContent = q.name; bar.firstElementChild.style.transform = `scaleX(${q.hp.toFixed(3)})`; if (note.textContent !== q.note) note.textContent = q.note; e.classList.toggle('reading', !!q.reading); e.classList.toggle('two', !!q.two); }
   /** What he has in his pocket. step: what just came or went. */
   purse(text, step = 0) { const p = $('#purse'); if (p.textContent !== text) p.textContent = text; if (step) { p.className = step > 0 ? 'up' : 'down'; clearTimeout(this.timers.p); this.timers.p = setTimeout(() => { p.className = ''; }, 1600); } }
+  /** How many stars, and how many seconds until the next one goes out. */
+  wanted(n, left = 0, most = 5) { const e = $('#stars'); e.classList.toggle('on', n > 0); if (!e.children.length) e.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z"/></svg>'.repeat(most); if (n !== this.many) { this.many = n; [...e.children].forEach((s, i) => s.classList.toggle('lit', i < n)); } e.classList.toggle('going', n > 0 && left < 10); }
+  /** How fast, or null when on foot. */
+  speed(v, fast) { const e = $('#speed'), on = v !== null; e.classList.toggle('on', on); if (!on) return; const t = String(Math.round(v)); if (e.firstChild.textContent !== t) e.firstChild.textContent = t; e.classList.toggle('fast', !!fast); }
+  /** His eyes close, and open somewhere else. */
+  blink(on) { $('#blink').classList.toggle('on', on); }
   fighting(on) { document.body.classList.toggle('fight', on); }
   riding(on) { document.body.classList.toggle('riding', on); }
   jumpLabel(t) { $('#tJump').textContent = t; }
