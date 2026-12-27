@@ -3,7 +3,7 @@
 import { hash2, makeRng, noise2, smooth } from '../core/math.js';
 import { C, HALL, TOWER, belowGround, belowWater, ring, roofAt } from './below-plan.js';
 import { deepGround, deepRoof, deepWater, isDeep } from './deep-plan.js';
-import { HAVELI } from './estate-plan.js';
+import { SHED, HAVELI } from './estate-plan.js';
 import { GATE } from './metro-plan.js';
 import { country, deck, ups, walled, wetAt } from './atlas.js';
 
@@ -44,7 +44,9 @@ export const inShaft = (x, z) => ring(x, z) < TOWER.out || (Math.abs(x) < HALL.h
 export const isBelow = (x, z, y) => y < -14 || (y < -4.2 && z < WELL.z0 && inShaft(x, z));
 
 export const inTank = (x, z, y = 0) => x > TANK.x0 && x < TANK.x1 && z > TANK.z0 && z < TANK.z1 && y > -8;
-export const inPit = (x, z) => inWell(x, z) || inTank(x, z);
+/** The floor of the haveli's garage is cut level into the hill. On the lattice, like the well. */
+export const inCut = (x, z) => x > -66 && x < -38 && z > -32 && z < -4;
+export const inPit = (x, z) => inWell(x, z) || inTank(x, z) || inCut(x, z);
 /** Surface of any water at this spot, or -Infinity where it is dry. */
 export const waterAt = (x, z, y = 0) => (isBelow(x, z, y) ? (isDeep(x, z) ? deepWater(x, z) : belowWater(x, z)) : inTank(x, z) ? TANK.level : walled(x, z) ? -Infinity : wetAt(x, z));
 /** The rock over your head, or Infinity under the open sky. */
@@ -56,7 +58,7 @@ const under = (x, z, y) => { const top = deck(x, z); return top > y + 0.7 ? top 
 export function groundHeight(x, z, y = 0) {
   if (isBelow(x, z, y)) return isDeep(x, z) ? deepGround(x, z) : belowGround(x, z);
   if (!walled(x, z)) { const top = deck(x, z); if (top <= y + 0.62) return Math.max(top, lie(x, z)); }
-  if (inWell(x, z)) return -WELL.depth; if (inTank(x, z)) return -TANK.depth; return lie(x, z);
+  if (inWell(x, z)) return -WELL.depth; if (inTank(x, z)) return -TANK.depth; if (inCut(x, z)) return SHED.F; return lie(x, z);
 }
 /** The ground itself, whatever has been built over it. */
 export function lie(x, z) {
@@ -139,6 +141,8 @@ function buildLots() {
   // The haveli: eight plots on the west side of the chowk under one roof. One of them carries the whole house; the others keep their numbers, so nothing else in the city moves.
   const grand = lots.filter((l) => l.cx > HAVELI.x0 && l.cx < HAVELI.x1 && l.cz > HAVELI.z0 && l.cz < HAVELI.z1); for (const l of grand) Object.assign(l, { kind: 'gone', stairs: false, shop: false });
   grand.reduce((a, b) => (Math.hypot(a.cx + 60, a.cz - 16) < Math.hypot(b.cx + 60, b.cz - 16) ? a : b)).kind = 'haveli';
+  // Its garage: six plots across the lane, in the same way.
+  const long = lots.filter((l) => l.cx > SHED.x0 && l.cx < SHED.x1 && l.cz > SHED.z0 && l.cz < SHED.z1); for (const l of long) Object.assign(l, { kind: 'gone', stairs: false, shop: false }); long[0].kind = 'hall';
   return lots;
 }
 export const LOTS = buildLots();
@@ -182,7 +186,7 @@ export function propsIn(ci, cj, era) {
     [-13, 19, 'pots', 1], [7.5, 20.5, 'pots', 2],
   ]) add(t, x, z, yaw, Math.round(x * 13 + z));
   for (const [x, z] of [[-30, 33], [30, 33], [-30, -33], [30, -33], [-13, 21.5], [13, 21.5], [-13, -24], [13, -24]]) add('lamp', x, z, 0, 0);
-  if (era) { add('wagon', 28.5, 28, 0, 1); add('van', -28.8, -8, Math.PI, 2); }
+  if (era) { add('wagon', 28.5, 28, 0, 1); add('van', -28.8, -17, Math.PI, 2); }
   // Side streets: a light scatter hugging the walls so the middle always stays clear.
   STREETS_X.forEach(([c, w], i) => {
     if (c === 0) return;

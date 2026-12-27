@@ -3,7 +3,7 @@
 import { hash2, makeRng } from '../core/math.js';
 import { Wall } from './batch.js';
 import { DYES, FLOOR, SAND, SANDDARK, TRIM, aged, chhatri, grip, jharokha, mul, prop, solid, tree, windowAt } from './build.js';
-import { ESTATE, HAVELI, SHOP, estateLamps } from './estate-plan.js';
+import { ESTATE, SHED, HAVELI, SHOP, estateLamps } from './estate-plan.js';
 
 const IRON = 0x3a3532, WOOD = 0x6b4426, BRASS = 0xc99b46, STEEL = 0xa9adb0;
 /** A small round lamp, glowing. */
@@ -55,6 +55,34 @@ export function workShell(out, sw, fw, l, lo, base, top, colr, trim) {
   for (const [x, y, z] of estateLamps().slice(0, 3)) { D.rod('dark', [x, y + 0.2, z], [x, lid, z], 0.008, 0x1c1a19, 4); D.lathe('metal', x, y + 0.08, z, [[0.24, 0], [0.12, 0.1], [0.03, 0.16]], 0x2f6a62, 14); bulb(D, x, y - 0.03, z, 1.2, 0xffd9a0); }
   // The name over the door. The second half of it is new.
   out.signs.push({ text: 'IQBAL & SON MOTOR WORKS', at: fw.at(fw.len / 2, base + 3.4, 0.16), n: fw.n, w: 7.4, h: 0.86, bg: '#1f4f57', fg: '#f4e3bd' }); if (ESTATE.sign) for (let i = 0; i <= 22; i++) for (const v of [base + 2.9, base + 3.9]) { const [x, y, z] = fw.at(fw.len / 2 - 3.85 + i * 0.35, v, 0.22); bulb(D, x, y, z, 0.75, [0xffc873, 0xff8a4a, 0xffe2a0][i % 3]); }
+}
+
+// ------------------------------------------------------------------ the garage of the haveli
+export function longGarage(out, era) {
+  const H = SHED, I = H.in, S = out.shell, D = out.detail, F = H.F, lid = F + H.high, head = F + H.door, his = era && ESTATE.haveli >= 1, old = (c) => (his ? c : aged(c)), wall = old(0xe6b585), cream = old(0xf0dcb4), red = old(0xb4553a), leaf = old(0x1f6f66), { x0, x1, z0, z1 } = H;
+  const mass = (a, y0, b, c, y1, d, hex = wall) => { S.box('plaster', a, y0, b, c, y1, d, hex, { ao: 0.9, skip: '' }); solid(out, a, y0, b, c, y1, d); out.boxes.at(-1).sheer = true; };
+  mass(x0, -2, z0, I.x0, lid, z1); mass(I.x0, -2, z0, x1, lid, I.z0); mass(I.x0, -2, I.z1, x1, lid, z1); const [A, B] = H.doors; for (const [a, b] of [[I.z0, A[0]], [A[1], B[0]], [B[1], I.z1]]) mass(I.x1, -1, a, x1, lid, b); for (const [a, b] of H.doors) mass(I.x1, head, a, x1, lid, b);
+  mass(x0, lid, z0, x1, H.top - 0.7, z1); for (const [a, b, c, d] of [[x0, z0, x1, z0 + 0.3], [x0, z1 - 0.3, x1, z1], [x0, z0, x0 + 0.3, z1], [x1 - 0.3, z0, x1, z1]]) mass(a, H.top - 0.7, b, c, H.top, d, cream);
+  S.box('stone', I.x0 - 0.1, -1, I.z0 - 0.1, x1 + 0.02, F, I.z1 + 0.1, 0x8a8378); solid(out, I.x0 - 0.1, -2, I.z0 - 0.1, x1, F, I.z1 + 0.1);
+  // Its face on the square: pilasters, a cornice, a door case round each shutter, a row of blind arches, the name.
+  const w = new Wall(D, 'E', x0, x1, z0, z1), u = (z) => z1 - z; w.box('stone', 0, w.len, -0.4, F + 0.5, 0, 0.09, old(0xb98d5e), { skip: '' }); for (const [a, b] of H.doors) D.box('stone', x1 - 0.05, -0.6, a, x1 + 0.12, F + 0.01, b, 0x9a8f80, { skip: '' });
+  for (const [y, h, d] of [[lid - 0.12, 0.16, 0.16], [H.top - 0.72, 0.2, 0.26], [H.top - 0.02, 0.1, 0.12]]) w.box('plaster', 0, w.len, y, y + h, 0, d, cream, { skip: '' }); for (const z of [z0 + 0.35, -29.6, A[0] - 0.75, A[1] + 0.75, -16.9, B[0] - 0.75, B[1] + 0.75, z1 - 0.35]) { w.box('plaster', u(z) - 0.24, u(z) + 0.24, F, lid, 0, 0.13, cream, { skip: '' }); w.box('plaster', u(z) - 0.32, u(z) + 0.32, lid - 0.42, lid - 0.12, 0, 0.2, cream, { skip: '' }); w.box('stone', u(z) - 0.3, u(z) + 0.3, F, F + 0.45, 0, 0.17, old(0xb98d5e), { skip: '' }); }
+  for (const [a, b] of H.doors) { w.box('wood', u(b) - 0.26, u(b), F, head + 0.26, 0, 0.18, leaf, { skip: '' }); w.box('wood', u(a), u(a) + 0.26, F, head + 0.26, 0, 0.18, leaf, { skip: '' }); w.box('wood', u(b), u(a), head, head + 0.26, 0, 0.18, leaf, { skip: '' }); w.box('metal', u(b) - 0.26, u(a) + 0.26, head + 0.26, head + 0.32, 0, 0.22, BRASS, { skip: '' }); }
+  for (const z of [-30.9, -28.3, -19.6, -14.2, -5.4]) { const c = u(z), r = 0.62, arch = Array.from({ length: 13 }, (_, i) => { const t = (i / 12) * Math.PI; return [c + Math.cos(t) * r, F + 2.3 + Math.sin(t) * r * 1.15]; }); D.poly('plaster', [[c - r, F + 1.0], [c + r, F + 1.0], ...arch].map(([a, y]) => w.at(a, y, 0.015)), [1, 0, 0], red, 0.8); for (let i = 0; i < 12; i++) D.rod('plaster', w.at(...arch[i], 0.03), w.at(...arch[i + 1], 0.03), 0.05, cream, 5); w.box('plaster', c - r - 0.12, c + r + 0.12, F + 0.9, F + 1.0, 0, 0.1, cream, { skip: '' }); }
+  for (let z = z0 + 0.9; z < z1 - 0.4; z += 1.25) S.lathe('plaster', x1 - 0.15, H.top, z, [[0.22, 0], [0.22, 0.2], [0.14, 0.42], [0.04, 0.56], [0, 0.6]], cream, 8);
+  if (his) out.signs.push({ text: 'MAYABHAI HAVELI GARAGE', at: w.at(w.len / 2, lid + 0.52, 0.12), n: w.n, w: 8.4, h: 0.72, bg: '#7a2417', fg: '#f2ddb0', lit: true });
+  // A covered way over the lane ties it to the house.
+  mass(-47, 4.3, z1, -42.6, 7.2, HAVELI.z0); S.box('plaster', -47.2, 7.2, z1, -42.4, 7.4, HAVELI.z0, cream, { skip: '' }); for (const x of [-42.6, -47]) { const s = x > -45 ? 1 : -1; D.box('window', Math.min(x, x + s * 0.03), 5.1, -3.1, Math.max(x, x + s * 0.03), 6.5, -1.9, 0xffd890, { skip: '' }); for (const y of [5.02, 6.5]) D.box('plaster', Math.min(x, x + s * 0.12), y, -3.25, Math.max(x, x + s * 0.12), y + 0.1, -1.75, cream, { skip: '' }); }
+  if (!his) return;
+  // Inside: a polished floor, white walls with a red band, long lamps between the beams.
+  const nx = 20, nz = 19, sx = (x1 - I.x0) / nx, sz = (I.z1 - I.z0) / nz; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const X = I.x0 + i * sx, Z = I.z0 + j * sz; S.poly('slab', [[X, F + 0.006, Z + sz], [X + sx, F + 0.006, Z + sz], [X + sx, F + 0.006, Z], [X, F + 0.006, Z]], [0, 1, 0], (i + j) & 1 ? 0xd8d4ca : 0x5c6064, 1, [[0, 0], [1, 0], [1, 1], [0, 1]]); }
+  for (const [f, a, b, c, d] of [['S', I.x0, I.x1, z0, I.z0], ['N', I.x0, I.x1, I.z1, z1], ['E', x0, I.x0, I.z0, I.z1]]) { const q = new Wall(D, f, a, b, c, d); q.quad('plaster', [[0, F, 0.012], [q.len, F, 0.012], [q.len, lid, 0.012], [0, lid, 0.012]], 0xf1ece0, [0.8, 0.8, 1, 1]); q.box('paint', 0, q.len, F + 1.1, F + 1.5, 0, 0.03, 0x9c2a1c, { skip: '' }); q.box('metal', 0, q.len, F + 1.5, F + 1.54, 0, 0.045, BRASS, { skip: '' }); q.box('stone', 0, q.len, F, F + 0.18, 0, 0.05, 0x2c2e30, { skip: '' }); }
+  D.poly('plaster', [[I.x0, lid - 0.012, I.z0], [I.x1, lid - 0.012, I.z0], [I.x1, lid - 0.012, I.z1], [I.x0, lid - 0.012, I.z1]], [0, -1, 0], 0xe4ded0); for (let x = I.x0 + 2.2; x < I.x1; x += 4.05) D.box('metal', x - 0.09, lid - 0.34, I.z0, x + 0.09, lid - 0.02, I.z1, 0x33373a, { skip: 't' }); for (const z of [-29.4, -24.3, -16.9, -9.5, -6]) for (let x = I.x0 + 2.6; x < I.x1 - 2; x += 4.05) { D.box('metal', x, lid - 0.2, z - 0.12, x + 3.2, lid - 0.1, z + 0.12, 0xb8bcc0, { skip: '' }); D.box('glow', x + 0.05, lid - 0.23, z - 0.08, x + 3.15, lid - 0.2, z + 0.08, 0xfff4e0, { skip: 't' }); }
+  const line = (a, b, c, d, hex = 0xe8c060) => D.poly('paint', [[a, F + 0.012, d], [c, F + 0.012, d], [c, F + 0.012, b], [a, F + 0.012, b]], [0, 1, 0], hex); for (const [n, a, b, p, q] of [[11, I.x0, I.x1, -31.7, -26.9], [9, I.x0, -40.2, -21.7, -16.95], [9, I.x0, -40.2, -16.85, -12.1], [26, I.x0, I.x1, -6.9, -4.6]]) for (let i = 0; i <= n; i++) { const x = a + ((b - a) * i) / n; line(Math.max(I.x0 + 0.02, x - 0.04), p, Math.min(I.x1 - 0.02, x + 0.04), q); }
+  // The desk at the front, with the key board behind it.
+  { const q = H.desk; D.box('wood', q.x - 0.45, F, q.z - 1.1, q.x + 0.25, F + 0.96, q.z + 1.1, 0x4a2e1c, { skip: 'b' }); D.box('stone', q.x - 0.52, F + 0.96, q.z - 1.18, q.x + 0.32, F + 1.02, q.z + 1.18, 0xf0eadc, { skip: '' }); solid(out, q.x - 0.52, F, q.z - 1.18, q.x + 0.32, F + 1.02, q.z + 1.18, true); D.box('cloth', q.x - 0.3, F + 1.02, q.z - 0.3, q.x + 0.05, F + 1.06, q.z + 0.25, 0x6a1c18, { skip: '' }); bulb(D, q.x, F + 1.02, q.z + 0.8, 1.4);
+    D.box('wood', I.x1 - 0.06, F + 1.25, q.z - 1.6, I.x1, F + 2.75, q.z + 1.6, 0x5a3a24, { skip: '' }); for (let i = 0; i < 60; i++) { const z = q.z - 1.42 + (i % 15) * 0.203, y = F + 2.55 - Math.floor(i / 15) * 0.32; D.rod('metal', [I.x1 - 0.06, y, z], [I.x1 - 0.12, y, z], 0.01, BRASS, 5); D.box('metal', I.x1 - 0.1, y - 0.16, z - 0.03, I.x1 - 0.08, y - 0.02, z + 0.03, [BRASS, STEEL, 0x9c2a1c][i % 3], { skip: '' }); } }
+  out.signs.push({ text: 'THE COLLECTION', at: [I.x0 + 0.06, F + 2.7, -16.9], n: [1, 0], w: 7.4, h: 0.95, bg: '#17120c', fg: '#f0c050', lit: true });
 }
 
 // ------------------------------------------------------------------ the haveli

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { damp } from '../core/math.js';
 import { Batch } from './batch.js';
 import { lettering, place } from '../vehicles/models.js';
-import { ESTATE, HAVELI } from './estate-plan.js';
+import { ESTATE, SHED, HAVELI, inShed } from './estate-plan.js';
 
 const { gate: G, fountain: P, F } = HAVELI, W = G.half - 0.06, SPRING = G.high * 0.62;
 /** Height of the arch over a point u metres from the middle. */
@@ -29,5 +29,17 @@ export class EstateView {
     const s = era ? ESTATE.haveli : -1, want = s >= 1 ? 1 : 0, near = Math.hypot(p.x - G.x, p.z - G.z) < 190 && p.y > -5; this.root.visible = near; if (s !== this.stage) { this.stage = s; this.#make(s !== 0 && s !== 1); this.chain.visible = s <= 0; } if (quick) this.open = want; this.open += (want - this.open) * damp(1.6, dt); if (Math.abs(want - this.open) < 0.004) this.open = want;
     const e = this.open * this.open * (3 - 2 * this.open); for (const l of this.leaves) l.rotation.y = -l.userData.s * e * 1.62; const shut = this.open < 0.5; if (shut !== this.shut) { this.shut = shut; this.col.add('haveli gate', shut ? [{ x0: G.x - 0.12, x1: G.x + 0.12, y0: F - 1, y1: F + G.high + 0.4, z0: G.z - G.half, z1: G.z + G.half, sheer: true }] : [-1, 1].map((k) => ({ x0: G.x - W, x1: G.x + 0.1, y0: F - 1, y1: F + 2.6, z0: G.z + k * W - 0.1, z1: G.z + k * W + 0.1, soft: true, sheer: true }))); }
     this.time.value = (this.time.value + dt) % 3000; this.jets.visible = near && s >= 2; this.glow.value.set(0xdff2f0).multiplyScalar(0.35 + 0.65 * (1 - sky.night)); this.note.visible = !!threat;
+  }
+}
+
+/** The two rolling shutters of the garage: they go up when he comes, on foot or on wheels, and nothing behind them is drawn while they are down. */
+export class Shutters {
+  constructor(scene, mats, col) {
+    this.col = col; this.up = 0; this.shut = null; this.root = new THREE.Group(); scene.add(this.root); this.doors = SHED.doors.map(([a, b]) => { const q = new Batch(), n = 18, h = SHED.door / n; for (let i = 0; i < n; i++) q.box('metal', -0.05 + (i % 2) * 0.03, -SHED.door + i * h, a, 0.05 + (i % 2) * 0.03, -SHED.door + (i + 1) * h, b, i % 2 ? 0x8f9a9a : 0x7c8888, { skip: '' }); q.box('metal', -0.08, -SHED.door, a, 0.12, -SHED.door + 0.12, b, 0xc99b46, { skip: '' }); const g = new THREE.Group(); for (const [m, geo] of q.geometries()) { const o = new THREE.Mesh(geo, mats[m]); o.castShadow = o.receiveShadow = true; g.add(o); } g.position.set(SHED.x1 - 0.2, SHED.F + SHED.door, 0); this.root.add(g); return g; });
+  }
+  get open() { return this.up > 0.02; }
+  update(dt, era, p, wheels = false) {
+    const front = Math.hypot(Math.max(0, SHED.x1 - p.x, p.x - SHED.x1), Math.max(0, SHED.doors[0][0] - p.z, p.z - SHED.doors[1][1])), want = era && ESTATE.haveli >= 1 && p.y > -3 && p.y < 8 && (inShed(p, 0.5) || (p.x > SHED.x1 - 1 && front < (wheels ? 18 : 10))) ? 1 : 0; this.root.visible = Math.hypot(p.x - SHED.x1, p.z + 17) < 190 && p.y > -5; const was = this.up; this.up = want ? Math.min(1, this.up + dt * 0.9) : Math.max(0, this.up - dt * 0.7); const e = this.up * this.up * (3 - 2 * this.up); for (const g of this.doors) g.scale.y = 1 - 0.95 * e;
+    const shut = this.up < 0.75; if (shut !== this.shut) { this.shut = shut; if (shut) this.col.add('hall doors', SHED.doors.map(([a, b]) => ({ x0: SHED.x1 - 0.3, x1: SHED.x1 - 0.05, y0: -1, y1: SHED.F + SHED.door, z0: a, z1: b, sheer: true }))); else this.col.remove('hall doors'); } return want && was === 0;
   }
 }

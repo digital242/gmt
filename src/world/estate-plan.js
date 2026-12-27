@@ -35,10 +35,15 @@ export const HAVELI = {
 };
 export const inHaveli = (p, pad = 0) => p.x > HAVELI.x0 - pad && p.x < HAVELI.x1 + pad && p.z > HAVELI.z0 - pad && p.z < HAVELI.z1 + pad && p.y > -3 && p.y < 16;
 
+/** The long garage on the other side of the lane, which goes with the house. in: the room itself. lanes: the two ways through it, one to each door. */
+export const SHED = { x0: -67.8, x1: -36.9, z0: -32.5, z1: -4, in: { x0: -65.9, x1: -37.3, z0: -31.95, z1: -4.45 }, F: 0.06, high: 4.4, top: 6.1, doors: [[-26.8, -21.8], [-12, -7]], door: 3.5, lanes: [-24.3, -9.5], desk: { x: -38.5, z: -16.9 } };
+export const inShed = (p, pad = 0) => p.x > SHED.in.x0 - pad && p.x < SHED.x1 + pad && p.z > SHED.in.z0 - pad && p.z < SHED.in.z1 + pad && p.y > -3 && p.y < SHED.high + 0.2;
+
 /** Everything there that gives light: [x, y, z, strength]. */
 export function estateLamps() {
   const out = [], H = HAVELI, s = ESTATE.haveli;
   if (ESTATE.garage) { const y = SHOP.floor + SHOP.high - 0.55; out.push([25.2, y, 42.2, 1.1], [25.2, y, 47, 0.9], [20.2, y, 45.2, 1.1], [SHOP.x1 + 1.2, y + 0.4, 44.5, ESTATE.sign ? 1.4 : 0.6]); }
+  if (s >= 1) for (const z of SHED.lanes) for (const x of [-61, -51.5, -42]) out.push([x, SHED.F + 4, z, 2.6]);
   if (s >= 2) { const y = H.F + 2.9; out.push([H.gate.x + 1.4, H.F + 3.2, H.gate.z, 1.1], [-40, H.F + 3.4, H.gate.z, 1], [-46, y, 3.8, 0.9], [-54, y, 3.8, 0.9], [-46, y, 27.7, 0.9], [-54, y, 27.7, 0.9]); }
   if (s >= 3) for (const z of [9.5, 15.75, 22]) out.push([-62.4, H.F + 2.9, z, 1.3]);
   if (s >= 3) out.push([-63.6, H.Y1 + 2.6, 12.2, 1.1], [-63.6, H.Y1 + 2.6, 19.3, 1.1], [-58.6, H.Y1 + 2.7, 15.75, 0.8]);

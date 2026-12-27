@@ -1,6 +1,6 @@
 // The car and the motorbike as things in the world: their models, who is in them, and getting in and out.
 import * as THREE from 'three';
-import { clamp, damp, smooth } from '../core/math.js';
+import { clamp, damp, smooth, wrapAngle } from '../core/math.js';
 import { makeBijlee } from './bikes.js';
 import { SEATS, makeCar } from './models.js';
 import { Launch, Yacht } from './boat.js';
@@ -9,6 +9,7 @@ import { nameOf } from './names.js';
 import { SPEC, Vehicle } from './vehicle.js';
 import { MAKE, parked } from './fleet.js';
 import { FLEET, NOW, ROOMS } from '../world/showroom-plan.js';
+import { BAY, atHome, inShed } from '../world/bays.js';
 
 const WATERY = { boat: Launch, makara: Yacht }, PARK = { car: [31.5, 43.6, Math.PI], bike: [31.1, 48.6, Math.PI - 0.5] }, GEARS = { car: [0, 5.5, 10, 15, 21, 34], bike: [0, 5.5, 10, 16, 23, 34], rickshaw: [0, 3.5, 6.5, 10, 13.5], wagon: [0, 4.5, 8, 12, 16], van: [0, 4.5, 8, 12, 15], bus: [0, 3.5, 6.5, 10, 15], boat: [0, 7, 13], super: [0, 15, 25, 36, 47, 58, 70], scooter: [0, 5, 9.5, 13.5], vintage: [0, 4.5, 8.5, 12, 15.5] }, GRIP = { L: new THREE.Vector3(0.33, 0.185, -0.215), R: new THREE.Vector3(-0.33, 0.185, -0.215) };
 
@@ -25,7 +26,7 @@ export class Garage {
   around(p, near = 95) {
     this.eye = p; if (!this.out) return; let made = 0; for (const s of [...this.street, ...this.fine]) {
       const v = s.v, d = Math.hypot((v?.pos.x ?? s.x) - p.x, (v?.pos.z ?? s.z) - p.z);
-      if (!v && d < (SPEC[s.kind].far ?? near) && made < (d < 30 ? 9 : 1)) { made++; const q = (s.v = new (WATERY[s.kind] ?? Vehicle)(s.kind, this.col, s.x, s.z, s.yaw, `${s.kind}:${s.i}`)); q.home = s; q.model = this.#model(s); q.model.root.visible = true; this.list.push(q); }
+      if (!v && d < (SPEC[s.kind].far ?? (inShed({ x: s.x, y: 0, z: s.z }) ? 44 : near)) && made < (d < 30 ? 9 : 1)) { made++; const q = (s.v = new (WATERY[s.kind] ?? Vehicle)(s.kind, this.col, s.x, s.z, s.yaw, `${s.kind}:${s.i}`)); q.home = s; q.model = this.#model(s); q.model.root.visible = true; this.list.push(q); }
       else if (v && d > (v.spec.far ?? near) + 25 && v !== this.ride && !v.moving) { Object.assign(s, { x: v.pos.x, z: v.pos.z, yaw: v.yaw, v: null }); v.block(false); v.model.root.visible = false; this.spare.push([s.kind, s.k, v.model]); this.list.splice(this.list.indexOf(v), 1); }
       else if (v && !v.driven && d < 40 && !v.set) { v.set = true; v.settle(0.45); }
     }
@@ -51,15 +52,30 @@ export class Garage {
   /** The ground they stand on may have been rebuilt or streamed back in. */
   nearest(p) { let best = null, d = Infinity; if (this.out) for (const v of this.list) { if ((v.guest && !v.open) || v.home?.stock || v.moving) continue; const q = v.near(p) * (v.home ? 1.05 : 1); if (q < d) { d = q; best = v; } } return best; }
 
+  // ---- the garage of the haveli: hall is true while its shutters are up
+  hall = false; roll = null; stowing = [];
+  idOf(v) { return v === this.list[0] ? 'maharani' : v === this.list[1] ? 'bijlee' : v.home && !v.home.stock ? v.home.id : null; }
+  /** How many of his are standing somewhere else. */
+  strays(hired) { return [...(hired ? [this.list[0]] : []), this.list[1]].filter((v) => v !== this.ride && !v.moving && !atHome(this.idOf(v), v.pos)).length + this.mine().filter((s) => BAY.has(s.id) && !(s.v && (s.v === this.ride || s.v.moving)) && !atHome(s.id, s.v?.pos ?? s)).length; }
+  /** Everything he owns, each to its own place. */
+  gather(hired) { let n = 0; const put = (v, b) => { v.block(false); Object.assign(v.pos, { x: b.x, z: b.z, y: 0.06 }); v.yaw = b.yaw; v.vel.x = v.vel.z = v.v = v.steer = v.tipped = 0; v.settle(); n++; }; for (const v of [...(hired ? [this.list[0]] : []), this.list[1]]) if (v !== this.ride && !v.moving && !atHome(this.idOf(v), v.pos)) put(v, BAY.get(this.idOf(v))); for (const s of this.mine()) { const b = BAY.get(s.id); if (!b || (s.v && (s.v === this.ride || s.v.moving)) || atHome(s.id, s.v?.pos ?? s)) continue; if (s.v) put(s.v, b); else { Object.assign(s, { x: b.x, z: b.z, yaw: b.yaw }); n++; } } return n; }
+  /** From its place to the middle of the lane, nose to the door. */
+  #out(v) { const b = BAY.get(this.idOf(v)); this.roll = b && atHome(this.idOf(v), v.pos) ? { t: 0, from: { x: v.pos.x, z: v.pos.z, yaw: v.yaw }, to: { x: Math.min(b.x + 1.2, -39.8), z: b.lane, yaw: Math.PI / 2 } } : null; }
+  /** Left in a lane: once he is out of the way it goes back where it belongs. */
+  stow(v) { const id = this.idOf(v); if (!id || !BAY.has(id) || !inShed(v.pos) || atHome(id, v.pos)) return false; this.stowing.push({ v, b: BAY.get(id), t: -0.6 }); return true; }
+  tidy(dt, p) {
+    this.stowing = this.stowing.filter((q) => { const { v, b } = q; if (v === this.ride || !this.list.includes(v)) { v.moving = false; return false; } if (q.t < 0) { const clear = Math.hypot(p.x - v.pos.x, p.z - v.pos.z) > 2.6 && (Math.abs(p.x - b.x) > 1.7 || Math.abs(p.z - b.z) > 3.4); if (!clear || !this.hall) { if (!this.hall && Math.hypot(p.x - v.pos.x, p.z - v.pos.z) > 25) q.t = 1; else return true; } else if ((q.t += dt) < 0) return true; else { v.moving = true; v.block(false); q.from = { x: v.pos.x, z: v.pos.z, yaw: v.yaw }; q.t = 0; } }
+      q.t += dt / 3; const f = q.from ?? b, k = smooth(0, 0.55, q.t), e = smooth(0.4, 1, q.t); v.pos.x = f.x + (b.x - f.x) * k; v.pos.z = f.z + (b.lane - f.z) * k + (b.z - b.lane) * e; v.yaw = f.yaw + wrapAngle(b.yaw - f.yaw) * smooth(0.25, 0.8, q.t); if (q.t < 1) return true; Object.assign(v.pos, { x: b.x, z: b.z }); v.yaw = b.yaw; v.moving = false; v.settle(); return false; });
+  }
   /** As good as new. */
   repair(v) { v.dent = 0; }
-  enter(v, hero) { this.gear = 1; this.shifted = 0; v.tipped = 0; this.ride = v; v.driven = true; v.block(false); this.leaving = false; this.t = 0; this.from = { ...hero.pos, yaw: hero.yaw }; }
+  enter(v, hero) { this.gear = 1; this.shifted = 0; v.tipped = 0; this.ride = v; v.driven = true; v.block(false); this.leaving = false; this.t = 0; this.from = { ...hero.pos, yaw: hero.yaw }; this.#out(v); }
   /** Returns the place to stand, or null when every side is blocked. */
   exit(taken) { const v = this.ride, q = v.exit(taken); if (!q) return null; v.driven = false; v.vel.x = v.vel.z = v.v = v.steer = v.gas = 0; v.settle(); this.ride = null; this.leaving = false; return { ...q, yaw: v.yaw }; }
 
   /** One step of whichever vehicle is being driven. */
   drive(dt, inp, limit, wet = 0) {
-    const v = this.ride, hold = this.leaving; this.t += dt; if (!hold && this.t > 0.5 && fiery(v)) { const b = this.blips.update(dt, (inp.ay ?? inp.y) + (inp.gas ?? 0)); if (b) { this.bang = Math.max(this.bang, b); this.rev = Math.min(1, this.rev + 0.35); } } v.update(dt, { gas: hold || (inp.stop && v.v < 0.4) ? 0 : clamp((inp.ay ?? inp.y) + (inp.gas ?? 0), -1, 1), steer: inp.ax ?? inp.x, hand: hold || inp.jump || (!!inp.stop && v.v < 0.4), limit, wet, push: !!inp.sprint && !(inp.gas > 0) });
+    const v = this.ride, hold = this.leaving; this.t += dt; if (this.roll) { const r = this.roll; r.t = Math.min(1, r.t + dt / 2.2); const k = smooth(0, 0.85, r.t), e = smooth(0.45, 1, r.t); v.pos.z = r.from.z + (r.to.z - r.from.z) * k; v.pos.x = r.from.x + (r.to.x - r.from.x) * e; v.yaw = r.from.yaw + wrapAngle(r.to.yaw - r.from.yaw) * e; v.vel.x = v.vel.z = v.v = 0; this.leaving = false; if (r.t >= 1) this.roll = null; return v; } if (!hold && this.t > 0.5 && fiery(v)) { const b = this.blips.update(dt, (inp.ay ?? inp.y) + (inp.gas ?? 0)); if (b) { this.bang = Math.max(this.bang, b); this.rev = Math.min(1, this.rev + 0.35); } } v.update(dt, { gas: hold || (inp.stop && v.v < 0.4) ? 0 : clamp((inp.ay ?? inp.y) + (inp.gas ?? 0), -1, 1), steer: inp.ax ?? inp.x, hand: hold || inp.jump || (!!inp.stop && v.v < 0.4), limit, wet, push: !!inp.sprint && !(inp.gas > 0) });
     const s = Math.abs(v.v), g = GEARS[v.kind] ?? (v.spec.sport ? SPORT : null) ?? [0, 0.24, 0.45, 0.68, 0.85, 1].map((k) => k * v.spec.top); let i = 1; while (i < g.length - 1 && s > g[i] * 0.96) i++; if (i > (this.gear ?? 1) && inp.sprint && s > 20 && fiery(v)) this.bang = Math.max(this.bang, 0.25); if (i !== this.gear) { this.shifted = i > (this.gear ?? 1) ? 1 : -1; this.gear = i; } const want = s < 0.5 ? 0.04 + v.gas * 0.4 : 0.22 + 0.72 * clamp((s - g[i - 1] * 0.55) / (g[i] - g[i - 1] * 0.55), 0, 1); this.rev += (want - this.rev) * damp(9, dt); this.slip = v.air > 0 ? 0 : smooth(0.8, 3.5, Math.abs(v.vel.x * Math.cos(v.yaw) - v.vel.z * Math.sin(v.yaw))) + (inp.jump && s > 5 ? 0.35 : 0) + v.over * 0.6 + Math.min(0.6, Math.abs(v.whirl) * 0.3);
     return v;
   }
@@ -67,7 +83,7 @@ export class Garage {
   pose(dt) {
     if (!this.out) return;
     for (const v of this.list) {
-      const { root, body, wheels, helm, fork, front, rear } = v.model; if (v.home?.stock) { const near = !this.eye || Math.hypot(v.pos.x - this.eye.x, v.pos.z - this.eye.z) < 46; root.visible = near; if (!near) continue; } else { const near = v === this.ride || !this.eye || Math.hypot(v.pos.x - this.eye.x, v.pos.z - this.eye.z) < (v.spec.far ?? 150); if (root.visible !== near) root.visible = near; if (!near && v.settled) continue; v.settled = !near; } root.position.set(v.pos.x, v.pos.y, v.pos.z); if (v.model.detail && this.eye) v.model.detail(Math.hypot(v.pos.x - this.eye.x, v.pos.z - this.eye.z)); const stand = v.spec.wheels === 2 && !v.spec.quad ? (v.stand = (v.stand ?? 0.12) + ((v === this.ride || v.moving ? (Math.abs(v.v) < 0.8 ? 0.05 : 0) : 0.16) - (v.stand ?? 0.12)) * damp(8, dt)) : 0;
+      const { root, body, wheels, helm, fork, front, rear } = v.model; if (v.home?.stock) { const near = !this.eye || Math.hypot(v.pos.x - this.eye.x, v.pos.z - this.eye.z) < 46; root.visible = near; if (!near) continue; } else { const near = v === this.ride || !this.eye || Math.hypot(v.pos.x - this.eye.x, v.pos.z - this.eye.z) < (v.spec.far ?? 150) && (this.hall || v === this.ride || !inShed(v.pos)); if (root.visible !== near) root.visible = near; if (!near && v.settled) continue; v.settled = !near; } root.position.set(v.pos.x, v.pos.y, v.pos.z); if (v.model.detail && this.eye) v.model.detail(Math.hypot(v.pos.x - this.eye.x, v.pos.z - this.eye.z)); const stand = v.spec.wheels === 2 && !v.spec.quad ? (v.stand = (v.stand ?? 0.12) + ((v === this.ride || v.moving ? (Math.abs(v.v) < 0.8 ? 0.05 : 0) : 0.16) - (v.stand ?? 0.12)) * damp(8, dt)) : 0;
       if (wheels) { root.rotation.set(-v.pitch, v.yaw, v.roll); body.rotation.set(v.dive + v.dent * 0.02, 0, -v.lean + v.dent * 0.025); if (v.crumple !== v.dent) { v.crumple = v.dent; body.scale.z = 1 - 0.07 * v.dent; } body.position.y = Math.min(0, v.air ? 0 : v.dive * -0.05); for (const h of wheels) { h.rotation.y = h.userData.front ? -v.steer : 0; h.userData.tyre.rotation.x = v.spin * h.userData.side; } helm.rotation.z = v.steer * v.model.turnSteer; }
       else { v.fall = (v.fall ?? 0) + ((v.tipped ?? 0) * 1.32 - (v.fall ?? 0)) * damp(7, dt); root.rotation.set(-v.pitch + v.dive * 0.7 - (v.rear ?? 0), v.yaw, -v.lean - stand + v.fall); if (v.rear) { const w = v.rear > 0 ? -0.66 : 0.7; root.position.y += Math.abs(Math.sin(v.rear) * 0.68); root.position.x -= Math.sin(v.yaw) * w * (1 - Math.cos(v.rear)); root.position.z -= Math.cos(v.yaw) * w * (1 - Math.cos(v.rear)); } if (Math.abs(v.fall) > 0.02) root.position.y += Math.abs(Math.sin(v.fall)) * 0.16; v.model.stand.rotation.x = v === this.ride || v.moving ? 1.25 : 0; fork.rotation.y = v.spec.alive ? 0 : -v.steer * 0.8 + (v === this.ride || v.moving ? 0 : 0.5); front.rotation.x = rear.rotation.x = v.spin; if (v.model.knuckles) for (const k of v.model.knuckles) { k.rotation.y = -v.steer * 0.8; k.children[0].rotation.x = v.spin; } }
       if (v.spec.alive) { v.dent = 0; v.tipped = 0; if (v.model.gallop(v.v, dt) && v === this.ride) this.hoof = true; } if (v.spec.boat && v !== this.ride && !v.moving) v.rock(dt); root.updateMatrixWorld();

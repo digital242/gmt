@@ -35,7 +35,7 @@ export function capture(w) {
     story: { ...pick(story, ['stage', 'sung', 'big']), told: [...story.told] }, descent: { ...pick(descent, ['stage', 'next']), said: [...descent.said] }, passage: pick(passage, ['doorOpen', 'gateOpen']),
     posts: crew.posts.map((p) => ({ torn: p.torn, cleared: p.cleared, away: p.away, men: p === crew.here || p.men.some((m) => m.out) ? p.men.map((m) => ({ body: body(m.ctrl), hp: m.f.hp, armed: m.f.armed, mind: m.mind, out: m.out, away: m.away })) : null })), here: crew.here ? crew.posts.indexOf(crew.here) : -1, truce: crew.truce, drops: crew.drops.map((d) => ({ ...d })),
     mate: mate.here ? { body: body(mate.ctrl), riding: mate.mode === 'ride', ...pick(mate.f, FIGHTER) } : null,
-    fans: { with: fans.with?.name ?? null, list: fans.list.map((q) => ({ ...pick(q, ['talked', 'met', 'loves', 'here', 'wait']), pos: { ...q.pos }, yaw: q.ctrl.yaw })) },
+    fans: { with: fans.with?.name ?? null, list: fans.list.map((q) => ({ ...pick(q, ['talked', 'met', 'loves', 'gone', 'here', 'wait']), pos: { ...q.pos }, yaw: q.ctrl.yaw })) },
   };
 }
 /** Put it all back. The caller has already made it the right year, and hands in the hero's fighter. */
@@ -46,7 +46,7 @@ export function apply(w, s) {
   if (crew.here) for (const m of crew.men) arena.remove(m.f); crew.turns.clear(); crew.here = s.era && s.here >= 0 ? crew.posts[s.here] : null; crew.truce = s.truce; crew.words = []; crew.drops = s.drops.map((d) => ({ ...d })); crew.won = null;
   s.posts.forEach((q, i) => { const p = crew.posts[i]; Object.assign(p, pick(q, ['torn', 'cleared', 'away'])); p.men.forEach((m, k) => { m.settle(); const o = q.men?.[k]; if (!o) return; setBody(m.ctrl, o.body); m.f.hp = o.hp; m.out = o.out; m.away = o.away; m.f.armed = o.armed; if (o.out) { m.f.gone = true; if (!o.away) { m.f.hp = 0; m.f.revive(1); } } else if (o.mind === 'fight' || o.mind === 'search') { m.mind = 'search'; m.last = { ...s.hero.pos }; m.alarm = 0.6; } }); if (p === crew.here) for (const m of p.men) if (!m.away) arena.add(m.f); });
   trail.clear(); if (s.era && s.mate) { mate.join({ ...s.mate.body.pos, yaw: s.mate.body.yaw }, trail); setBody(mate.ctrl, { ...s.mate.body, mode: s.mate.body.mode === 'swim' ? 'swim' : 'ground', hold: null }); if (s.mate.riding) mate.mode = 'ride'; Object.assign(mate.f, pick(s.mate, FIGHTER)); mate.i = trail.end; } else mate.leave();
-  fans.clear(); s.fans.list.forEach((q, i) => { const f = fans.list[i]; Object.assign(f, pick(q, ['talked', 'met', 'loves', 'here', 'wait'])); if (q.here) f.ctrl.teleport(q.pos.x, q.pos.z, q.yaw, q.pos.y + 0.5); f.fresh = true; f.heart = 0; f.stuck = 0; }); fans.with = fans.list.find((f) => f.name === s.fans.with && f.here) ?? null;
+  fans.clear(); s.fans.list.forEach((q, i) => { const f = fans.list[i]; Object.assign(f, pick(q, ['talked', 'met', 'loves', 'gone', 'here', 'wait'])); if (q.here) f.ctrl.teleport(q.pos.x, q.pos.z, q.yaw, q.pos.y + 0.5); f.gone = !!q.gone; f.way = null; f.fresh = true; f.heart = 0; f.stuck = 0; }); fans.with = fans.list.find((f) => f.name === s.fans.with && f.here) ?? null;
 }
 
 /** What to call the place somebody is standing in. */

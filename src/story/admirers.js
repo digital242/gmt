@@ -17,10 +17,11 @@ const PEOPLE = [
   { name: 'Anaya', model: 'anaya', see: 'You are the one the radio boys are talking about. They undersold it.', chase: ['Slow down, I brought tea!', 'I am not chasing you. I am going the same way. Quickly.'], love: 'Anaya is in love with you',
     talks: [[['Anaya', 'Anaya. Twenty-five. I mend radios. You mend engines. Between us we could make something that shouts and moves.'], ['Hedzi', 'That is Tara.']], [['Anaya', 'I found your lullaby on the long wave last night. No station. Just the song.'], ['Hedzi', 'It finds me too.']], [['Anaya', 'You go quiet when you listen. Most men go loud.'], ['Hedzi', 'I was raised by a man who listened to engines.']], [['Anaya', 'I spend all day finding one clear voice in the noise. It is yours. I love you. Over.'], ['Hedzi', 'Received.']]] },
 ];
+const NO_THANKS = [['Meera, I am not the one for you. You should hear it from me.', 'Then I heard it properly, and once. Thank you. Go well, Hedzi.'], ['Zoya, no. It is a good shirt. It should be on somebody who can say yes.', 'An honest no. My aunts will need to sit down. Take care of those seams.'], ['Anaya, I do not feel it. I would rather say so than let you wait.', 'Received. Clear as a bell. Goodbye, Hedzi. Over and out.']];
 export class Admirers {
   constructor(col) {
     this.col = col; this.words = []; this.lines = []; this.queue = []; this.t = 0; this.cool = 6; this.said = 0; this.with = null;
-    this.list = PEOPLE.map((p, i) => { const ctrl = new Controller(col); ctrl.setStage('adult'); return { ...p, i, ctrl, here: false, talked: 0, met: false, loves: false, heart: 0, stuck: 0, bend: i % 2 ? 1 : -1, wait: 3 + i * 5, look: 0, pos: ctrl.pos }; });
+    this.list = PEOPLE.map((p, i) => { const ctrl = new Controller(col); ctrl.setStage('adult'); return { ...p, i, ctrl, here: false, talked: 0, met: false, loves: false, gone: false, heart: 0, stuck: 0, bend: i % 2 ? 1 : -1, wait: 3 + i * 5, look: 0, pos: ctrl.pos }; });
   }
   get here() { return this.list.filter((q) => q.here); }
   clear() { for (const q of this.list) q.here = false; this.queue = []; this.with = null; }
@@ -31,6 +32,7 @@ export class Admirers {
     this.t += dt; this.cool -= dt; for (const q of this.queue) q.t -= dt; while (this.queue.length && this.queue[0].t <= 0) { const q = this.queue.shift(); if (q.n) this.words.push([q.n, q.s]); else this.lines.push([q.s, 4]); }
     const h = w.hero, p = h.pos, street = !isBelow(p.x, p.z, p.y) && !inTank(p.x, p.z, p.y); this.w = w;
     for (const q of this.list) {
+      if (q.gone) { if (q.here) this.#leave(dt, q); continue; }
       q.heart = Math.max(0, q.heart - dt); if (!q.here) { q.wait -= dt; if (w.shape > (q.i ? 1 : 0) && q.wait <= 0 && street && !w.riding && !w.fighting && !w.busy) this.#turnUp(q); continue; }
       const d = (q.d = Math.hypot(q.pos.x - p.x, q.pos.z - p.z)); if (d > 58 || (!this.#seen(q.pos) && (d > 34 || !street || q.stuck > 3))) { q.here = false; q.wait = q.stuck > 3 ? 1.5 : 7; q.stuck = 0; if (this.with === q) this.with = null; continue; }
       this.#live(dt, q, d, street);
@@ -49,6 +51,10 @@ export class Admirers {
     q.going = true; if (w.shape > 1 && d > 7 && h.ctrl.speed > 3 && this.cool <= 0 && !this.queue.length) { this.cool = 14; q.heart = 2.5; this.tell([[q.name, q.chase[this.said++ % 2]]]); }
     this.#go(dt, q, to, far > 5.5 || h.ctrl.sprinting ? 'sprint' : far > 1.6 || h.ctrl.speed > 2 ? 'run' : 'walk');
   }
+  /** She was told no. She goes, she does not look back, and she does not come again. */
+  #leave(dt, q) { const p = this.w.hero.pos, d = (q.d = Math.hypot(q.pos.x - p.x, q.pos.z - p.z)); q.look = 0; if (d > 34 || (d > 9 && !this.#seen(q.pos)) || q.stuck > 4) { q.here = false; return; } if (this.queue.some((o) => o.n === q.name)) return this.#stand(dt, q, Math.atan2(p.x - q.pos.x, p.z - q.pos.z)); if (!q.way) { const L = NODES.filter((n) => Math.hypot(n.x - p.x, n.z - p.z) > 36).sort((a, b) => Math.hypot(a.x - q.pos.x, a.z - q.pos.z) - Math.hypot(b.x - q.pos.x, b.z - q.pos.z)); q.way = L[0] ?? { x: q.pos.x * 2 - p.x, z: q.pos.z * 2 - p.z }; } this.#go(dt, q, q.way, 'walk'); }
+  /** Say no to her, kindly and for good. */
+  refuse(q) { if (q.gone) return; q.gone = true; q.loves = false; q.heart = 0; q.going = false; q.way = null; if (this.with === q) this.with = null; this.queue = []; this.cool = 8; this.tell([['Hedzi', NO_THANKS[q.i][0]], [q.name, NO_THANKS[q.i][1]], [null, `${q.name} will not follow you again`]]); }
   #go(dt, q, to, how) { const c = q.ctrl, x = c.pos.x, z = c.pos.z, dir = steer(this.col, q, c.pos, to, 0.32); c.update(dt, dir, { ...NO, walk: how === 'walk', sprint: how === 'sprint' }); q.stuck = Math.hypot(c.pos.x - x, c.pos.z - z) < dt * 0.4 ? q.stuck + dt : Math.max(0, q.stuck - dt * 2); }
   #stand(dt, q, facing) { q.stuck = 0; const c = q.ctrl; if (Math.abs(wrapAngle(facing - c.yaw)) > 0.9) q.turn = true; c.update(dt, STILL, NO); if (q.turn) { const k = wrapAngle(facing - c.yaw); c.yaw = wrapAngle(c.yaw + clamp(k, -4 * dt, 4 * dt)); if (Math.abs(k) < 0.12) q.turn = false; } }
   #seen(q) { const c = this.w.cam, dx = q.x - c.x, dz = q.z - c.z, d = Math.hypot(dx, dz); return d < 60 && (d < 3 || (dx * c.fx + dz * c.fz) / d > 0.4); }
@@ -61,9 +67,9 @@ export class Admirers {
   }
   /** What the use key would do about any of them, or null. */
   offer(w) {
-    if (w.fighting || w.riding || this.queue.length) return null; const h = w.hero, q = this.here.filter((o) => o.d < 2.6 && o.met && Math.abs(o.pos.y - h.pos.y) < 1).sort((a, b) => a.d - b.d)[0]; if (!q) return null;
-    if (q.loves) return this.with === q ? { text: `Say goodbye to ${q.name}`, short: 'Goodbye', go: () => { this.with = null; this.tell([['Hedzi', 'I have to go. Tomorrow.'], [q.name, 'I will count.']]); } } : { text: `Ask ${q.name} to walk with you`, short: 'Walk', go: () => { this.with = q; q.heart = 4; this.tell([['Hedzi', 'Walk with me?'], [q.name, 'I thought you would never slow down.']]); } };
-    if (q.talked === 3 && w.shape < 2) return null; return { text: `Talk to ${q.name}`, short: 'Talk', go: () => this.talk(q, h) };
+    if (w.fighting || w.riding || this.queue.length) return null; const h = w.hero, q = this.here.filter((o) => o.d < 2.6 && o.met && !o.gone && Math.abs(o.pos.y - h.pos.y) < 1).sort((a, b) => a.d - b.d)[0]; if (!q) return null; const alt = { text: 'Turn her down', short: 'No', go: () => { h.ctrl.yaw = Math.atan2(q.pos.x - h.pos.x, q.pos.z - h.pos.z); this.refuse(q); } };
+    if (q.loves) return this.with === q ? { text: `Say goodbye to ${q.name}`, short: 'Goodbye', go: () => { this.with = null; this.tell([['Hedzi', 'I have to go. Tomorrow.'], [q.name, 'I will count.']]); }, alt } : { text: `Ask ${q.name} to walk with you`, short: 'Walk', go: () => { this.with = q; q.heart = 4; this.tell([['Hedzi', 'Walk with me?'], [q.name, 'I thought you would never slow down.']]); }, alt };
+    if (q.talked === 3 && w.shape < 2) return { ...alt, text: `Turn ${q.name} down` }; return { text: `Talk to ${q.name}`, short: 'Talk', go: () => this.talk(q, h), alt };
   }
   talk(q, h) { h.ctrl.yaw = Math.atan2(q.pos.x - h.pos.x, q.pos.z - h.pos.z); this.tell(q.talks[q.talked++]); q.heart = 5; this.cool = 10; if (q.talked === q.talks.length) { q.loves = true; this.tell([[null, q.love]]); } }
 }

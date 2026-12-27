@@ -4,7 +4,7 @@ import { makeRng, hash2 } from '../core/math.js';
 import { Batch, Wall } from './batch.js';
 import { DOOR } from './below-plan.js';
 import { ESTATE } from './estate-plan.js';
-import { haveli, workShell } from './estate-build.js';
+import { haveli, longGarage, workShell } from './estate-build.js';
 import { GYM } from './gym-plan.js';
 import { libaas } from './libaas-build.js';
 import { cityAt } from './atlas.js';
@@ -45,7 +45,7 @@ export function* buildChunk(ci, cj, era) {
   if (ci >= 60 && ci < 70 && cj >= -4 && cj < 6) { const got = yield* buildMetro(ci, cj, era); gridCovers(got, ci, cj); if (era) yield* rails(got, ci, cj); return got; }
   const out = { shell: new Batch(), detail: new Batch(), boxes: [], signs: [], terrain: terrain(ci, cj) };
   yield;
-  for (const lot of lotsIn(ci, cj)) { if (lot.kind === 'gone') continue; if (lot.kind === 'haveli') yield* haveli(out, era); else if (lot.kind === 'yard') yard(out, lot, era); else house(out, lot, era); yield; }
+  for (const lot of lotsIn(ci, cj)) { if (lot.kind === 'gone') continue; if (lot.kind === 'haveli') yield* haveli(out, era); else if (lot.kind === 'hall') longGarage(out, era); else if (lot.kind === 'yard') yard(out, lot, era); else house(out, lot, era); yield; }
   for (const p of propsIn(ci, cj, era)) if (!WHEELS.has(p.type)) prop(out, p, era);
   for (const a of ALLEYS) if (Math.floor(a.x / CHUNK) === ci && Math.floor(a.z / CHUNK) === cj) lowGate(out, a);
   yield;

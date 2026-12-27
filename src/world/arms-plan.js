@@ -32,5 +32,7 @@ export const armOf = (id) => ARMS.find((a) => a.id === id) ?? null, boxPrice = (
 export const SHOPS = SITES.filter((q) => q.kind === 'arms').map((q) => ({ id: q.id, name: q.name, q, owner: { ...out(q, 0, -4.35), yaw: q.yaw }, counter: out(q, 0, -1.9), door: out(q, 0, 5.4), street: out(q, 0, 8.2) }));
 /** Inside which shop somebody stands, or null. */
 export const shopAt = (p) => (p.y > 14 || p.y < -4 ? null : SHOPS.find((s) => { if (Math.abs(p.x - s.q.x) > 12 || Math.abs(p.z - s.q.z) > 12) return false; const a = into(s.q, p.x, p.z); return Math.abs(a.x) < 6.2 && a.z > -5.6 && a.z < 5.4; }) ?? null);
+/** Which piece on the wall somebody means: near enough to reach, and nearest to the middle of what they are looking at. at: where they stand. eye, look: the camera. */
+export function meant(s, at, eye, look) { const p = into(s.q, at.x, at.z), y0 = at.y; if (Math.abs(p.x) < 2.7) return null; let best = null, far = 9; for (const h of HOOKS) { if (h.s !== Math.sign(p.x) || Math.abs(h.z - p.z) > 1.7) continue; const w = out(s.q, h.x, h.z), dx = w.x - eye.x, dy = y0 + h.y - eye.y, dz = w.z - eye.z, l = Math.hypot(dx, dy, dz) || 1, a = 1 - (dx * look.x + dy * look.y + dz * look.z) / l, d = a * 3 + Math.abs(h.z - p.z) * 0.12; if (d < far) { far = d; best = h; } } return best; }
 /** Where each piece hangs on the walls: five over five on either side, in the frame of the shop. */
-export const HOOKS = ARMS.map((a, i) => { const s = i < 10 ? -1 : 1, k = i % 10; return { id: a.id, x: s * 5.92, y: k < 5 ? 2.55 : 1.55, z: -1.6 + (k % 5) * 1.5, s }; });
+export const HOOKS = ARMS.map((a, i) => { const s = i < 10 ? -1 : 1, k = i % 10; return { id: a.id, x: s * 5.92, y: k < 5 ? 2.72 : 1.76, z: -1.6 + (k % 5) * 1.5, s }; });

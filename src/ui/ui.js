@@ -19,7 +19,7 @@ export class UI {
   hint(rows, sec = 14) { clearTimeout(this.timers.h); $('#hint').innerHTML = rows.map(([k, t]) => `${t} ${key(...k)}`).join('<br>'); this.#show('#hint', rows.length > 0); this.timers.h = setTimeout(() => this.#show('#hint', false), sec * 1000); }
   device(d) { document.body.classList.toggle('touch', d === 'touch'); }
   /** What the use key would do right now, or null. short: the same on a small round button. */
-  prompt(t, short = t) { if (t === this.said) return; this.said = t; $('#prompt').innerHTML = t ? `${key('E')} ${t}` : ''; this.#show('#prompt', !!t); $('#tUse').hidden = !t; $('#tUse').textContent = short ?? ''; }
+  prompt(t, short = t, alt = null) { const all = t && alt ? `${t}|${alt.text}` : t; if (all === this.said) return; this.said = all; $('#prompt').innerHTML = t ? `${key('E')} ${t}${alt ? ` &nbsp; ${key('X')} ${alt.text}` : ''}` : ''; $('#tNo').hidden = !t || !alt; $('#tNo').textContent = alt?.short ?? ''; this.#show('#prompt', !!t); $('#tUse').hidden = !t; $('#tUse').textContent = short ?? ''; }
   /** Somebody speaks. */
   say(name, text, sec = 3.3) { clearTimeout(this.timers.s); $('#say b').textContent = name; $('#say span').textContent = text; this.#show('#say', true); this.timers.s = setTimeout(() => this.#fade('#say', 's', 260), sec * 1000); }
   /** Who is still standing: [{ name, hp, wind, spent, gear }], hp and wind 0..1, or nothing to put it away. */

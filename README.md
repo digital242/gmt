@@ -111,6 +111,12 @@ Press T to be grown, G to go to Kharghar, and Y a few times for money.
 2. **Fall.** Ride a bike into a car. He goes over the bars, falls, and gets up. Stand in front of a fast car: the same.
 3. **Inside the car.** Get into any car and press C (on a phone, the camera button). Move the mouse to look round: the dials, the clock and the map are live, his hands turn the wheel, and at night the lines of light glow. Press C again for the bonnet, and again for behind.
 4. **The four black machines.** Mend Tara's car (mission 1), then tear up the first ledger (mission 2). Iqbal tells you what has come: Kalki, Jambavan and Sheshnag stand on the square beside the garage, and the Makara, a 45 metre yacht, lies at the jetty on the beach south of the town. Walk to the end of the jetty and press E; W, S, A and D sail her. On the phone, "Your vehicles" brings the three to you anywhere, and marks the ship on the map.
+   - **The garage of the haveli.** Buy the haveli on the west side of the square. The long garage beside it, on the other side of the lane, is his too. Walk up to it and its shutters rise. Press E at the desk between the doors to bring every machine he owns home, each to its own place (the phone can do it as well). Get into one and it rolls out into the lane, nose to the door. Drive one in, get out, and the watchman puts it back. The yacht stays at her jetty.
+   - **Weapons on the wall.** In a Gabbar Weapons Shop everything hangs on the walls with its price under it. Stand in front of a piece, look at it, and its card turns gold: E buys it, or a box for it if it is his already.
+   - **Libaas.** The clothes shop opposite Iqbal's garage: everyday clothes, a kurta and four suits. Stand by a stand and press E.
+   - **Turning somebody down.** When Meera, Zoya or Anaya comes to him, E talks and X turns her down (on a phone, the No button). She leaves and never follows him again.
+   - **Pay.** Every car he mends pays Rs 100.
+   - **The look of it.** Walk through the meadow at the horse farm (grass bends round his legs), stand on the beach, wait for rain in the city (the road shines), and walk under a street lamp at night. High, Medium and Low are in the settings.
 5. **The helmet camera.** Ride the Bijlee or a super bike. Press C for the four cameras. Hold W and Shift from standing: the front wheel lifts.
 6. **A fight.** Walk up to any grown-up and click. Some hit back, some run. Try it with a child: he will not.
 7. **One star.** Stand in front of a car at a red light and press E. One star comes, and goes after a minute.
