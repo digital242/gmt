@@ -5,7 +5,7 @@ import { fetchShape, shapeOf } from './bikes.js';
 import { CARS } from './car-data.js';
 import { bodyOf } from './cars.js';
 import { badgeOf, emblem } from './emblem.js';
-import { vehicleMaterials } from './models.js';
+import { SEATS, vehicleMaterials } from './models.js';
 import { nameOf } from './names.js';
 
 /** skin: the leather; quilt: where it is stitched in diamonds; suede: lining and floor; line: piping and thread; glow: the light. */
@@ -13,13 +13,16 @@ export const DRESS = {
   noir: { skin: 0x1b1b1f, quilt: 0x202024, suede: 0x141416, line: 0xd01820, glow: 0xff2418 }, laal: { skin: 0x9c0f1a, quilt: 0xb81422, suede: 0x4a0a10, line: 0x1a1416, glow: 0xff1c24 }, lime: { skin: 0x7fc01a, quilt: 0x94d62a, suede: 0x5a8a18, line: 0x16200c, glow: 0xb8ff2a },
   cognac: { skin: 0x7a4526, quilt: 0x935632, suede: 0x211a17, line: 0xe8c08a, glow: 0xffa040 }, ivory: { skin: 0xcfc4ae, quilt: 0xe0d6c2, suede: 0x2c2926, line: 0xb08a4a, glow: 0x7ac4ff }, neel: { skin: 0x15171d, quilt: 0x1a2030, suede: 0x101217, line: 0x2f6fe0, glow: 0x2a86ff }, jamun: { skin: 0x1a161e, quilt: 0x3a1a5a, suede: 0x131016, line: 0xb06aff, glow: 0x9a3aff },
 };
-const WHO = { garud: 'noir', nadir: 'neel', chandani: 'cognac', pahalwan: 'jamun', shikari: 'laal', ghoda: 'cognac', tez: 'noir', bijli: 'lime', nawabi: 'ivory', vayu: 'laal', mehfil: 'jamun', baarish: 'noir', toofani: 'neel', mendhak: 'laal', kaal: 'noir', pathar: 'neel', jugnu: 'ivory', samudra: 'cognac', raftar: 'neel', chanchal: 'laal', zafar: 'noir', laali: 'ivory', saikat: 'cognac', dibba: 'lime', lambi: 'laal', badshahi: 'cognac', shahi: 'noir', akash: 'ivory', fauji: 'laal', police: 'neel' };
+const WHO = { car: 'cognac', wagon: 'noir', van: 'neel', garud: 'noir', nadir: 'neel', chandani: 'cognac', pahalwan: 'jamun', shikari: 'laal', ghoda: 'cognac', tez: 'noir', bijli: 'lime', nawabi: 'ivory', vayu: 'laal', mehfil: 'jamun', baarish: 'noir', toofani: 'neel', mendhak: 'laal', kaal: 'noir', pathar: 'neel', jugnu: 'ivory', samudra: 'cognac', raftar: 'neel', chanchal: 'laal', zafar: 'noir', laali: 'ivory', saikat: 'cognac', dibba: 'lime', lambi: 'laal', badshahi: 'cognac', shahi: 'noir', akash: 'ivory', fauji: 'laal', police: 'neel' };
+/** The Maharani and the small vans were built here and not in Blender: their measurements. */
+const OLD = { car: { W: 0.9, high: 1.4, ends: [-2.5, 2.5] }, wagon: { W: 0.86, high: 1.86, ends: [-1.9, 2.1] } }; OLD.van = OLD.wagon; for (const [k, D] of Object.entries(OLD)) D.hip = SEATS[k].hip;
+const idOf = (kind) => bodyOf(kind) ?? (OLD[kind] ? kind : null), sizeOf = (id) => CARS[id] ?? OLD[id];
 const ORDER = ['noir', 'cognac', 'neel', 'ivory'], OPEN = new Set(['laali', 'saikat', 'jangli']), ROOMY = { dibba: [1, 1], lambi: [0.74, 1.62] }, REST = Object.keys(CARS);
 export const dressOf = (kind) => WHO[kind] ?? ORDER[Math.max(0, REST.indexOf(bodyOf(kind))) % ORDER.length];
 /** Which cars have a cabin of this kind: all but the racing car, where there is no room for one. */
-export const hasCabin = (kind) => { const id = bodyOf(kind); return !!id && id !== 'agni'; };
+export const hasCabin = (kind) => { const id = idOf(kind); return !!id && id !== 'agni'; };
 /** Where the driver's eyes are, in the space of the car's body. */
-export function eyeOf(kind, seat) { const id = bodyOf(kind), D = CARS[id]; if (!D) return seat ? { x: seat.hip[0], y: seat.hip[1] + 0.68, z: seat.hip[2] - 0.1 } : null; const k = hasCabin(kind) ? (D.W - 0.11) / 0.8 : 1; return { x: hasCabin(kind) ? -0.37 * k : D.hip[0], y: OPEN.has(id) ? D.hip[1] + 0.68 : Math.min(D.hip[1] + 0.68, D.high - 0.15), z: D.hip[2] - 0.12, k }; }
+export function eyeOf(kind, seat) { const id = idOf(kind), D = sizeOf(id); if (!D) return seat ? { x: seat.hip[0], y: seat.hip[1] + 0.68, z: seat.hip[2] - 0.1 } : null; const k = hasCabin(kind) ? (D.W - 0.11) / 0.8 : 1; return { x: hasCabin(kind) ? -0.37 * k : D.hip[0], y: OPEN.has(id) ? D.hip[1] + 0.68 : Math.min(D.hip[1] + 0.68, D.high - 0.15), z: D.hip[2] - 0.12, k }; }
 
 /** Stitching and weave, worked out from the shape itself so that no picture is needed. */
 function pattern(m, kind, line) {
@@ -52,7 +55,7 @@ export class Cockpit {
     this.dials = screen(0.332, 0.1, 640, 192); this.map = screen(0.296, 0.156, 592, 312); this.plate = screen(0.315, 0.07, 630, 140); this.dials.o.position.set(-0.37, -0.222, 0.6062); this.map.o.position.set(0, -0.218, 0.6335); this.plate.o.position.set(0.415, -0.354, 0.6442); this.node.cab.add(this.dials.o, this.map.o, this.plate.o); return root; }
   /** He is looking out of his own eyes. v: the car. Returns false until the cabin has arrived. */
   enter(v) {
-    if (this.of === v) return true; this.leave(); if (!hasCabin(v.kind) || !v.model.ready || !this.#parts()) return false; const id = bodyOf(v.kind), D = CARS[id], e = eyeOf(v.kind), look = dressOf(v.kind), M = materials(look), N = this.node, sy = (D.high - 0.035 - e.y + 0.24) / 0.412; this.of = v; this.look = look;
+    if (this.of === v) return true; this.leave(); if (!hasCabin(v.kind) || v.model.ready === false || !this.#parts()) return false; const id = idOf(v.kind), D = sizeOf(id), e = eyeOf(v.kind), look = dressOf(v.kind), M = materials(look), N = this.node, sy = (D.high - 0.035 - e.y + 0.24) / 0.412; this.of = v; this.look = look;
     this.root.traverse((o) => { if (o.userData.mat) o.material = M[o.userData.mat]; }); N.helm.traverse((o) => { if (o.userData.mat) o.material = M[o.userData.mat]; }); this.root.position.set(0, e.y, e.z); this.root.scale.set(e.k, 1, 1); N.top.visible = !OPEN.has(id); N.top.scale.y = sy; N.top.position.y = -0.24 * (1 - sy); const room = ROOMY[id]; N.lounge.visible = !!room; N.wall.visible = !room; if (room) N.lounge.scale.set(1, room[0], room[1]), N.lounge.position.set(0, 0, 0.9 * (room[1] - 1));
     v.model.body.add(this.root); this.hidden = v.model.body.children.filter((o) => o.isMesh && HIDE.test(o.material.name) && o.visible); for (const o of this.hidden) o.visible = false; const open = OPEN.has(id); GAP.value.set(e.y - 0.215, open ? e.z - 0.75 : D.ends[0], e.z + (open ? 0.7 : 1.22), 0); WIDE.value = D.W - (open ? 0.07 : 0.02); this.coats = v.model.body.children.filter((o) => o.isMesh && o.material === vehicleMaterials().paint); for (const o of this.coats) o.material = hollow(); this.rim = v.model.helm.children.slice(); for (const o of this.rim) o.visible = false; v.model.helm.add(N.helm); this.sign?.removeFromParent(); this.sign = badgeOf(id, 0.026, true); this.sign.position.z = -0.037; this.sign.rotation.y = Math.PI; N.helm.add(this.sign); this.#name(nameOf(v.kind, v.home?.id), id); return true;
   }
