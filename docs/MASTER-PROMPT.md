@@ -74,7 +74,7 @@ One map, about 6.7 by 6.2 km:
 
 **Accidents:** weight and speed decide everything. Cars push, spin and pile up. Go too fast for a corner and the tyres let go, sooner in the rain. Damage makes engines weak and smoky; he can mend them. Whoever is hit hard by a vehicle falls and does not get up. If Hedzi is hit, or comes off his bike, he falls and always gets up again.
 
-**The law:** up to three stars now, five **later** for the military base. Stealing a vehicle is one star, and it goes out after a minute. Worse things give more, and stars do not fade while the police can see him. Police walk the streets and drive patrol cars, chase, get out and arrest. Caught means a cell: at least two minutes, or bail.
+**The law:** up to three stars now, five **later** for the military base. Stealing a vehicle is one star, and it goes out after a minute. Worse things give more, and stars do not fade while the police can see him. Police walk the streets and drive patrol cars, chase, get out and arrest. Caught means a cell: 30 seconds, or bail of Rs 50, whatever the stars.
 
 **Money:** every mission pays, and each pays more than the one before, from Rs 200 to Rs 9,000. Prices match: a helmet after the first mission, a super bike after about six, the best super car after about fourteen.
 

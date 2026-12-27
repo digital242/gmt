@@ -10,7 +10,7 @@ export class StreetLife {
   clear() { this.now = null; this.next = Math.max(this.next, 20); }
   /** w: { pos, quiet: no story or fight going on, riding, t } */
   update(dt, w) {
-    const N = this.now; if (!N) { if (!w.quiet) return; this.next -= dt; if (this.next <= 0) { this.next = 8; if (this.turn++ % 2 ? this.#crash(w) : this.#theft(w)) this.next = 55 + this.rng() * 50; } return; } N.t += dt;
+    const N = this.now; if (!N) { if (!w.quiet) return; this.next -= dt; if (this.next <= 0) { this.next = 8; if (this.turn++ % 10 === 5 ? this.#crash(w) : this.#theft(w)) this.next = 100 + this.rng() * 80; } return; } N.t += dt;
     if (N.kind === 'theft') { const q = N.thief, v = N.victim; if (!this.crowd.list.includes(q) || (N.step === 'run' && (far(q.pos, w.pos) > 66 || N.t > 75))) { if (N.step === 'run') this.lines.push(['The bag is gone. So is he.', 3]); return this.#over(); }
       if (N.step === 'run') { this.#flee(q, w.pos, dt); if (!w.riding && far(q.pos, w.pos) < 1.45) { N.step = 'got'; N.t = 0; q.v = 0; q.down = true; q.idle = 99; this.cues.push('grab'); this.words.push(['Thief', 'All right! All right. It is only a bag. It was light, even.']); this.crowd.look(q.pos.x, q.pos.z, 3, 7); } }
       else if (N.step === 'got' && far(w.pos, q.pos) > 30) this.#over(); else if (N.step === 'have') { if (!this.crowd.list.includes(v)) return this.#over(); v.idle = 99; if (N.t > 150) this.#over(); } if (v && N.step !== 'have') { v.idle = Math.max(v.idle, 2); } }

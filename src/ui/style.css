@@ -125,3 +125,6 @@ label { display: flex; justify-content: space-between; align-items: center; gap:
 .riding #marks .place::before { content: ''; position: absolute; left: -1.5px; bottom: 58px; width: 3px; height: 34vh; background: linear-gradient(rgb(74 160 255 / 0), rgb(74 160 255 / .9)); } .riding #marks .place b { padding: 2px 9px; background: #3f8cf0; color: #fff; text-shadow: none; transform: skewX(-10deg); }
 @media (max-height: 420px) { .touch #dBoost { bottom: 162px; width: 56px; height: 56px; } .touch #dHand { bottom: 92px; width: 56px; height: 56px; } .touch #dStop { width: 56px; height: 56px; } }
 @media (max-aspect-ratio: 1/1) { .touch #dLeft, .touch #dRight { bottom: 96px; width: 84px; height: 110px; } .touch #dRight { left: 104px; } .touch #dGas { bottom: 190px; height: 120px; } .touch #dBack { bottom: 104px; height: 74px; } .touch #dStop { bottom: 104px; } .touch #dHand { bottom: 178px; } .touch #dBoost { bottom: 252px; } }
+
+/* Behind the wheel the car has dials and a map of its own. */
+.cabin #dash, .cabin #mini { opacity: 0 !important; }

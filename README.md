@@ -83,6 +83,7 @@ Open the address it prints. `npm run build` writes the finished game to `dist`, 
 | Drive: handbrake | Space | A | Brake |
 | Drive: flat out | Shift | R3 | Run |
 | On a bike: change the camera | C | B | Crouch |
+| In a car: from behind, inside the cabin, from the bonnet | C | B | Camera |
 | Walk or run | Q | R3 | |
 | Change clothes, and put gear on or off | O or the phone, the wardrobe, or in settings | in settings | in settings |
 | The map: the whole country, Neeche, the story and every side mission; click one to follow it, or click any place to be shown the way there | M | Back or D-pad down | Map |
@@ -108,13 +109,14 @@ Press T to be grown, G to go to Kharghar, and Y a few times for money.
 
 1. **Crash.** Take a car, hold W and Shift, and turn hard: the tyres let go. Drive into another car: both are thrown off their course, dented and smoking. Stand beside a smoking car and press E to mend it.
 2. **Fall.** Ride a bike into a car. He goes over the bars, falls, and gets up. Stand in front of a fast car: the same.
-3. **The helmet camera.** Ride the Bijlee or a super bike. Press C for the four cameras. Hold W and Shift from standing: the front wheel lifts.
-4. **A fight.** Walk up to any grown-up and click. Some hit back, some run. Try it with a child: he will not.
-5. **One star.** Stand in front of a car at a red light and press E. One star comes, and goes after a minute.
-6. **A cell.** Stand still beside a policeman with a star. Wait two minutes in the cell, or press E and pay.
-7. **Gabbar Weapons Shop.** Press M and choose "Weapon shops" in the legend. At the counter press E. Buy something, then right click to aim and left click to fire. Point it at Gabbar and see what happens.
-8. **Wages.** Finish any mission and read what it pays. The next one pays more.
-9. **How he met Tara.** Fix her car, then walk to the steps of the stepwell. She has tea.
+3. **Inside the car.** Get into any car and press C (on a phone, the camera button). Move the mouse to look round: the dials, the clock and the map are live, his hands turn the wheel, and at night the lines of light glow. Press C again for the bonnet, and again for behind.
+4. **The helmet camera.** Ride the Bijlee or a super bike. Press C for the four cameras. Hold W and Shift from standing: the front wheel lifts.
+5. **A fight.** Walk up to any grown-up and click. Some hit back, some run. Try it with a child: he will not.
+6. **One star.** Stand in front of a car at a red light and press E. One star comes, and goes after a minute.
+7. **A cell.** Stand still beside a policeman with a star. Wait 30 seconds in the cell, or press E and pay Rs 50.
+8. **Gabbar Weapons Shop.** Press M and choose "Weapon shops" in the legend. At the counter press E. Buy something, then right click to aim and left click to fire. Point it at Gabbar and see what happens.
+9. **Wages.** Finish any mission and read what it pays. The next one pays more.
+10. **How he met Tara.** Fix her car, then walk to the steps of the stepwell. She has tea.
 
 ## Play test of phase 11, about twenty-five minutes
 

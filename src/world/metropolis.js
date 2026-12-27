@@ -9,7 +9,7 @@ import { Lift } from './lift.js';
 import { StreetLife } from '../story/street-life.js';
 import { Signals } from './signals.js';
 
-export const BUSY = { high: { folk: 280, cars: 58, reach: 1 }, medium: { folk: 170, cars: 40, reach: 0.75 }, low: { folk: 80, cars: 22, reach: 0.5 } };
+export const BUSY = { high: { folk: 215, cars: 46, reach: 1 }, medium: { folk: 132, cars: 32, reach: 0.75 }, low: { folk: 64, cars: 18, reach: 0.5 } };
 export class Metropolis {
   constructor(scene, col, quality) { this.col = col; this.scene = scene; this.t = 0; this.crowd = new Crowd(); this.traffic = new Traffic(); this.view = new CrowdView(scene); this.citizens = new Citizens(col); this.crowd.col = col; this.cars = new TrafficView(scene); this.signals = null; this.lift = new Lift(scene, col); this.life = new StreetLife(this.crowd, this.traffic); this.solid = new Set(); this.here = false; this.set(quality); }
   set(q) { const b = BUSY[q] ?? BUSY.high; this.crowd.count = b.folk; this.traffic.count = b.cars; this.view.scale = b.reach; this.citizens.scale = b.reach; }

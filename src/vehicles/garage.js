@@ -78,7 +78,7 @@ export class Garage {
   /** Seat the driver and return the pose for their rig. */
   seat(root, v = this.ride, from = this.from, t = this.t) {
     const m = v.model; this.#aboard(root, v, from, smooth(0, 1, t / 0.4));
-    if (v.spec.wheels > 2) return { mode: 'drive', seat: SEATS[v.kind], wheel: v.steer * m.turnSteer * 0.55, gas: v.gas, speed: v.v };
+    if (v.spec.wheels > 2) return { mode: 'drive', seat: this.inside && SEATS[v.kind].helm && SEATS[v.kind].hip[1] > 0.3 ? { ...SEATS[v.kind], hip: [SEATS[v.kind].hip[0], SEATS[v.kind].hip[1] - 0.16, SEATS[v.kind].hip[2] - 0.07] } : SEATS[v.kind], wheel: v.steer * m.turnSteer * 0.55, gas: v.gas, speed: v.v };
     const grips = {}; for (const s of ['L', 'R']) grips[s] = m.root.worldToLocal(m.fork.localToWorld(m.grips ? new THREE.Vector3(...m.grips[s]) : GRIP[s].clone())); return { mode: 'ride', seat: SEATS[v.kind], grips, speed: v.v, tuck: smooth(9, 20, v.v) };
   }
   /** The same for whoever comes along. */
