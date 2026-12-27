@@ -24,20 +24,20 @@ export class Sky {
     this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.035; scene.add(this.sun, this.sun.target); this.setShadowSpan(34);
     this.hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1); scene.add(this.hemi);
     scene.fog = new THREE.FogExp2(0xffffff, 0.0072);
-    this.u = { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, sunD: { value: new THREE.Vector3() }, land: { value: new THREE.Color() }, night: { value: 0 }, cave: { value: 0 }, dark: { value: new THREE.Color(DARK) }, away: { value: 0 }, haze: { value: 0.0072 ** 2 } }; this.away = 0; this.hor = new THREE.Color(); this.cave = 0; this.under = false; this.haze = new THREE.Color();
+    this.u = { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, sunD: { value: new THREE.Vector3() }, land: { value: new THREE.Color() }, night: { value: 0 }, cave: { value: 0 }, dark: { value: new THREE.Color(DARK) }, away: { value: 0 }, time: { value: 0 }, rain: { value: 0 }, haze: { value: 0.0072 ** 2 } }; this.away = 0; this.hor = new THREE.Color(); this.cave = 0; this.under = false; this.haze = new THREE.Color();
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: this.u,
       vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `varying vec3 vD; uniform vec3 top, hor, sunC, sunD, land; uniform float night, cave, away; uniform vec3 dark;
+      fragmentShader: `varying vec3 vD; uniform vec3 top, hor, sunC, sunD, land; uniform float night, cave, away, time, rain; uniform vec3 dark;
         float h1(float n){ return fract(sin(n) * 43758.5453); }
         float nz(float x){ float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(h1(i), h1(i + 1.0), f); }
         float h2(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
         float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+        float fb(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * n2(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 1.7; a *= 0.5; } return v / 0.97; }
         void main(){ vec3 d = normalize(vD); float up = max(d.y, 0.0), s = max(dot(d, sunD), 0.0);
           vec3 c = mix(hor, top, pow(smoothstep(0.0, 0.62, up), 0.62));
           c += sunC * (pow(s, 7.0) * 0.16 + pow(s, 60.0) * 0.28) * (1.0 - night);
-          vec2 q = d.xz / (d.y + 0.16) * 1.5; float cl = n2(q * vec2(0.8, 2.2)) * 0.6 + n2(q * vec2(2.0, 5.0)) * 0.3 + n2(q * 9.0) * 0.1;
-          c = mix(c, mix(hor, sunC, 0.35) * 1.05, smoothstep(0.56, 0.86, cl) * 0.5 * smoothstep(0.02, 0.25, d.y));
-          c += sunC * smoothstep(0.9994, 0.9998, s) * 5.0;
+          if (d.y > 0.004) { vec2 q = d.xz / (d.y + 0.12) * 0.85 + vec2(time * 0.0045, time * 0.0021); vec2 w = vec2(fb(q * 0.9 + 3.1), fb(q * 0.9 + 8.7)); float cover = 0.47 - 0.2 * rain, a = fb(q * 1.25 + w * 0.9), dens = smoothstep(cover, cover + 0.26, a); if (dens > 0.002) { vec2 toS = normalize(sunD.xz + 1e-4) * 0.16; float thick = smoothstep(cover, cover + 0.34, fb(q * 1.25 + w * 0.9 + toS)), edge = 1.0 - dens; vec3 litC = mix(hor * 1.06, vec3(1.0), 0.42 * (1.0 - night)) + sunC * (0.30 + 0.9 * pow(s, 10.0) * edge) * (1.0 - night) + sunC * 0.10 * night, dimC = mix(top, hor, 0.5) * mix(0.80, 0.55, rain); vec3 cc = mix(litC, dimC, thick * 0.72); c = mix(c, cc, dens * mix(0.86, 0.96, rain) * smoothstep(0.004, 0.16, d.y)); } float ci = fb(vec2(q.x * 0.5 + q.y * 0.2, q.y * 2.4) + 20.0); c = mix(c, mix(hor, vec3(1.0), 0.3) + sunC * 0.12 * (1.0 - night), smoothstep(0.55, 0.85, ci) * 0.26 * smoothstep(0.05, 0.4, d.y) * (1.0 - 0.7 * night)); }
+          c += sunC * smoothstep(0.9994, 0.9998, s) * 5.0 * (1.0 - night); { float m = smoothstep(0.9988, 0.99915, s) * night, k = 0.74 + 0.26 * n2(d.xy * 90.0); c = mix(c, vec3(0.92, 0.95, 1.0) * k, m); c += vec3(0.30, 0.38, 0.56) * (pow(s, 90.0) * 0.6 + pow(s, 14.0) * 0.16) * night; }
           vec2 g = floor(d.xz / (d.y + 0.3) * 90.0); c += step(0.9965, h2(g)) * night * smoothstep(0.1, 0.4, d.y) * 0.7;
           float a = atan(d.x, d.z) * 9.0, r1 = 0.012 + 0.045 * nz(a * 0.8 + 3.0) + 0.012 * nz(a * 3.1), r2 = 0.004 + 0.03 * nz(a * 1.3 + 40.0);
           float fort = smoothstep(1.35, 1.2, abs(a + 21.0)) * (0.018 + 0.014 * step(0.5, fract(a * 1.6)) * step(0.35, h1(floor(a * 1.6)))); // a citadel on the western ridge
@@ -62,10 +62,10 @@ export class Sky {
     this.dir = this.u.sunD.value.set(Math.cos(ang), Math.sin(ang) * 0.86 + 0.02, 0.42).normalize().clone();
     const edge = day ? 1 : clamp(Math.min(m - 1, 2 - m) / 0.08, 0, 1); this.night = this.u.night.value = day ? 0 : edge;
     mix(this.sun.color, 'sun'); this.sun.intensity = lerp(a.si, b.si, k) * (day ? 1 : edge); mix(this.hemi.color, 'sky'); mix(this.hemi.groundColor, 'gnd'); this.hemi.intensity = this.hemiBase = lerp(a.hi, b.hi, k);
-    mix(this.u.top.value, 'top'); mix(this.u.hor.value, 'hor'); mix(this.u.sunC.value, 'sun'); mix(this.u.land.value, 'gnd'); const r = this.rain ?? 0; if (r > 0) { const g = lerp(0.62, 0.07, this.night), h = A.setRGB(g * 0.9, g * 0.96, g * 1.04); this.sun.intensity *= 1 - 0.78 * r; this.hemi.intensity = this.hemiBase *= 1 + 0.12 * r; this.u.top.value.lerp(h, 0.82 * r); this.u.hor.value.lerp(h, 0.72 * r); this.u.sunC.value.multiplyScalar(1 - 0.8 * r); } this.hor.copy(this.u.hor.value); this.#clear();
+    mix(this.u.top.value, 'top'); mix(this.u.hor.value, 'hor'); mix(this.u.sunC.value, 'sun'); mix(this.u.land.value, 'gnd'); const r = this.rain ?? 0; this.u.rain.value = r; if (r > 0) { const g = lerp(0.62, 0.07, this.night), h = A.setRGB(g * 0.9, g * 0.96, g * 1.04); this.sun.intensity *= 1 - 0.78 * r; this.hemi.intensity = this.hemiBase *= 1 + 0.12 * r; this.u.top.value.lerp(h, 0.82 * r); this.u.hor.value.lerp(h, 0.72 * r); this.u.sunC.value.multiplyScalar(1 - 0.8 * r); } this.hor.copy(this.u.hor.value); this.#clear();
   }
   /** Soft reflections for brass, eyes and glass, taken from the sky itself. */
-  bakeReflections() { const s = new THREE.Scene(), d = this.dome.clone(); s.add(d); const old = this.scene.environment; this.scene.environment = this.pmrem.fromScene(s, 0.02, 0.1, 2000).texture; this.scene.environmentIntensity = 0.32; for (const m of this.mirrors) { m.envMap = this.scene.environment; m.needsUpdate = true; } old?.dispose(); }
+  bakeReflections() { const s = new THREE.Scene(), d = this.dome.clone(); s.add(d); const old = this.scene.environment; this.scene.environment = this.pmrem.fromScene(s, 0.02, 0.1, 2000).texture; this.scene.environmentIntensity = 0.4; for (const m of this.mirrors) { m.envMap = this.scene.environment; m.needsUpdate = true; } old?.dispose(); }
   /** Paint, chrome and water reflect more of the sky than plaster does. */
   reflect(...m) { this.mirrors.push(...m); for (const q of m) q.envMap = this.scene.environment; }
 
@@ -80,7 +80,8 @@ export class Sky {
   }
 
   update(dt, focus, camera) {
-    const glow = this.night * smooth(1960, 2120, camera.position.x) * (1 - this.cave); this.hemi.intensity = this.hemiBase * (1 + glow * 1.7); // a city is never quite dark
+    this.u.time.value += dt;
+    const glow = this.night * smooth(1960, 2120, camera.position.x) * (1 - this.cave); this.hemi.intensity = this.hemiBase * (1 + glow * 3.4); // a city is never quite dark
     const p = camera.position, want = this.wide && p.y > -4 ? smooth(196, 330, Math.max(Math.abs(p.x), Math.abs(p.z))) : 0; if (want !== this.away) { this.away += (want - this.away) * damp(2.5, dt); if (Math.abs(want - this.away) < 0.004) this.away = want; this.#clear(); } this.#air(p, dt);
     // The shadow frame moves in whole texels so edges never shimmer.
     const texel = (this.span * 2) / this.sun.shadow.mapSize.x, f = new THREE.Vector3(Math.round(focus.x / texel) * texel, focus.y, Math.round(focus.z / texel) * texel);

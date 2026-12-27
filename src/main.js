@@ -111,6 +111,7 @@ import { ALL, SHOPS as TAILORS, gearOf } from './world/wardrobe-plan.js';
 import { LIBAAS } from './world/libaas-plan.js';
 import { Cockpit, eyeOf } from './vehicles/cockpit.js';
 import { makeJetty } from './world/jetty.js';
+import { Meadow } from './world/meadow.js';
 import { Backfire } from './vehicles/backfire.js';
 import { ShowroomView } from './world/showroom-view.js';
 import { StandsView } from './world/stands-view.js';
@@ -125,7 +126,7 @@ renderer.debug.checkShaderErrors = query.has('check'); renderer.shadowMap.enable
 
 const saved = (() => { try { return JSON.parse(localStorage.getItem('neeche') ?? '{}'); } catch { return {}; } })();
 const OUTFITS = [{ id: 'veer_cloak', name: 'The crimson cloak' }, { id: 'veer_guard', name: 'The stepwell guard' }, { id: 'veer', name: 'The black shirt' }], options = { outfit: 'veer_cloak', volume: 0.8, sens: 1, invert: false, quality: matchMedia('(pointer: coarse)').matches ? 'medium' : 'high', ...saved, ...(query.has('quality') && { quality: query.get('quality') }), ...(query.has('outfit') && { outfit: query.get('outfit') }) };
-const QUALITY = { high: { px: 1.75, shadow: 2048, reach: 1, folk: 12, taps: 12 }, medium: { px: 1.25, shadow: 1024, reach: 0.85, folk: 8, taps: 7 }, low: { px: 0.8, shadow: 1024, reach: 0.65, folk: 5, taps: 0 } };
+const QUALITY = { high: { px: 1.75, shadow: 4096, span: 52, grass: 1, reach: 1, folk: 12, taps: 12 }, medium: { px: 1.25, shadow: 2048, span: 36, grass: 0.5, reach: 0.85, folk: 8, taps: 7 }, low: { px: 0.8, shadow: 1024, span: 30, grass: 0, reach: 0.65, folk: 5, taps: 0 } };
 
 const scene = new THREE.Scene(), col = new CollisionWorld(), sky = new Sky(scene, renderer), lens = new Lens(renderer), materials = makeMaterials(), city = new Streamer(scene, col, materials);
 const hero = new Controller(col), cam = new FollowCamera(col), ui = new UI(), input = new Input(canvas), audio = new Audio();
@@ -135,7 +136,7 @@ const pace = new Pace(new URLSearchParams(location.search).has('skip') ? 'on' : 
 let mouth = 0; // how much longer somebody goes on speaking, by the clock of the game
 /** What is said is also heard, wherever somebody has recorded it. While he is small, Hedzi has no voice yet. */
 { const write = ui.say.bind(ui); ui.say = (name, text, sec = 3.3) => { const v = name === 'Hedzi' && hero.stage !== 'adult' ? null : voiced(text, name); write(name, text, v ? Math.max(sec, v.sec + 0.5) : sec); mouth = v ? v.sec : 0; if (v) audio.voice(v.file, v.sec); else audio.hush(); }; }
-const law = new Law(), brawl = new Brawl(col, arena), crash = new Crash(col), lockup = new Lockup(scene, col), jetty = makeJetty(scene, col), arsenal = new Arsenal(), smiths = new Gunsmith(), armsView = new ArmsView(scene); let force = null, seized = null, sored = 0; const trains = new Trains(scene), transit = new Transit(), beasts = new Beasts(col), beastView = new BeastView(scene), fields = new FarmView(scene, col), poster = new PosterMan(scene, col), delivery = new Delivery(); let van = null; let nap = null, withHim = false;
+const law = new Law(), brawl = new Brawl(col, arena), crash = new Crash(col), lockup = new Lockup(scene, col), jetty = makeJetty(scene, col), meadow = new Meadow(scene), arsenal = new Arsenal(), smiths = new Gunsmith(), armsView = new ArmsView(scene); let force = null, seized = null, sored = 0; const trains = new Trains(scene), transit = new Transit(), beasts = new Beasts(col), beastView = new BeastView(scene), fields = new FarmView(scene, col), poster = new PosterMan(scene, col), delivery = new Delivery(); let van = null; let nap = null, withHim = false;
 /** Everybody who is fighting, story or not. */
 const foes = () => (brawl.fighting.length ? [...crew.fighting, ...brawl.fighting] : crew.fighting), crowdOf = () => [...crew.men, ...brawl.men];
 const folk = new Townsfolk(scene, col, QUALITY[options.quality]?.folk ?? 9), cast = {};
@@ -982,7 +983,7 @@ function pause(on) { if (on && started) { keep(); shelves(); } paused = on; inpu
 
 // ------------------------------------------------------------------ picture and settings
 function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, QUALITY[options.quality].px) * pixel); renderer.setSize(w, h, false); materials.halo.uniforms.tall.value = h * renderer.getPixelRatio(); cam.cam.aspect = w / h; cam.cam.updateProjectionMatrix(); }
-function apply() { const q = QUALITY[options.quality] ?? QUALITY.high; audio.setVolume(options.volume); cam.sens = options.sens; cam.invert = options.invert; city.scale = q.reach; lens.set(q.taps); metro.set(options.quality); throng.count = { high: 125, medium: 80, low: 36 }[options.quality] ?? 80; throng.at = null; if (sky.sun.shadow.mapSize.x !== q.shadow) { sky.sun.shadow.mapSize.set(q.shadow, q.shadow); sky.sun.shadow.map?.dispose(); sky.sun.shadow.map = null; } resize(); try { localStorage.setItem('neeche', JSON.stringify(options)); } catch { /* settings simply reset next time */ } }
+function apply() { const q = QUALITY[options.quality] ?? QUALITY.high; audio.setVolume(options.volume); cam.sens = options.sens; cam.invert = options.invert; city.scale = q.reach; lens.set(q.taps); meadow.set(q.grass); sky.setShadowSpan(q.span); metro.set(options.quality); throng.count = { high: 125, medium: 80, low: 36 }[options.quality] ?? 80; throng.at = null; if (sky.sun.shadow.mapSize.x !== q.shadow) { sky.sun.shadow.mapSize.set(q.shadow, q.shadow); sky.sun.shadow.map?.dispose(); sky.sun.shadow.map = null; } resize(); try { localStorage.setItem('neeche', JSON.stringify(options)); } catch { /* settings simply reset next time */ } }
 function paceForm() { const f = document.querySelector('#options')?.pace; if (f) f.value = pace.mode; }
 const form = document.querySelector('#options'); for (const [k, v] of Object.entries(options)) if (form[k]) form[k][typeof v === 'boolean' ? 'checked' : 'value'] = v;
 racks(); form.addEventListener('input', () => { closet.trial = null; Object.assign(options, { volume: +form.volume.value, sens: +form.sens.value, invert: form.invert.checked, quality: form.quality.value, outfit: form.outfit.value }); pace.set(form.pace.value); pixel = 1; apply(); reshape(); }); document.querySelector('#resume').addEventListener('click', () => pause(false)); addEventListener('resize', resize);
@@ -1019,7 +1020,7 @@ function tick(now) {
   lens.calm = frame < 24 && !film; prepare(started ? 1 : 6); warmth();
   if (dt > 0) { const e = cam.cam.position, inside = places.at && !['gate', 'hotel'].includes(places.at.kind), roof = col.ceiling(e.x, e.z, 0.3, e.y) < 60 && col.ceiling(hero.pos.x, hero.pos.z, 0.2, hero.pos.y + 1) < 60; placesView.update(Math.min(dt, 0.05), { eye: e, hour: hourOf(sky.t), era: era && started, above: city.deep === 'above', movers: [{ x: hero.pos.x, z: hero.pos.z, r: garage?.ride ? 9 : hero.speed > 3 ? 5.5 : hero.speed > 0.4 ? 2.6 : 1.2 }, ...metro.crowd.list.filter((q) => q.v > 2.4).map((q) => ({ x: q.pos.x, z: q.pos.z, r: 3 }))], rain: weather.rain, wet: weather.wet, covered: roof ? 7 : 0, light: 1 - sky.night * 0.6 }); for (const c of placesView.birds.cues.splice(0)) audio.flap(); audio.shower(paused || city.deep !== 'above' ? 0 : weather.rain * (roof ? 0.45 : 1)); const C = placesView.club, d = C ? Math.hypot(C.x - e.x, C.z - e.z) : 99; audio.club(C && !paused ? Math.min(1, Math.max(0, 1.25 - d / 38)) * (inside && places.at === C ? 1 : 0.6) : 0, inside && places.at === C); }
   lightOf(city.deep === 'above' ? 0 : cam.cam.position.z); if (dt > 0) depths.update(Math.min(dt, 0.05), city.deep === 'city' && cam.cam.position.z < -80, cam.cam.position, { fixed: deep.fixed, singing: film?.part.name === 'verse' ? 1 : 0, gone: windowDark, home: DEEP.free }); if (dt > 0) { const e = cam.cam.position; inner.update(Math.min(dt, 0.05), e, { deep: city.deep === 'city' && isDeep(e.x, e.z), roof: deepRoof, handle: palace.handle }); }
-  lens.draw(scene, cam.cam, sky); if (debug) overlay();
+  materials.wet.value = hero.pos.y > -4 ? weather.rain : 0; meadow.update(Math.min(dt, 0.05), cam.cam.position, hero.pos, sky.night * (1 - sky.cave), !!era && cam.cam.position.y > -3); lens.draw(scene, cam.cam, sky); if (debug) overlay();
 }
 
 // ------------------------------------------------------------------ start: the street is standing before the first picture is drawn
