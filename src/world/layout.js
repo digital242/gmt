@@ -134,6 +134,8 @@ function buildLots() {
   Object.assign(g, { kind: 'house', shop: false, garage: true, floors: 2, stairs: false, color: 0x9fb3c4 });
   // The gym: a walk-in ground floor on the east side of the chowk, once the years have passed.
   Object.assign(lots.find((l) => l.face === 'W' && l.x0 > 36 && l.x0 < 37 && l.z0 < 3.7 && l.z1 > 3.7), { kind: 'house', shop: false, gym: true, floors: 3, stairs: false, color: 0xe8d8b8 });
+  // Libaas, the clothes shop: across the lane from Iqbal's door.
+  Object.assign(lots.find((l) => l.face === 'W' && l.x0 > 36 && l.x0 < 37 && l.z0 < 44 && l.z1 > 45), { kind: 'house', shop: false, wear: true, floors: 2, stairs: false, color: 0xe9d3b4 });
   // The haveli: eight plots on the west side of the chowk under one roof. One of them carries the whole house; the others keep their numbers, so nothing else in the city moves.
   const grand = lots.filter((l) => l.cx > HAVELI.x0 && l.cx < HAVELI.x1 && l.cz > HAVELI.z0 && l.cz < HAVELI.z1); for (const l of grand) Object.assign(l, { kind: 'gone', stairs: false, shop: false });
   grand.reduce((a, b) => (Math.hypot(a.cx + 60, a.cz - 16) < Math.hypot(b.cx + 60, b.cz - 16) ? a : b)).kind = 'haveli';

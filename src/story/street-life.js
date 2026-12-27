@@ -1,6 +1,7 @@
 // What happens in Kharghar whether or not you have a story: somebody's bag is snatched, somebody's bumper is not where it was.
 // You can do something about it, or you can walk on. Pure logic: no rendering, no DOM.
 import { makeRng } from '../core/math.js';
+import { FIX } from './works.js';
 import { KERB } from '../world/metro-plan.js';
 import { WALKS } from '../world/net.js';
 
@@ -28,7 +29,7 @@ export class StreetLife {
     const N = this.now; if (!N || w.riding) return null; if (N.kind === 'theft') { if (N.step === 'got' && far(N.thief.pos, w.pos) < 2.6) return { text: 'Take the bag off him', short: 'Take', go: () => { N.step = 'have'; N.t = 0; N.thief.down = false; N.thief.idle = 0; N.thief.fear = 8; N.thief.thief = false; } }; if (N.step === 'have' && far(N.victim.pos, w.pos) < 2.6) return { text: 'Give it back', short: 'Give', go: () => { this.done.theft++; this.words.push(['A voice', 'You ran! For me? In this city?']); this.cues.push(['pay', 180]); this.#over(); } }; }
     if (N.kind === 'crash' && far(N, w.pos) < 4.4) return { text: 'Get them moving again', short: 'Help', go: () => act.help(N) }; return null;
   }
-  helped() { const N = this.now; if (N?.kind !== 'crash') return; this.traffic.mend(N.a); this.traffic.mend(N.b); this.done.crash++; this.words.push(['A driver', 'A mechanic. In a coat like that. Take it, take it, before he starts talking again.']); this.cues.push(['pay', 140]); this.#over(); }
+  helped() { const N = this.now; if (N?.kind !== 'crash') return; this.traffic.mend(N.a); this.traffic.mend(N.b); this.done.crash++; this.words.push(['A driver', 'A mechanic. In a coat like that. Take it, take it, before he starts talking again.']); this.cues.push(['pay', FIX * 2]); this.#over(); }
   goal() { const N = this.now; if (!N) return null; if (N.kind === 'theft') return N.step === 'run' ? { head: 'He has her bag', sub: 'Catch him', at: N.thief.pos } : N.step === 'got' ? { head: 'You have him', at: N.thief.pos } : { head: 'Take the bag back to her', at: N.victim.pos }; return far(N, this.near ?? N) < 60 ? { head: 'An accident', sub: 'You know about engines', at: { x: N.x, z: N.z } } : null; }
 }
 export { KERB };

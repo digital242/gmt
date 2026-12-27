@@ -42,6 +42,8 @@ export class Mending {
   get quality() { return 0.3 * [1, 0.6, 0.3][Math.min(2, this.wrong.size)] + (0.7 * this.bolts.reduce((a, b) => a + b, 0)) / Math.max(1, this.bolts.length); }
 }
 
+/** What anybody pays him for making a car go again. */
+export const FIX = 100;
 export class Works {
   constructor() { this.stage = 'shut'; this.money = 0; this.book = []; this.burned = 0; this.note = null; this.till = 0; this.jobs = 0; this.next = 0; this.gap = 4; this.job = null; this.said = new Set(); this.words = []; this.lines = []; this.cues = []; this.hush = 0; this.wait = 0; this.spent = 0; }
   get open() { return this.stage === 'open'; }
@@ -68,7 +70,7 @@ export class Works {
   arrived() { const j = this.job; if (!j || j.state !== 'coming') return; j.state = 'listen'; j.s = WAY_IN.at(-1).s; this.words.push([j.who, j.ask]); }
   /** quality 0..1, from the bench. */
   mended(quality) {
-    const j = this.job; if (!j || j.state !== 'listen') return; j.quality = quality; j.due = round(j.pay * (0.55 + 0.45 * quality)); this.jobs++; this.cues.push('starts');
+    const j = this.job; if (!j || j.state !== 'listen') return; j.quality = quality; j.due = FIX; this.jobs++; this.cues.push('starts');
     if (j.end === 'home') { j.state = 'deliver'; j.t = 0; this.lines.push([`Drive it round to ${j.who}, ${j.home.name}`, 5]); return; }
     this.words.push([j.who, quality < 0.45 ? 'It sounds… different. Different is something.' : j.after]); if (j.end === 'owe') { this.note = { who: j.who, sum: j.due }; this.cues.push('paper'); if (this.#once('note')) this.lines.push(['A debt, in somebody else’s handwriting. The book is on the desk. The fire is in the corner.', 7]); } else this.earn(j.due); j.state = 'leaving';
   }

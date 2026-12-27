@@ -10,6 +10,7 @@ import { CollisionWorld } from '../src/world/collision.js';
 import { PLOTS } from '../src/world/metro-plan.js';
 import { ROOMS, inRoom } from '../src/world/showroom-plan.js';
 import { GEAR, LOOKS } from '../src/world/wardrobe-plan.js';
+import { LIBAAS, STREET } from '../src/world/libaas-plan.js';
 import { Controller } from '../src/player/controller.js';
 
 const shop = (money) => ({ money, pay(n) { if (this.money < n) return false; this.money -= n; return true; } }), H = 1 / 60;
@@ -27,4 +28,8 @@ test('try it for nothing, pay for it, wear it; and what is not paid for stays in
 });
 test('plates take a quarter of a blow, a star stings from across the street whatever is in his hands, and the katana is stronger than a stick', () => {
   const col = new CollisionWorld(), make = (side) => { const f = new Fighter(new Controller(col), { side, max: 100 }); f.ctrl.setStage('adult'); f.ctrl.teleport(side === 'us' ? 0 : 5, 0, 0, 0); return f; }, hit = (m, set = {}, by = {}) => { const a = Object.assign(make('us'), by), b = Object.assign(make('rane'), set); b.hurt(a, m); return 100 - b.hp; }; const bare = hit(MOVES.cross); assert.ok(bare > 5); assert.ok(Math.abs(hit(MOVES.cross, { plates: true }) / bare - 0.75) < 1e-6); assert.equal(hit(STAR), hit(STAR, {}, { armed: 9, weapon: 'katana' })); assert.ok(hit(STAR) < 15, 'nobody dies of one'); assert.ok(WEAPONS.katana.dmg > WEAPONS.lathi.dmg); assert.ok(new Arena(col));
+});
+test('Libaas, opposite the garage: ten more things to wear, room to walk between them, tried, bought, and kept', () => {
+  assert.equal(STREET.length, 10); assert.equal(STREET.filter((q) => q.suit).length, 4); assert.equal(new Set([...LOOKS, ...STREET].map((q) => q.id)).size, 25); for (const q of STREET) { assert.ok(inRoom({ ...q, y: 0.3 }, LIBAAS, -0.5), q.id); for (const s of ['', '_fit', '_buff']) assert.ok(existsSync(`public/models/wear_${q.id}${s}.glb`), q.id + s); assert.ok(existsSync(`public/models/stand_${q.id}.glb`)); for (const o of STREET) if (o !== q) assert.ok(Math.hypot(o.x - q.x, o.z - q.z) > 1.6); }
+  const C = new Wardrobe(), works = shop(1000), suit = STREET.find((q) => q.id === 'navy'), pos = { x: suit.x, y: 0.3, z: suit.z - 1.2 }, w = { pos, works, outfit: 'veer' }; C.update(H, { pos, calm: true }); assert.equal(C.words[0][0], 'Masterji'); assert.match(C.offer(w).text, /^Try on Navy suit, Rs 1,000/); C.offer(w).go(); C.offer(w).go(); assert.equal(works.money, 0); assert.ok(C.looks.has('navy')); const s = JSON.parse(JSON.stringify(C.save())); assert.ok(Wardrobe.good(s)); const D = new Wardrobe(); D.load(s); assert.ok(D.looks.has('navy')); C.trial = 'grey'; C.update(H, { pos: { x: 30, y: 0, z: 44 }, calm: true }); assert.equal(C.trial, null, 'and not out of the door unpaid');
 });

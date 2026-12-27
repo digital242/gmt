@@ -1,6 +1,7 @@
 // Who everyone is and what they wear.
 // A garment is a piece of MakeHuman's clothing shell. `field(point, bone, landmarks)` is positive where there is cloth and
 // is cut exactly along zero; `fit` lets it out (fraction of body height); `fabric` is a tile drawn by fabric.mjs.
+import { streetWear } from './street-wear.mjs';
 import { wardrobe } from './wardrobe.mjs';
 const lin = (h) => [16, 8, 0].map((s) => { const c = ((h >> s) & 255) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
 const arm = /Arm|hand|fingers/, side = (r) => r.slice(-1), min = Math.min, NO = -1;
@@ -376,3 +377,4 @@ Object.assign(CAST, {
   rich_sanaya: she(0.9, { face: drawn('sanaya', { wide: 0.7, nose: 0.44, jaw: 0.88, chin: 0.01 }), skin: 0xd4a386, beard: 0, brows: 0, kajal: 0, height: 1.75, hair: { ...flowing, ...HONEY, wavy: 1.2 }, lips: 0xb4585a, chain, garments: [...gown(satin(0xd8c09a), 0.03, -0.03), heels(0xc99b46)], rings: slim, earrings: 0.02 }),
   rich_rhea: she(0.1, { face: drawn('rhea', { wide: 0.7, nose: 0.45, jaw: 0.92, chin: -0.03 }), skin: 0xcf9d7e, beard: 0, brows: 0, kajal: 0, height: 1.67, hair: { ...flowing, drop: 2.6, color: 0x24150e, tip: 0x7a5238, wavy: 1.1 }, lips: 0xb85c56, shades: 0x3a2416, garments: [pleats(0xf2eee2), ...workShirt({ sleeve: 0.72, fit: 0.0085, vee: 0.035, slack: 0.12, hem: 0.0, color: 0xb4cbe2 }), belt(0x6a3e26), boots(0x6a3e26)], rings: slim }),
 });
+Object.assign(CAST, streetWear({ hero, shoes, top, belt, creases, jeans, chinos, linen, loafers, cable, kurta, suit, arm, lin }));

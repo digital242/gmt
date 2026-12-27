@@ -6,6 +6,7 @@ import { DOOR } from './below-plan.js';
 import { ESTATE } from './estate-plan.js';
 import { haveli, workShell } from './estate-build.js';
 import { GYM } from './gym-plan.js';
+import { libaas } from './libaas-build.js';
 import { cityAt } from './atlas.js';
 import { turnBox } from './collision.js';
 import { gridCovers } from './covers.js';
@@ -81,8 +82,9 @@ function house(out, l, era) {
   if (l.stairs) { if (along) { stairU = [x1 - SW, x1]; x1 -= SW; } else { stairU = [z1 - SW, z1]; z1 -= SW; } }
   const top = base + l.floors * FLOOR, roofWall = 0.85, fw = new Wall(D, front, x0, x1, z0, z1), sw = new Wall(S, front, x0, x1, z0, z1), W = fw.len;
 
-  const work = l.garage && era && ESTATE.garage, walkIn = (l.gym && era) || work;
-  if (work) workShell(out, sw, fw, l, lo, base, top, colr, trim);
+  const work = l.garage && era && ESTATE.garage, walkIn = (l.gym && era) || (l.wear && era) || work;
+  if (l.wear && era) libaas(out, l, lo, base, top, colr, FLOOR, solid);
+  else if (work) workShell(out, sw, fw, l, lo, base, top, colr, trim);
   else if (walkIn) gymShell(out, sw, fw, l, lo, base, top, colr, trim);
   else {
     S.box('stone', x0, lo - 0.5, z0, x1, base + 0.55, z1, SANDDARK, { ao: 0.6, skip: 'tb' });
@@ -115,7 +117,7 @@ function house(out, l, era) {
     for (const u of [doorU - 2.4, doorU + 2.4]) if (u > 0.9 && u < W - 0.9) windowAt(out, fw, u, fh + 1.05, rng, trim, true);
     if (rng.chance(0.4)) for (const s of [-1, 1]) D.lathe('clay', ...fw.at(doorU + s * 0.85, fh + 0.22, 0.35), [[0.1, 0], [0.17, 0.12], [0.15, 0.26], [0.18, 0.3]], 0xb5623a, 8);
   }
-  if (l.gym) rng = makeRng(l.id, 2, 77); // the same windows upstairs, whatever becomes of the ground floor
+  if (l.gym || l.wear) rng = makeRng(l.id, 2, 77); // the same windows upstairs, whatever becomes of the ground floor
   // Upper floors.
   const n = Math.max(2, Math.round(W / 2.7));
   for (let f = 1; f < l.floors; f++) {
