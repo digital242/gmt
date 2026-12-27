@@ -17,4 +17,7 @@ export const MACHINES = [
   { id: 'musafir', name: 'Musafir', what: 'Sports tourer', coats: [0x1c1e22, 0x24508c], price: 3800, accel: 12, top: 29, steer: 0.52, flat: 235 },
   { id: 'yatri', name: 'Yatri', what: 'Tourer', coats: [0xa81420, 0x101114], price: 4600, accel: 9.8, top: 26, steer: 0.46, flat: 200, long: true },
 ];
-export const machine = (id) => MACHINES.find((q) => q.id === id);
+/** Not in any shop: it was sent to him. */
+export const SERPENT = { id: 'sheshnag', name: 'Sheshnag', what: 'Stealth super bike', coats: [0x0b0c0f], accel: 17, top: 34, steer: 0.5, flat: 320, fierce: true };
+export const RIDES = [...MACHINES, SERPENT];
+export const machine = (id) => RIDES.find((q) => q.id === id);

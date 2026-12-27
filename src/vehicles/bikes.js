@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { BIKES } from './bike-data.js';
-import { MACHINES } from './machines.js';
+import { RIDES } from './machines.js';
 import { SEATS, lettering, place, vehicleMaterials } from './models.js';
 
 const loader = new GLTFLoader(), files = new Map(), done = new Map();
@@ -18,7 +18,7 @@ export const shapeOf = (id) => done.get(id), fetchBike = (id) => fetchShape(`bik
 /** The painted parts in the colour of this one. */
 const dyed = new Map();
 function dye(id, node, geo, coat) { const key = `${id} ${node} ${coat}`; if (dyed.has(key)) return dyed.get(key); const g = geo.clone(), c = g.attributes.color, k = new THREE.Color(coat), m = [k.r, k.g, k.b]; for (let i = 0; i < c.array.length; i++) c.array[i] *= m[i % 3]; dyed.set(key, g); return g; }
-const FLATS = /glass|lamp|red/;
+const FLATS = /glass|lamp|red|led/;
 export function dress(group, id, node, list, coat, keep) { const M = vehicleMaterials(); for (const [mat, geo] of list ?? []) { const m = mat === 'coat' ? 'paint' : mat, o = new THREE.Mesh(mat === 'coat' && coat !== null ? dye(id, node, geo, coat) : geo, M[m]); o.castShadow = !FLATS.test(m); o.receiveShadow = m !== 'glass'; if (m === 'glass') o.renderOrder = 3; keep.push(o); group.add(o); } }
 /** How near one must be for every bolt to be drawn. */
 const CLOSE = 15;
@@ -38,7 +38,7 @@ export function makeMachine(id, coat, { lo = null, plate = null, name = '' } = {
 /** Where a rider sits on it, and somebody behind. */
 export const seatOf = (id) => { const { hip, pegs } = BIKES[id]; return { hip, pegs }; };
 export const behindOf = (id) => { const { hip, pegs } = BIKES[id]; return { hip: [0, hip[1] + 0.07, hip[2] - 0.33], pegs: [0.215, Math.max(0.36, pegs[1] + 0.05), Math.min(-0.36, pegs[2] - 0.34)] }; };
-for (const [kind, id] of [['bike', 'bijlee'], ['super', 'baaz'], ['scooter', 'titli'], ...MACHINES.map((q) => [q.id, q.id])]) { SEATS[kind] = seatOf(id); SEATS[kind === 'bike' ? 'behind' : `${kind} behind`] = behindOf(id); }
+for (const [kind, id] of [['bike', 'bijlee'], ['super', 'baaz'], ['scooter', 'titli'], ...RIDES.map((q) => [q.id, q.id])]) { SEATS[kind] = seatOf(id); SEATS[kind === 'bike' ? 'behind' : `${kind} behind`] = behindOf(id); }
 /** The Bijlee, a 350 single. */
 export const makeBijlee = () => makeMachine('bijlee', 0x14130f, { name: 'Bijlee', plate: 'DHR 0350' });
-export const MADE = Object.fromEntries(MACHINES.map((q, i) => [q.id, (k = 0) => makeMachine(q.id, q.coats[k % q.coats.length], { name: q.name, plate: `KH ${8100 + i * 37 + k}` })]));
+export const MADE = Object.fromEntries(RIDES.map((q, i) => [q.id, (k = 0) => makeMachine(q.id, q.coats[k % q.coats.length], { name: q.name, plate: `KH ${8100 + i * 37 + k}` })]));

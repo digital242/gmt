@@ -14,6 +14,8 @@ export const SPORTS = [
   { id: 'zafar', name: 'Vijaya', what: 'Super car', coat: 0xf0c010, price: 11800, accel: 15, flat: 405 }, { id: 'laali', name: 'Usha', what: 'Roadster', coat: 0xa81420, price: 6000, accel: 12.6, flat: 380 },
   { id: 'saikat', name: 'Apsara', what: 'Convertible', coat: 0x8ab0d0, price: 6200, accel: 12, flat: 380 }, { id: 'agni', name: 'Agni', what: 'Racing car', coat: 0xb0141c, price: 18800, accel: 18, flat: 420, solo: true },
 ];
+/** Two that nobody sells. They come to him, with a serpent on two wheels and a ship, after his second mission (scripts/blender/stealth.py). */
+export const GIFTS = [{ id: 'kalki', name: 'Kalki', what: 'Stealth hyper car', coat: 0x0b0c0f, accel: 18, flat: 420 }, { id: 'jambavan', name: 'Jambavan', what: 'Desert buggy', coat: 0x0d0e10, accel: 12, top: 26, flat: 230, mud: true }];
 /** What everybody else drives. often: how often one is met. */
 export const STREET = [
   { id: 'nagar', name: 'Vidur', what: 'Sedan', coats: [0x17181a, 0xd8d6ce, 0x8a8f94, 0x5a1a1e, 0x24364a], often: 5, accel: 7.2, top: 18.5 }, { id: 'golu', name: 'Bakasur', what: 'Hatchback', coats: [0x1c48c0, 0xc83a1c, 0xe8e6de, 0x3a3c3e], often: 4, accel: 7.8, top: 19 },

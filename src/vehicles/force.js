@@ -9,8 +9,8 @@ export class Force {
   constructor(e) { this.e = e; this.list = []; this.wait = 0; this.cues = []; }
   clear() { for (const h of this.list) { h.v.moving = false; h.v.hunts = false; this.e.garage.dismiss(h.v); } this.list.length = 0; this.wait = 0; }
   get hunters() { return this.list.filter((h) => h.mode === 'chase' || h.mode === 'halt').map((h) => h.v); }
-  /** How near the nearest siren is. */
-  siren(p) { let d = Infinity; for (const h of this.list) if (h.mode !== 'parked') d = Math.min(d, far(h.v.pos, p)); return d; }
+  /** How near the nearest siren is. Only a car that is coming for him has it on: not one at the kerb, not one still far away, and never the ones that just drive about. */
+  siren(p) { let d = Infinity; for (const h of this.list) if (h.mode === 'chase' || h.mode === 'road') d = Math.min(d, far(h.v.pos, p)); return d < 95 ? d : Infinity; }
   #take(kind, x, z, yaw, k, y) { const v = this.e.garage.guest('police', k, x, z, yaw); if (y !== undefined) v.pos.y = y; v.moving = true; v.hunts = true; const h = { v, mode: 'road', d: null, t: 0, stuck: 0, back: 0, lost: 0 }; this.list.push(h); return h; }
   #road(h, p) { const a = nearest(h.v.pos)[0], b = nearest(p)[0], line = a === b ? null : route(a, b); if (!line) { h.mode = 'chase'; return; } const i = Math.min(line.length - 2, 1), rest = line.slice(i), d = far(h.v.pos, rest[0]); h.d = new Driver(h.v, [{ x: h.v.pos.x, y: rest[0].y, z: h.v.pos.z, s: 0, yaw: h.v.yaw, top: 12 }, ...rest.map((q) => ({ ...q, s: q.s - rest[0].s + d }))], { pace: 1.9 }); h.mode = 'road'; h.t = 0; }
 

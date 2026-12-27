@@ -6,3 +6,6 @@ Left to do, in order:
 3. Ranking, progress and lap on the driver's screen, only during races.
 4. Six petrol pumps, and fuel.
 5. README and dialogue documents. (All 38 browser checks, csp and 246 unit tests pass as of this commit.)
+
+## Done on 27 December 2026
+Car cabins with a camera behind the wheel (C), a badge for every car, people and drivers who watch the road, no police for hitting somebody with a vehicle, bail of Rs 50 or 30 seconds, a siren only when a police car is coming for him, and four machines after the second mission: Kalki, Jambavan, Sheshnag, Makara (scripts/blender/stealth.py, src/vehicles/yacht.js, src/world/jetty.js).

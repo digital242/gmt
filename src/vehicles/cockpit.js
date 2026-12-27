@@ -10,17 +10,18 @@ import { nameOf } from './names.js';
 
 /** skin: the leather; quilt: where it is stitched in diamonds; suede: lining and floor; line: piping and thread; glow: the light. */
 export const DRESS = {
+  raat: { skin: 0x141518, quilt: 0x191a1e, suede: 0x0f1012, line: 0x9fc8e0, glow: 0xb8e4ff },
   noir: { skin: 0x1b1b1f, quilt: 0x202024, suede: 0x141416, line: 0xd01820, glow: 0xff2418 }, laal: { skin: 0x9c0f1a, quilt: 0xb81422, suede: 0x4a0a10, line: 0x1a1416, glow: 0xff1c24 }, lime: { skin: 0x7fc01a, quilt: 0x94d62a, suede: 0x5a8a18, line: 0x16200c, glow: 0xb8ff2a },
   cognac: { skin: 0x7a4526, quilt: 0x935632, suede: 0x211a17, line: 0xe8c08a, glow: 0xffa040 }, ivory: { skin: 0xcfc4ae, quilt: 0xe0d6c2, suede: 0x2c2926, line: 0xb08a4a, glow: 0x7ac4ff }, neel: { skin: 0x15171d, quilt: 0x1a2030, suede: 0x101217, line: 0x2f6fe0, glow: 0x2a86ff }, jamun: { skin: 0x1a161e, quilt: 0x3a1a5a, suede: 0x131016, line: 0xb06aff, glow: 0x9a3aff },
 };
-const WHO = { car: 'cognac', wagon: 'noir', van: 'neel', garud: 'noir', nadir: 'neel', chandani: 'cognac', pahalwan: 'jamun', shikari: 'laal', ghoda: 'cognac', tez: 'noir', bijli: 'lime', nawabi: 'ivory', vayu: 'laal', mehfil: 'jamun', baarish: 'noir', toofani: 'neel', mendhak: 'laal', kaal: 'noir', pathar: 'neel', jugnu: 'ivory', samudra: 'cognac', raftar: 'neel', chanchal: 'laal', zafar: 'noir', laali: 'ivory', saikat: 'cognac', dibba: 'lime', lambi: 'laal', badshahi: 'cognac', shahi: 'noir', akash: 'ivory', fauji: 'laal', police: 'neel' };
+const WHO = { kalki: 'raat', car: 'cognac', wagon: 'noir', van: 'neel', garud: 'noir', nadir: 'neel', chandani: 'cognac', pahalwan: 'jamun', shikari: 'laal', ghoda: 'cognac', tez: 'noir', bijli: 'lime', nawabi: 'ivory', vayu: 'laal', mehfil: 'jamun', baarish: 'noir', toofani: 'neel', mendhak: 'laal', kaal: 'noir', pathar: 'neel', jugnu: 'ivory', samudra: 'cognac', raftar: 'neel', chanchal: 'laal', zafar: 'noir', laali: 'ivory', saikat: 'cognac', dibba: 'lime', lambi: 'laal', badshahi: 'cognac', shahi: 'noir', akash: 'ivory', fauji: 'laal', police: 'neel' };
 /** The Maharani and the small vans were built here and not in Blender: their measurements. */
 const OLD = { car: { W: 0.9, high: 1.4, ends: [-2.5, 2.5] }, wagon: { W: 0.86, high: 1.86, ends: [-1.9, 2.1] } }; OLD.van = OLD.wagon; for (const [k, D] of Object.entries(OLD)) D.hip = SEATS[k].hip;
 const idOf = (kind) => bodyOf(kind) ?? (OLD[kind] ? kind : null), sizeOf = (id) => CARS[id] ?? OLD[id];
 const ORDER = ['noir', 'cognac', 'neel', 'ivory'], OPEN = new Set(['laali', 'saikat', 'jangli']), ROOMY = { dibba: [1, 1], lambi: [0.74, 1.62] }, REST = Object.keys(CARS);
 export const dressOf = (kind) => WHO[kind] ?? ORDER[Math.max(0, REST.indexOf(bodyOf(kind))) % ORDER.length];
 /** Which cars have a cabin of this kind: all but the racing car, where there is no room for one. */
-export const hasCabin = (kind) => { const id = idOf(kind); return !!id && id !== 'agni'; };
+export const hasCabin = (kind) => { const id = idOf(kind); return !!id && id !== 'agni' && id !== 'jambavan'; };
 /** Where the driver's eyes are, in the space of the car's body. */
 export function eyeOf(kind, seat) { const id = idOf(kind), D = sizeOf(id); if (!D) return seat ? { x: seat.hip[0], y: seat.hip[1] + 0.68, z: seat.hip[2] - 0.1 } : null; const k = hasCabin(kind) ? (D.W - 0.11) / 0.8 : 1; return { x: hasCabin(kind) ? -0.37 * k : D.hip[0], y: OPEN.has(id) ? D.hip[1] + 0.68 : Math.min(D.hip[1] + 0.68, D.high - 0.15), z: D.hip[2] - 0.12, k }; }
 

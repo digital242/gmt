@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { dress, fetchShape, shapeOf } from './bikes.js';
 import { CARS } from './car-data.js';
-import { BODIES, SPORTS, STREET } from './car-plan.js';
+import { BODIES, GIFTS, SPORTS, STREET } from './car-plan.js';
 import { SEATS, Sculpt, build, lettering, place } from './models.js';
 import { nameOf } from './names.js';
 import { wear } from './emblem.js';
@@ -36,6 +36,6 @@ function badge(m, kind) {
   return m;
 }
 const one = (kind, k, coats) => { const id = bodyOf(kind); return badge(makeCar(id, coats[k % coats.length], { name: nameOf(kind), plate: number(kind, k) }), kind); };
-export const DRIVEN = Object.fromEntries([...Object.entries(BODIES).map(([kind, q]) => [kind, (k = 0) => one(kind, k, q.coats)]), ...STREET.map((q) => [q.id, (k = 0) => one(q.id, k, q.coats)]), ...SPORTS.map((q) => [q.id, () => makeCar(q.id, q.coat, { name: q.name, plate: number(q.id, 7) })])]);
+export const DRIVEN = Object.fromEntries([...Object.entries(BODIES).map(([kind, q]) => [kind, (k = 0) => one(kind, k, q.coats)]), ...STREET.map((q) => [q.id, (k = 0) => one(q.id, k, q.coats)]), ...[...SPORTS, ...GIFTS].map((q) => [q.id, () => makeCar(q.id, q.coat, { name: q.name, plate: number(q.id, 7) })])]);
 /** For the traffic: the light one, white where it is painted. */
 export const inTraffic = (kind) => badge(makeCar(bodyOf(kind), null, { lo: true }), kind);

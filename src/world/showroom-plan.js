@@ -1,7 +1,7 @@
 // Where vehicles and helmets are sold: four open shops on the first avenue of Kharghar, one across the road from the other.
 // Pure data: no rendering, no DOM.
-import { SPORTS } from '../vehicles/car-plan.js';
-import { MACHINES } from '../vehicles/machines.js';
+import { GIFTS, SPORTS } from '../vehicles/car-plan.js';
+import { MACHINES, SERPENT } from '../vehicles/machines.js';
 import { BOOK, LEN, LINE, START, onLap } from './circuit-plan.js';
 import { KERB } from './metro-plan.js';
 
@@ -30,6 +30,9 @@ export const FLEET = [
   { id: 'naagin', kind: 'super', k: 1, name: 'Naagin', what: 'Super bike', from: 'race', x: BOOK.x + 3.4, z: BOOK.z - 1.2, yaw: Math.PI },
   ...[['chutki', 2456.1, 25.2, 0.4], ['pagdandi', 2478.0, 25.2, -0.4], ['cutting', 2453.4, 21.3, 0.4], ['bindaas', 2456.1, 21.3, 0.4], ['akhada', 2458.8, 21.3, 0.4], ['dhool', 2461.5, 21.3, 0.4], ['kachcha', 2469.9, 21.3, -0.4], ['thakur', 2472.6, 21.3, -0.4], ['gainda', 2475.3, 21.3, -0.4], ['maharathi', 2478.0, 21.3, -0.4], ['himgiri', 2453.4, 17.4, 0.4], ['lambardar', 2456.1, 17.4, 0.4], ['musafir', 2458.8, 17.4, 0.4], ['dabdaba', 2461.5, 17.4, 0.4], ['yatri', 2469.9, 17.4, -0.4]].map(([id, x, z, yaw]) => { const q = MACHINES.find((o) => o.id === id); return { id, kind: id, k: 0, name: q.name, what: q.what, price: q.price, from: 'cycles', x, z, yaw }; }),
 ];
+/** The four black ones: on the square by the garage, and at the end of a jetty. They are nowhere to be seen until they are his. */
+export const DREAMS = [{ ...GIFTS[0], x: 17.6, z: 30.4, yaw: -Math.PI / 2 }, { ...GIFTS[1], x: 17.2, z: 26.6, yaw: -Math.PI / 2 }, { ...SERPENT, x: 23.4, z: 30.6, yaw: -Math.PI / 2 }, { id: 'makara', name: 'Makara', what: 'Super yacht', x: 0, z: 377, yaw: Math.PI / 2 }].map(({ id, name, what, x, z, yaw }) => ({ id, kind: id, k: 0, name, what, from: 'gift', x, z, yaw }));
+FLEET.push(...DREAMS);
 /** Two cars had other names once; an older save still calls them that. */
 export const NOW = (id) => ({ rudra: 'garud', aandhi: 'nadir' })[id] ?? id;
 export const piece = (id) => FLEET.find((q) => q.id === NOW(id));

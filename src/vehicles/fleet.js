@@ -14,6 +14,7 @@ import { COMMUTE, COMMUTERS } from './commuters.js';
 import { DREAM } from './dream.js';
 import { LEFT } from '../world/showroom-plan.js';
 import { MOTORS } from './motors.js';
+import { makeYacht } from './yacht.js';
 import { Sculpt, build, lettering, place } from './models.js';
 
 const range = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n), IRON = 0x3a3634, RUBBER = 0x17171a, STEEL = 0xb4b2aa;
@@ -74,7 +75,7 @@ function makeBoat(k = 0) {
   b.rod('leather', [0, -0.1, -0.72], [0, 0.42, -0.62], 0.04, 0x5a3a24, 8); b.rod('chrome', [0, 0.5, 2.3], [0, 1.15, 2.28], 0.018, STEEL, 7); b.rod('lamp', [0, 1.12, 2.28], [0, 1.3, 2.28], 0.085, dark ? 0xff3a20 : 0xffd9a0, 12); b.turn('chrome', [[0.1, 1.3], [0.05, 1.38], [0, 1.4]].map(([r, y]) => [r, y]), STEEL, 10); body.add(build(b));
   const helm = new THREE.Group(), h = new Sculpt(); h.ring('leather', [0, 0, 0], 0.17, 0.016, 0x5a3a24, 22); for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; h.rod('leather', [0, 0, 0], [Math.cos(a) * 0.17, Math.sin(a) * 0.17, 0], 0.01, 0x7a5236, 5); } helm.add(build(h)); const tilt = new THREE.Group(); tilt.position.set(0, 0.5, -0.64); tilt.rotation.x = -0.5; tilt.add(helm); body.add(tilt); if (!dark) for (const s of [-1, 1]) body.add(place(lettering('MACHHLI', 0.72, 0.16, '#f4e3bd'), s * 0.905, 0.33, -0.4, (s * Math.PI) / 2)); return { root, body, wheels: [], helm, turnSteer: 2.4 };
 }
-export const MAKE = { ...DREAM, ...COMMUTE, ...MADE, ...DRIVEN, boat: makeBoat,  ...MOTORS, rickshaw: makeAuto, tractor: makeTractor, horse: makeHorse, wagon: (k) => makeTempo(false, k), van: (k) => makeTempo(true, k) };
+export const MAKE = { ...DREAM, ...COMMUTE, ...MADE, ...DRIVEN, boat: makeBoat, makara: makeYacht, ...MOTORS, rickshaw: makeAuto, tractor: makeTractor, horse: makeHorse, wagon: (k) => makeTempo(false, k), van: (k) => makeTempo(true, k) };
 /** Where each of them stands when the years have passed. */
 /** At the edge of the main roads, wherever people live: something is always left standing. */
 function kerbs() { const out = []; for (const e of EDGES) { if (e.c !== 1 || e.len < 70) continue; const n = Math.floor(e.len / 46); for (let i = 0; i < n; i++) { const r = hash2(e.id, i, 91); if (r > 0.44) continue; const s = 24 + ((i + 0.5) / n) * (e.len - 48), p = along(e, s), side = hash2(e.id, i, 92) < 0.5 ? -1 : 1, o = side * (e.half - 1.05), x = p.x - p.tz * o, z = p.z + p.tx * o; if (p.up > 0.01 || (cityAt(x, z) < 0.5 && townAt(x, z) < 6) || roadAt(x, z, e).gap < 9) continue; out.push({ kind: r < 0.1 ? (i % 2 ? STREET[Math.floor(r * 7000) % STREET.length].id : 'hatch') : r < 0.17 ? 'taxi' : r < 0.24 ? 'rickshaw' : r < 0.29 ? 'saloon' : r < 0.33 ? 'jeep' : r < 0.36 ? 'van' : Math.floor(r * 5000) % 4 === 0 ? ['cutting', 'kachcha', 'thakur', 'maharathi', 'himgiri', 'bindaas', 'akhada', 'chutki'][Math.floor(r * 9000) % 8] : COMMUTERS[Math.floor(r * 1000) % 10].id, x, z, yaw: Math.atan2(p.tx, p.tz) + (side > 0 ? Math.PI : 0), k: Math.floor(r * 97) }); } } return out; }

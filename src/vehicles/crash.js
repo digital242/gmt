@@ -35,7 +35,8 @@ export class Crash {
   /** A car on its rails comes off them: from here on it slides, spins and stops by itself. */
   loosen(q) { if (q.body) return; q.body = { vx: Math.sin(q.yaw) * q.v, vz: Math.cos(q.yaw) * q.v, w: 0, t: 0, still: 0 }; q.turn = null; q.held = 0; }
   /** How badly something is damaged, 0 to 1. */
-  #dent(v, n) { v.dent = clamp((v.dent ?? 0) + n, 0, 1); }
+  /** What he drives is built to last: it takes many knocks before it needs a spanner. */
+  #dent(v, n) { v.dent = clamp((v.dent ?? 0) + n * (v.vel ? 0.25 : 1), 0, 1); }
 
   /** w: { ride, traffic, parked: everything that has wheels and is not traffic, crowd, citizens, hero: { pos, on foot }, wet, pos, spare(q): somebody who must not be hit } */
   update(dt, w) {
@@ -75,7 +76,7 @@ export class Crash {
         for (const [a, r] of v.spec.discs) { const ex = q.pos.x - v.pos.x - Math.sin(v.yaw) * a, ez = q.pos.z - v.pos.z - Math.cos(v.yaw) * a, e = Math.hypot(ex, ez), n = r + 0.5; if (e < n) { q.pos.x += ((e > 0.01 ? ex / e : uz)) * (n - e); q.pos.z += ((e > 0.01 ? ez / e : -ux)) * (n - e); } } continue; }
       if (sp < HARD.shove || along < -end - 1 || along > end + 1) continue; let touch = false; for (const [a, r] of v.spec.discs) if (Math.hypot(q.pos.x - v.pos.x - Math.sin(v.yaw) * a, q.pos.z - v.pos.z - Math.cos(v.yaw) * a) < r + 0.24) { touch = true; break; } if (!touch) continue;
       if (w.spare?.(q)) { q.pos.x += uz * Math.sign(off || 1) * 0.4; q.pos.z -= ux * Math.sign(off || 1) * 0.4; continue; } const dead = sp > HARD.kill; L.splice(i, 1); if (q.key) { from.by.delete(q.key); (from.lost ??= new Map()).set(q.key, from.t + (dead ? 1400 : 120)); } q.gone = true;
-      const side = Math.sign(off || 1) * Math.min(2.4, Math.abs(off) * 1.6); this.throw(q, vx * 0.82 + uz * side, vz * 0.82 - ux * side, dead); const m = massOf(v), k = m / (m + 75); if (v.vel) { v.vel.x *= k; v.vel.z *= k; if (v.spec.wheels === 2) v.whirl = (v.whirl ?? 0) + Math.sign(off || 1) * Math.min(1.6, sp * 0.12); this.#dent(v, sp * 0.004); } else if (v.body) { v.body.vx *= k; v.body.vz *= k; }
+      const side = Math.sign(off || 1) * Math.min(2.4, Math.abs(off) * 1.6); this.throw(q, vx * 0.82 + uz * side, vz * 0.82 - ux * side, dead); const m = massOf(v), k = m / (m + 75); if (v.vel) { v.vel.x *= k; v.vel.z *= k; if (v.spec.wheels === 2) v.whirl = (v.whirl ?? 0) + Math.sign(off || 1) * Math.min(0.5, sp * 0.03); this.#dent(v, sp * 0.004); } else if (v.body) { v.body.vx *= k; v.body.vz *= k; }
       this.cues.push({ type: 'person', dead, speed: sp, x: q.pos.x, y: q.pos.y, z: q.pos.z, mine: v === w.ride, role: q.role, q }); break; } }
   }
   #onFoot(h, list) { if ((this.sore = (this.sore ?? 0) - 0.02) > 0) return; for (const [v, vx, vz] of list) { const sp = Math.hypot(vx, vz); if (sp < 3 || Math.abs(h.pos.y - v.pos.y) > 1.3) continue; for (const [a, r] of v.spec.discs) if (Math.hypot(h.pos.x - v.pos.x - Math.sin(v.yaw) * a, h.pos.z - v.pos.z - Math.cos(v.yaw) * a) < r + 0.34) { this.sore = 1.2; this.cues.push({ type: 'me', speed: sp, x: v.pos.x, y: v.pos.y, z: v.pos.z }); return; } } }
