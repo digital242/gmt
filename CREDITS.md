@@ -48,3 +48,5 @@ These were supplied as references. None of their geometry or textures is used, b
 | Sports cars, traffic cars, treasure chest, ocean waves, village and beach | origin or licence not confirmed |
 
 Three linked repositories (PyProcGameHD, CarCluster, Ryzom) are also not used. Ryzom's code is AGPL, which would put conditions on everyone who reuses this game.
+
+The animals are sculpted by the scripts in `scripts/animals`; no photograph or bought model is in them.

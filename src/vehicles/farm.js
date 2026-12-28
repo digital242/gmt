@@ -1,7 +1,7 @@
 // A tractor, and a horse with a saddle: what one drives and rides in the country.
 import * as THREE from 'three';
-import { KINDS } from '../world/beasts.js';
-import { herd, pose, tack } from '../world/beast-view.js';
+import { BREEDS } from '../world/beasts.js';
+import { groom, herd, pose, tack } from '../world/beast-view.js';
 import { SEATS, Sculpt, build, lettering, place } from './models.js';
 import { SPEC } from './vehicle.js';
 
@@ -24,6 +24,6 @@ export function makeTractor(k = 0) {
 }
 /** A horse as something to ride: its own legs, driven by how fast it goes. */
 export function makeHorse(k = 0) {
-  const root = new THREE.Group(), body = new THREE.Group(), o = herd('horse', 1), fork = new THREE.Group(), none = () => new THREE.Group(); root.name = 'Horse'; root.add(body); body.add(o, build(tack()), fork); o.count = 1; o.setMatrixAt(0, new THREE.Matrix4()); o.setColorAt(0, new THREE.Color(KINDS.horse.coats[k % 5])); const q = { phase: 0, v: 0, down: 0, lie: 0, tail: 0 }; let was = 0;
+  const root = new THREE.Group(), body = new THREE.Group(), breed = BREEDS[k % 11], o = herd('horse', 1), fork = new THREE.Group(), none = () => new THREE.Group(); root.name = 'Horse'; root.add(body); body.add(o, build(tack()), fork); o.count = 1; o.setMatrixAt(0, new THREE.Matrix4()); groom(o, 0, breed); const q = { phase: 0, v: 0, down: 0, lie: 0, tail: 0, seed: (k * 0.37) % 1 }; let was = 0;
   o.onBeforeRender = () => {}; const v = { root, body, fork, front: none(), rear: none(), stand: none(), grips: { L: [0.12, 1.72, 0.3], R: [-0.12, 1.72, 0.3] }, gallop(vel, dt) { const s = Math.abs(vel); was += (s - was) * Math.min(1, dt * 8); q.v = was; const before = q.phase; q.phase = (q.phase + (was * dt) / (1.7 * (was > 3.2 ? 1.55 : 1))) % 1; q.tail += dt * (1.4 + was); q.down += ((s < 0.1 && (this.idle = (this.idle ?? 0) + dt) > 6 ? 0.9 : 0) - q.down) * Math.min(1, dt * 2); if (s > 0.1) this.idle = 0; pose(o, 0, 'horse', q); o.geometry.attributes.gait.needsUpdate = o.geometry.attributes.more.needsUpdate = true; return s > 0.4 && Math.floor(q.phase * 4) !== Math.floor(before * 4); } }; return v;
 }

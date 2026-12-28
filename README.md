@@ -103,6 +103,20 @@ Open the address it prints. `npm run build` writes the finished game to `dist`, 
 
 T, Y, N, G and U are there for testing. The story change happens by itself at the stepwell gate.
 
+## Play test of light and animals, about fifteen minutes
+
+Pause > Picture on **High** shows all of it; Medium leaves out reflections, blur and the thick clouds; Low is for old phones.
+
+1. **Rain at night in Kharghar.** Lamps, cars and shop windows stand upside down in the wet road.
+2. **Early morning on the farms.** Mist lies low over the fields, the sun comes through it, and shadows are long. Clouds have a lit and a dark side.
+3. **The square at night.** Three iron bowls with fire in them; the flames are white-yellow below and red above, and smoke rises from them. Wreck a car: it smokes, then burns.
+4. **Ride fast.** The world at the sides blurs, you do not. Pause > *Blur when moving fast* turns it off.
+5. **The paddock at Morgaon.** Ten breeds of horse; ten more by the road north of the town (300, -840) and ten to the east (960, 0). Walk up to one, stop, press E: it tells you its breed.
+6. **The jungle roads.** Spotted deer that run when you walk up to them, elephants that do not mind you. Sheep and pigs in the farmyards.
+7. **The town's pier.** Look down for crabs and starfish on the sand; swim out for clownfish, parrotfish, angelfish, jellyfish and a turtle; look out for dolphins that jump, and further out a whale that blows.
+
+Nothing in the game can hurt an animal, and no animal hurts you.
+
 ## Play test of the streets, about twenty-five minutes
 
 Press T to be grown, G to go to Kharghar, and Y a few times for money.
@@ -247,6 +261,13 @@ To skip ahead, press T to grow up and Y for money: the first press of Y also fre
 ## Voices
 
 `public/voice/` holds one short file for every line that has been recorded, and `src/story/voices.js` says which file belongs to which words and how long it lasts. A line without a recording is only written on the screen. So far: Viraj, Ira, Rahim, Maai, Nuru and Gudiya. The next lines wait until a voice has finished, and so do the watched scenes.
+
+## How the picture is made
+
+- `src/world/sky.js`: sunlight scattered in air (ray marched, Rayleigh and Mie) and clouds with a thickness (ray marched, with domain-warped noise), painted onto the six sides of a small box one side at a time; light for every surface is taken from that same sky in its full range.
+- `src/world/sunlight.js`: shadows in two cascades. `src/world/lens.js`: shade in corners, sun rays, reflections found in the picture itself, mist by height, blur from the movement of the eye, bloom, film colour.
+- `src/world/heat.js`: colour from temperature (Planck). `smoke.js`: fire and smoke, moved by the graphics card. `foliage.js`: leaves cut out of cards. Movement of loose things and falling people: `src/physics` (Jolt).
+- `scripts/animals`: every animal is modelled as muscles and bones that melt into one skin. `node scripts/animals/build.mjs [names]` writes them to `public/models/beasts`. `src/world/beast-view.js` bends and paints them; `beasts.js` and `sea-life.js` say who lives where.
 
 ## Automatic tests
 

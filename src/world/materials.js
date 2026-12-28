@@ -1,5 +1,6 @@
 // Every surface texture is painted in code at start-up. No image files to download or license.
 import * as THREE from 'three';
+import { leafy } from './foliage.js';
 import { hash2 } from '../core/math.js';
 import { paintIcons } from './road-signs.js';
 import { LAMP_GLSL, LIGHT, lamplit } from './lamplight.js';
@@ -115,6 +116,7 @@ export function makeMaterials() {
   // A floor of coloured squares that change on the beat. on: whether the club is open.
   M.disco = std({ roughness: 0.25, color: 0x2a2a32 }); const T = (M.disco.userData.u = { beat: { value: 0 }, on: { value: 0 } }); M.disco.customProgramCacheKey = () => 'disco'; M.disco.onBeforeCompile = (s) => { Object.assign(s.uniforms, { beat: T.beat, discoOn: T.on }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vC;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvC = uv;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vC; uniform float beat, discoOn; float dh(vec3 p){ return fract(sin(dot(p, vec3(12.9, 78.2, 37.7))) * 43758.5); }').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ vec2 id = floor(vC), f = fract(vC); float e = smoothstep(0.02, 0.07, min(min(f.x, f.y), min(1.0 - f.x, 1.0 - f.y))), h = dh(vec3(id, floor(beat))); vec3 c = 0.5 + 0.5 * cos(6.283 * (h + vec3(0.0, 0.33, 0.67))); totalEmissiveRadiance += c * vColor.rgb * e * step(0.28, dh(vec3(id.yx, floor(beat) + 3.0))) * mix(0.06, 1.1 * (1.0 - 0.5 * fract(beat)), discoOn); }'); };
   for (const m of Object.values(M)) if (m.isMaterial && m !== M.water) lamplit(m);
+  leafy(M.leaf);
   for (const [k, m] of Object.entries(M)) m.name = k; Object.defineProperty(M, 'wet', { value: wet, enumerable: false });
   return M;
 }

@@ -249,9 +249,9 @@ export function tree(out, x, y, z, rng, k = 1) { // neem
   const p = D.part('leaf');
   for (let i = 0; i < 300; i++) { // clustered leaf sprays
     const c = i % 9, a = c * 2.4, br = c ? 1.35 * k : 0, cy = y + h + (0.9 + (c % 3) * 0.55) * k, th = rng() * 6.28, ph = Math.acos(rng() * 2 - 1), R = (0.75 + rng() * 0.4) * k, n = [Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th)];
-    const o = [x + Math.cos(a) * br + n[0] * R, cy + n[1] * R * 0.75, z + Math.sin(a) * br + n[2] * R], s = 0.34 * k, u = [Math.cos(th + 1.57 + rng()), rng() - 0.5, Math.sin(th + 1.57 + rng())], v = [n[0] * 0.5 + (rng() - 0.5), -0.6, n[2] * 0.5 + (rng() - 0.5)], b = p.pos.length / 3, g = 0.3 + 0.35 * (n[1] * 0.5 + 0.5) + rng() * 0.12;
-    for (const [e, f] of [[-1, -0.35], [0, -1], [1, -0.35], [0.45, 1], [-0.45, 1]]) { p.pos.push(o[0] + u[0] * e * s * 0.55 + v[0] * f * s, o[1] + u[1] * e * s + v[1] * f * s, o[2] + u[2] * e * s * 0.55 + v[2] * f * s); p.nor.push(n[0] * 0.8, n[1] * 0.8 + 0.4, n[2] * 0.8); p.uv.push(0, 0); p.col.push(0.42 * g, 0.62 * g, 0.2 * g); }
-    p.idx.push(b, b + 1, b + 2, b, b + 2, b + 3, b, b + 3, b + 4);
+    const o = [x + Math.cos(a) * br + n[0] * R, cy + n[1] * R * 0.75, z + Math.sin(a) * br + n[2] * R], s = 0.42 * k, u = [Math.cos(th + 1.57 + rng()), rng() - 0.5, Math.sin(th + 1.57 + rng())], v = [n[0] * 0.5 + (rng() - 0.5), -0.6, n[2] * 0.5 + (rng() - 0.5)], b = p.pos.length / 3, g = 0.3 + 0.35 * (n[1] * 0.5 + 0.5) + rng() * 0.12;
+    for (const [e, f] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { p.pos.push(o[0] + u[0] * e * s * 0.8 + v[0] * f * s, o[1] + u[1] * e * s + v[1] * f * s, o[2] + u[2] * e * s * 0.8 + v[2] * f * s); p.nor.push(n[0] * 0.8, n[1] * 0.8 + 0.4, n[2] * 0.8); p.uv.push(e + 3, f + 3); p.col.push(0.42 * g, 0.62 * g, 0.2 * g); }
+    p.idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
   }
 }
 

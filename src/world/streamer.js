@@ -1,6 +1,7 @@
 // Keeps the city around the player in memory. There is one world and one coordinate space: chunks are built a few
 // milliseconds at a time, well beyond the haze, and dropped behind you. Nothing ever waits for them.
 import * as THREE from 'three';
+import { leafShade } from './foliage.js';
 import { C, DOOR, RIM } from './below-plan.js';
 import { BELOW, buildBelow, buildShaft } from './below-build.js';
 import { buildChunk } from './build.js';
@@ -101,7 +102,7 @@ export class Streamer {
   /** What grows here: one drawing for all of a kind, however many there are. Near you they have leaves; further off they have a shape. */
   #plant(list, group, detail) {
     const kinds = new Map(), near = new THREE.Group(), far = new THREE.Group(), e = new THREE.Euler(), q = new THREE.Quaternion(), m = new THREE.Matrix4(), p = new THREE.Vector3(), s = new THREE.Vector3(); for (const t of list) { if (!kinds.has(t[0])) kinds.set(t[0], []); kinds.get(t[0]).push(t); }
-    for (const [kind, L] of kinds) for (const [other, to] of [[false, shape(kind, true) ? near : detail], [true, far]]) { const parts = shape(kind, other); if (!parts) continue; for (const [mat, geo] of parts) { const o = new THREE.InstancedMesh(geo, this.mat[mat], L.length); L.forEach(([, x, y, z, k, a], i) => { m.compose(p.set(x, y, z), q.setFromEuler(e.set(0, a, 0)), s.set(k, k * (0.92 + ((i * 7) % 5) * 0.05), k)); o.setMatrixAt(i, m); }); o.computeBoundingSphere(); o.receiveShadow = true; o.userData.shared = true; if (to === detail) o.userData.flat = true; to.add(o); } }
+    for (const [kind, L] of kinds) for (const [other, to] of [[false, shape(kind, true) ? near : detail], [true, far]]) { const parts = shape(kind, other); if (!parts) continue; for (const [mat, geo] of parts) { const o = new THREE.InstancedMesh(geo, this.mat[mat], L.length); L.forEach(([, x, y, z, k, a], i) => { m.compose(p.set(x, y, z), q.setFromEuler(e.set(0, a, 0)), s.set(k, k * (0.92 + ((i * 7) % 5) * 0.05), k)); o.setMatrixAt(i, m); }); o.computeBoundingSphere(); o.receiveShadow = true; o.userData.shared = true; if (mat === 'leaf' && !other) o.customDepthMaterial = leafShade(); if (to === detail) o.userData.flat = true; to.add(o); } }
     far.visible = false; group.add(near, far); return { near, far };
   }
 
