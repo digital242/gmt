@@ -1,4 +1,4 @@
-// What a body can do in a fight, whoever it belongs to: Hedzi, Tara and Rane's men all run on this. Pure logic: no rendering, no DOM.
+// What a body can do in a fight, whoever it belongs to: Viraj, Ira and Bhairav's men all run on this. Pure logic: no rendering, no DOM.
 import { clamp, wrapAngle } from '../core/math.js';
 import { WEAPONS } from './weapons.js';
 
@@ -21,14 +21,14 @@ export const MOVES = {
   back:     { span: 0.54, hit: 0.2, reach: 1.8, dmg: 14, stun: 0.58, push: 2.4, step: 1.2, next: 0.34, wood: true },
   over:     { span: 0.76, hit: 0.3, reach: 1.85, dmg: 20, knock: 4.8, step: 1.2, next: 0.56, wood: true },
   smash:    { span: 1.0, hit: 0.5, reach: 1.9, dmg: 30, knock: 6, breaks: true, step: 1.9, next: 0.85, wood: true },
-  // Rane, who was taught by somebody expensive
+  // Bhairav, who was taught by somebody expensive
   thrust:   { span: 0.86, hit: 0.44, reach: 1.95, dmg: 12, stun: 0.5, push: 2.6, step: 1.7, next: 0.66, wood: true },
   cut:      { span: 0.76, hit: 0.38, reach: 1.7, dmg: 10, stun: 0.45, push: 1.8, step: 1.3, next: 0.5, wood: true },
   recut:    { span: 0.66, hit: 0.28, reach: 1.7, dmg: 10, stun: 0.45, push: 2, step: 1.1, next: 0.46, wood: true },
   judge:    { span: 1.55, hit: 0.9, reach: 2.05, dmg: 24, knock: 6, crush: true, step: 2.9, next: 1.45, wood: true },
-  // Iqbal, with a newspaper
+  // Rahim, with a newspaper
   swat:     { span: 1.2, hit: 0.66, reach: 1.4, dmg: 0, stun: 0.3, push: 0.8, step: 1.0, next: 1.1 },
-  // Rane's men, who let you see it coming
+  // Bhairav's men, who let you see it coming
   swing:    { span: 1.05, hit: 0.54, reach: 1.3, dmg: 10, stun: 0.42, push: 1.8, step: 1.1, next: 0.8 },
   hook:     { span: 0.85, hit: 0.36, reach: 1.3, dmg: 9, stun: 0.42, push: 1.8, step: 0.9, next: 0.8 },
   lathi:    { span: 1.3, hit: 0.66, reach: 1.9, dmg: 14, stun: 0.55, push: 2.6, step: 1.2, next: 1.2, wood: true },

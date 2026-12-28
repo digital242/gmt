@@ -38,12 +38,13 @@ export class Descent {
     const h = w.hero, p = h.pos, P = this.passage; if (!h.free || w.riding || !h.ctrl.grounded) return null;
     if (!P.doorOpen && !isBelow(p.x, p.z, p.y) && p.y < -WELL.depth + 1 && Math.abs(p.x) < 1.6 && p.z < -18.6) return { text: 'Fit the anklet to the door', short: 'Fit', go: () => { h.ctrl.yaw = Math.PI; h.ctrl.crouching = false; this.cues.push('fit'); h.busy('mend', 1.7, () => { P.openDoor(); this.cues.push('door'); this.#once('opened', 'It fits. It always would have.', 5); if (this.stage === 'door') this.stage = 'stair'; }); } };
     if (!P.gateOpen && Math.hypot(p.x - WINCH.x, p.z - WINCH.z) < 1.5 && Math.abs(p.y - GATE.y) < 1) return { text: 'Turn the wheel', short: 'Turn', go: () => { h.ctrl.yaw = Math.atan2(WINCH.x - p.x, WINCH.z - p.z); h.ctrl.crouching = false; this.cues.push('wheel'); h.busy('mend', 2.6, () => { P.openGate(); this.cues.push('gate'); this.#once('dry', 'Now there is a dry way home.', 5); }); } };
+    if (!P.gateOpen && isBelow(p.x, p.z, p.y) && Math.abs(p.y - GATE.y) < 1.5 && p.x > GATE.x && Math.hypot(p.x - GATE.x, p.z - GATE.z) < 2.6) return { text: 'Look through the bars', short: 'Look', go: () => { h.ctrl.yaw = -Math.PI / 2; this.lines.push(['The wheel that lifts them is on the other side. Swim across the shaft, hold C, and go under the wall where the water glows', 8]); } };
     return null;
   }
   /** [title, line under it], or null when the goal is somebody else's business. */
   goal(w) {
     const p = w.hero.pos, P = this.passage, low = isBelow(p.x, p.z, p.y);
-    if (!low) { if (p.y > -WELL.depth + 1.2 || p.z > WELL.z1) return null; if (this.stage === 'below') return null; return P.doorOpen ? ['The door is open', 'The song comes up the stair'] : ['The door knows you', 'Iqbal’s anklet is warm in your hand']; }
+    if (!low) { if (p.y > -WELL.depth + 1.2 || p.z > WELL.z1) return null; if (this.stage === 'below') return null; return P.doorOpen ? ['The door is open', 'The song comes up the stair'] : ['The door knows you', 'Rahim’s anklet is warm in your hand']; }
     if (ring(p.x, p.z) < TOWER.out || p.y > -20) return P.gateOpen ? ['The long stair', 'Dheradhun at the top, Neeche at the foot'] : p.y > TOWER.floor + 1.5 ? ['Follow the lullaby down', `Water, ${Math.round(p.y - LAKE.level)} m below you`] : ['Dive under the wall', 'East side of the shaft, where the water glows'];
     if (!P.gateOpen) return ['Neeche', `Find the wheel that opens the water gate, ${way(WINCH, w)}`]; if (!this.said.has('river')) return ['Follow the lullaby up the river', way(NORTH_GATE, w)]; return ['Neeche is open to you', 'The river gate is barred. The lanes and the roofs are not'];
   }

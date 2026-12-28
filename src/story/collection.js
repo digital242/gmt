@@ -1,4 +1,4 @@
-// What Hedzi owns that has wheels, how he came by it, the helmet on his head, and what the traffic police think of both.
+// What Viraj owns that has wheels, how he came by it, the helmet on his head, and what the traffic police think of both.
 // Pure logic: no rendering, no DOM.
 import { DREAMS, FLEET, HELMETS, OFFICERS, RACE, ROOMS, NOW, piece } from '../world/showroom-plan.js';
 import { THINGS } from '../combat/loot.js';
@@ -28,9 +28,9 @@ export class Collection {
   update(dt, w) {
     this.t += dt; this.grace = Math.max(0, this.grace - dt); this.hot = Math.max(0, this.hot - dt); this.away = this.away.map((t) => Math.max(0, t - dt)); const p = w.pos;
     // After his second mission: four black machines, and a card with no name on it.
-    if (w.done >= 2 && !w.busy && !w.riding && !this.owned.has('kalki')) { for (const q of DREAMS) this.owned.add(q.id); this.words.push(['Iqbal', 'Hedzi. Three machines are standing on the square, black as a locked room. And there is a ship at the old jetty. A ship, Hedzi.'], ['Iqbal', 'There was a card. “For the boy nobody kept. Drive.” No name. The papers are in yours.']); this.cues.push(['dreams'], 'keep'); }
-    // Titli: Iqbal has been keeping something under a sheet.
-    if (!this.titli && w.open && w.jobs >= 3 && !w.busy && far(p, { x: 27, z: 44 }) < 30) { this.titli = true; this.words.push(['Iqbal', 'Three engines, and not one of them has come back. Come here. There is something under that sheet.'], ['Iqbal', 'Titli. I rode her the winter I found you. You sat in front, in a flour sack, and gave directions.']); this.gain('titli', 'given'); }
+    if (w.done >= 2 && !w.busy && !w.riding && !this.owned.has('kalki')) { for (const q of DREAMS) this.owned.add(q.id); this.words.push(['Rahim', 'Viraj. Three machines are standing on the square, black as a locked room. And there is a ship at the old jetty. A ship, Viraj.'], ['Rahim', 'There was a card. “For the boy nobody kept. Drive.” No name. The papers are in yours.']); this.cues.push(['dreams'], 'keep'); }
+    // Titli: Rahim has been keeping something under a sheet.
+    if (!this.titli && w.open && w.jobs >= 3 && !w.busy && far(p, { x: 27, z: 44 }) < 30) { this.titli = true; this.words.push(['Rahim', 'Three engines, and not one of them has come back. Come here. There is something under that sheet.'], ['Rahim', 'Titli. I rode her the winter I found you. You sat in front, in a flour sack, and gave directions.']); this.gain('titli', 'given'); }
     for (const r of Object.values(ROOMS)) if (!r.tailor && p.x > r.x0 && p.x < r.x1 && p.z > r.z0 - 1 && p.z < r.z1 + 1 && p.y < 4 && !w.riding && this.#once(`in ${r.id}`, [r.owner, r.says[0]])) break;
     this.#police(dt, w); this.#race(dt, w);
   }

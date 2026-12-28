@@ -47,7 +47,7 @@ export class Garage {
   guest(kind, k, x, z, yaw) { const v = new (kind === 'boat' ? Launch : Vehicle)(kind, this.col, x, z, yaw, `guest:${kind}:${this.guests++}`); v.block(false); v.guest = true; v.k = k; v.model = this.#model({ kind, k }); v.model.root.visible = this.out; this.list.push(v); return v; }
   guests = 0;
   dismiss(v) { if (!this.list.includes(v) || v === this.ride) return false; v.block(false); v.model.root.visible = false; this.spare.push([v.kind, v.k, v.model]); this.list.splice(this.list.indexOf(v), 1); return true; }
-  /** They exist once Hedzi is grown. Wherever they were left is where they stay. */
+  /** They exist once Viraj is grown. Wherever they were left is where they stay. */
   era(e) { this.out = !!e; for (const v of this.list) { v.model.root.visible = this.out; if (this.out && !v.moving) v.settle(); else v.block(false); } }
   /** The ground they stand on may have been rebuilt or streamed back in. */
   nearest(p) { let best = null, d = Infinity; if (this.out) for (const v of this.list) { if ((v.guest && !v.open) || v.home?.stock || v.moving) continue; const q = v.near(p) * (v.home ? 1.05 : 1); if (q < d) { d = q; best = v; } } return best; }

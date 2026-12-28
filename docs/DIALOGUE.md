@@ -4,7 +4,7 @@
 
 771 lines. Record a line, save it under the name in brackets, and it can be put into the game exactly where it belongs. `{…}` marks a name or a sum that changes while you play.
 
-### Hedzi  (88)
+### Viraj  (88)
 *The hero, about 24. Quiet, dry, listens before he speaks*
 
 1. What did I cost?  `[hedzi_001]`
@@ -21,7 +21,7 @@
 12. Nothing here is free.  `[hedzi_012]`
 13. What do they want?  `[hedzi_013]`
 14. I heard it the first time. I wanted the second.  `[hedzi_014]`
-15. That is Tara.  `[hedzi_015]`
+15. That is Ira.  `[hedzi_015]`
 16. It finds me too.  `[hedzi_016]`
 17. I was raised by a man who listened to engines.  `[hedzi_017]`
 18. Received.  `[hedzi_018]`
@@ -75,28 +75,28 @@
 66. I know you would. I am not going to.  `[hedzi_066]`
 67. I was left on a heap in the street, and a man who mends bicycles put out his hand. It looked like this.  `[hedzi_067]`
 68. Nothing. I forgive you. I am tired of carrying you.  `[hedzi_068]`
-69. Hedzi.  `[hedzi_069]`
+69. Viraj.  `[hedzi_069]`
 70. With the shops that pay you to be left alone. From today they keep it.  `[hedzi_070]`
 71. It is how this one is.  `[hedzi_071]`
 72. I know this one.  `[hedzi_072]`
 73. That is not the end of it. There is another line.  `[hedzi_073]`
-74. It is not Rane.  `[hedzi_074]`
+74. It is not Bhairav.  `[hedzi_074]`
 75. Whose are they?  `[hedzi_075]`
 76. They told me everybody said it to you. That nobody wants a child.  `[hedzi_076]`
-77. Iqbal had me by then. He gave me his breakfast.  `[hedzi_077]`
+77. Rahim had me by then. He gave me his breakfast.  `[hedzi_077]`
 78. I did not come to collect anything.  `[hedzi_078]`
 79. Why do you always stop at the same line?  `[hedzi_079]`
 80. Then start again. I will come in at the end.  `[hedzi_080]`
 81. I was angry for a long time. It is heavy. I am putting it down now.  `[hedzi_081]`
 82. Good. Then nobody owes anybody.  `[hedzi_082]`
-83. Iqbal will ask me your name. What do I tell him?  `[hedzi_083]`
+83. Rahim will ask me your name. What do I tell him?  `[hedzi_083]`
 84. I took the last pair. They are a little big.  `[hedzi_084]`
-85. Who is coming, Iqbal?  `[hedzi_085]`
+85. Who is coming, Rahim?  `[hedzi_085]`
 86. Who was that?  `[hedzi_086]`
 87. Did he count me?  `[hedzi_087]`
 88. It is your string.  `[hedzi_088]`
 
-### Tara  (38)
+### Ira  (38)
 *Driver, 27. Fast, sharp, warm underneath*
 
 1. Five books, and nobody has come to complain. I do not like it.  `[tara_001]`
@@ -112,7 +112,7 @@
 11. You have a queue. Do I need a ticket?  `[tara_011]`
 12. It coughs. You have grease on your hands. Fix one with the other.  `[tara_012]`
 13. Listen to that. You are hired. The pay is terrible.  `[tara_013]`
-14. I drive for Rane until I am paid off. I am never paid off.  `[tara_014]`
+14. I drive for Bhairav until I am paid off. I am never paid off.  `[tara_014]`
 15. He keeps five ledgers on five streets. No ledger, no debt. You see where I am going?  `[tara_015]`
 16. I have tea. Come to the steps of the well. I do not plan crimes standing up.  `[tara_016]`
 17. The book. Before they remember how to stand up.  `[tara_017]`
@@ -129,7 +129,7 @@
 28. I was not going to brake this morning. I want you to know that.  `[tara_028]`
 29. Because you did not jump. Everybody jumps. You stood there and listened to my engine.  `[tara_029]`
 30. Eight years I have driven that car. You are the first who heard it.  `[tara_030]`
-31. My father died that spring. The loan did not. So I drive for Rane, and every month I owe him more.  `[tara_031]`
+31. My father died that spring. The loan did not. So I drive for Bhairav, and every month I owe him more.  `[tara_031]`
 32. I stopped asking. What about you? Nobody in this town has your nose.  `[tara_032]`
 33. So neither of us came here on purpose.  `[tara_033]`
 34. And when there are no books left?  `[tara_034]`
@@ -138,13 +138,13 @@
 37. And his mother?  `[tara_037]`
 38. That page was the garage. There is nothing holding those boards up now but nails.  `[tara_038]`
 
-### Iqbal  (53)
+### Rahim  (53)
 *The mechanic who raised him. Old, gentle, jokes to hide things*
 
 1. Everything I had. It was cheap.  `[iqbal_001]`
 2. He came when you were nine. I signed what he put in front of me. I would have signed the sky.  `[iqbal_002]`
 3. I found you with a brass ring on your foot and nobody’s coat round you. That is all I know about your father.  `[iqbal_003]`
-4. I know. Not angry, Hedzi. Angry men owe everybody. Go when you are ready, and go in a good shirt.  `[iqbal_004]`
+4. I know. Not angry, Viraj. Angry men owe everybody. Go when you are ready, and go in a good shirt.  `[iqbal_004]`
 5. So she has a name. Good. I have been calling her “whoever she is” for twenty-four years. It is long, and not polite.  `[iqbal_005]`
 6. She wants to thank me? Tell her he paid in spanners.  `[iqbal_006]`
 7. They took the garage. They did not take the tools between my ears. Go on.  `[iqbal_007]`
@@ -195,12 +195,12 @@
 52. Nobody. A man who counts things.  `[iqbal_052]`
 53. Eat your bread.  `[iqbal_053]`
 
-### Rane  (40)
+### Bhairav  (40)
 *The man with the ledgers. Polite, cold, enjoys himself*
 
 1. You fight like a man who was taught with a newspaper.  `[rane_001]`
 2. Every blow, I write it down.  `[rane_002]`
-3. Iqbal guarded his left side too.  `[rane_003]`
+3. Rahim guarded his left side too.  `[rane_003]`
 4. Is that all he bought with my money?  `[rane_004]`
 5. Get up. You are not worth anything to me asleep.  `[rane_005]`
 6. Write that down too.  `[rane_006]`
@@ -209,12 +209,12 @@
 9. Come down. I do not argue with roofs.  `[rane_009]`
 10. Enough manners. You two, earn something.  `[rane_010]`
 11. You have no idea what you are breaking.  `[rane_011]`
-12. Hedzi. Found at the gate. No name, no price.  `[rane_012]`
-13. Hedzi. Owing since birth.  `[rane_013]`
-14. Hedzi. Nine years old. One breakfast, daily.  `[rane_014]`
+12. Viraj. Found at the gate. No name, no price.  `[rane_012]`
+13. Viraj. Owing since birth.  `[rane_013]`
+14. Viraj. Nine years old. One breakfast, daily.  `[rane_014]`
 15. Mind the third shelf. It is alphabetical, and it bites.  `[rane_015]`
 16. She gave me a desk. I have never been so happy. Gentlemen, this one is in the wrong room.  `[rane_016]`
-17. You hit people the way Iqbal mends engines. You listen first. It is very unpleasant to watch.  `[rane_017]`
+17. You hit people the way Rahim mends engines. You listen first. It is very unpleasant to watch.  `[rane_017]`
 18. Up. The stair has lain in the floor since the day she had the water let in on top of it. Here: the handle. The wheel is across the hall.  `[rane_018]`
 19. She paid me to look for a boy, you know. Every year. I wrote down “not found”, every year, and she paid.  `[rane_019]`
 20. It was the best page I ever had. Two people paying for the same child, and neither of them knowing.  `[rane_020]`
@@ -223,7 +223,7 @@
 23. Out of work twice in one year. I am thinking of writing a book. A short one, this time.  `[rane_023]`
 24. She told me I may go. I got as far as the door and sat down again. Where does a man go, who has written down everybody?  `[rane_024]`
 25. You could have hit me. I had a page ready for it.  `[rane_025]`
-26. Nine years, Iqbal. And you are still feeding it.  `[rane_026]`
+26. Nine years, Rahim. And you are still feeding it.  `[rane_026]`
 27. What is left at that gate belongs to the people under it. That is not cruelty. That is bookkeeping.  `[rane_027]`
 28. Then pay for his breakfast. To me. Every month, until one of you stops.  `[rane_028]`
 29. And there is the expense itself.  `[rane_029]`
@@ -240,7 +240,7 @@
 40. You only beat the man who collects.  `[rane_040]`
 
 ### Kesari  (32)
-*Hedzi’s father, head of the empire. Low voice, few words*
+*Viraj’s father, head of the empire. Low voice, few words*
 
 1. I built this with these. What have you built?  `[kesari_001]`
 2. Your mother hit harder. With a door.  `[kesari_002]`
@@ -262,7 +262,7 @@
 18. Say it properly. People pay to say it properly.  `[kesari_018]`
 19. You have my jaw. I saw it on the lobby camera, and I let the lift come up. I notice everything I have paid for.  `[kesari_019]`
 20. I paid a doctor. It was a busy year. I was becoming somebody, and she sang in a picture house.  `[kesari_020]`
-21. Nobody did. And look at it. Rane’s five books, torn up by hand. My own car, out of my own yard. You are the only thing she ever gave me that turned a profit.  `[kesari_021]`
+21. Nobody did. And look at it. Bhairav’s five books, torn up by hand. My own car, out of my own yard. You are the only thing she ever gave me that turned a profit.  `[kesari_021]`
 22. So. A black suit, two ministers, everything you can see from here. All you do is forget her.  `[kesari_022]`
 23. I never asked.  `[kesari_023]`
 24. Gentlemen. My son is tired. Help him lie down.  `[kesari_024]`
@@ -272,7 +272,7 @@
 28. You came up eighty-six metres to break me. So finish it. I would.  `[kesari_028]`
 29. And what does it cost?  `[kesari_029]`
 30. I never asked her name. I never asked you yours, either.  `[kesari_030]`
-31. Hedzi. Then half of everything you can see is yours. Where do we begin, the two of us?  `[kesari_031]`
+31. Viraj. Then half of everything you can see is yours. Where do we begin, the two of us?  `[kesari_031]`
 32. That is not how an empire is made.  `[kesari_032]`
 
 ### Nargis  (20)
@@ -302,7 +302,7 @@
 ### Maai (Asha, before you know her name)  (11)
 *A voice from a palace*
 
-1. Leave the book on the table, Rane. And do not read it to me tonight.  `[maai_001]`
+1. Leave the book on the table, Bhairav. And do not read it to me tonight.  `[maai_001]`
 2. Somebody at my door sang the end of a song. Nobody has the end of it. I only ever sang it to one person.  `[maai_002]`
 3. Every birthday I guessed. Always one size too big. So that he would have time.  `[maai_003]`
 4. You have my hair. Oh, I am so sorry. You have my hair.  `[maai_004]`
@@ -315,7 +315,7 @@
 11. Asha. It means hope. For a long time it was a joke.  `[maai_011]`
 
 ### Asha  (7)
-*Hedzi’s mother. Soft, amused*
+*Viraj’s mother. Soft, amused*
 
 1. Sit down, Devraj. Nobody is being paid to stand.  `[asha_001]`
 2. Sit. Or stand, if you are like him. You can tell me anything. You can tell me what you had for breakfast.  `[asha_002]`
@@ -325,18 +325,18 @@
 6. Bring the old man who found you. I have twenty-four years of thank you to say, and he will hate every minute of it.  `[asha_006]`
 7. You have time.  `[asha_007]`
 
-### Kabir  (8)
+### Sameer  (8)
 
 1. Look who it is. The dustbin boy!  `[kabir_001]`
 2. My string snapped. Whoever catches it keeps it. Go on, dustbin!  `[kabir_002]`
 3. He got it! The dustbin boy got it!  `[kabir_003]`
 4. You caught it. It is yours.  `[kabir_004]`
-5. Then it is half yours. Come tomorrow, Hedzi. Bring the half.  `[kabir_005]`
+5. Then it is half yours. Come tomorrow, Viraj. Bring the half.  `[kabir_005]`
 6. Where? Do not move. No, move. Move, but stay there. We are coming!  `[kabir_006]`
 7. Twenty-four years, and you still start without me! Which one is mine?  `[kabir_007]`
 8. Same time tomorrow? I am joking. I am not joking.  `[kabir_008]`
 
-### Munni  (3)
+### Gudiya  (3)
 
 1. He was found at the gate. My mother saw. The dustbin is only what you say.  `[munni_001]`
 2. He has a name. What is your name?  `[munni_002]`
@@ -344,13 +344,13 @@
 
 ### Meera  (8)
 
-1. Hedzi? Iqbal’s Hedzi? Since when are you built like a doorway?  `[meera_001]`
+1. Viraj? Rahim’s Viraj? Since when are you built like a doorway?  `[meera_001]`
 2. Wait for me, doorway!  `[meera_002]`
 3. You walk too fast for somebody with nowhere to be.  `[meera_003]`
 4. I run the bookshop by the arch. Twenty-six years on this street, and I never once looked up. My mistake.  `[meera_004]`
 5. I kept that manual. It has your thumb in grease on every page.  `[meera_005]`
 6. I closed early. I told myself it was the heat.  `[meera_006]`
-7. I have read every love story in that shop, and all I do now is look at the door. I love you, Hedzi. There. Badly put.  `[meera_007]`
+7. I have read every love story in that shop, and all I do now is look at the door. I love you, Viraj. There. Badly put.  `[meera_007]`
 8. So this is where the doorway lives.  `[meera_008]`
 
 ### Zoya  (9)
@@ -479,7 +479,7 @@
 
 ### Chhotu  (3)
 
-1. {…}? I am already in it. On it. Whatever it is. Do not tell Iqbal how I drive.  `[chhotu_001]`
+1. {…}? I am already in it. On it. Whatever it is. Do not tell Rahim how I drive.  `[chhotu_001]`
 2. There. She pulls to the left when she is happy. I am going for tea.  `[chhotu_002]`
 3. Not a scratch. Well. Not a new one.  `[chhotu_003]`
 
@@ -520,13 +520,13 @@
 22. They say her name is Asha. All these years, over a shop on the third lane, and nobody asked.  `[people_of_neeche_022]`
 23. You can lean on the scales now. They have stopped remembering.  `[people_of_neeche_023]`
 
-### Rane’s man / a guard  (16)
+### Bhairav’s man / a guard  (16)
 
 1. Leave it. The dead pay nothing.  `[ranes_man_a_guard_001]`
 2. You again!  `[ranes_man_a_guard_002]`
-3. Tara  `[ranes_man_a_guard_003]`
+3. Ira  `[ranes_man_a_guard_003]`
 4. There! The driver!  `[ranes_man_a_guard_004]`
-5. There! Iqbal’s boy!  `[ranes_man_a_guard_005]`
+5. There! Rahim’s boy!  `[ranes_man_a_guard_005]`
 6. You. You owe.  `[ranes_man_a_guard_006]`
 7. That one is in the book. Take them!  `[ranes_man_a_guard_007]`
 8. Nobody.  `[ranes_man_a_guard_008]`
@@ -534,7 +534,7 @@
 10. Sit up there, then. The debt will wait.  `[ranes_man_a_guard_010]`
 11. Run, then. Everybody comes back.  `[ranes_man_a_guard_011]`
 12. Mr. Kesari is not at home. He is above it.  `[ranes_man_a_guard_012]`
-13. Good evening, Mr. Hedzi. Mind the step. We remember the step.  `[ranes_man_a_guard_013]`
+13. Good evening, Mr. Viraj. Mind the step. We remember the step.  `[ranes_man_a_guard_013]`
 14. It is Mr. Kesari’s lion. It is Mr. Kesari’s door. You are Mr. Kesari’s shadow, and you are in it.  `[ranes_man_a_guard_014]`
 15. Say that again. Slowly. Outside.  `[ranes_man_a_guard_015]`
 16. Not now, boy. Go and play somewhere.  `[ranes_man_a_guard_016]`
@@ -945,7 +945,7 @@
 
 ### Your father’s man  (2)
 
-1. Mr. Hedzi. Who is it?  `[your_fathers_man_001]`
+1. Mr. Viraj. Who is it?  `[your_fathers_man_001]`
 2. We were never here.  `[your_fathers_man_002]`
 
 ### A child, late in the evening  (1)
@@ -964,7 +964,7 @@
 
 1. Three of mine. They will do what you say. So would I, these days.  `[your_father_001]`
 
-### Your father’s man / Kabir  (1)
+### Your father’s man / Sameer  (1)
 
 1. Nobody here but us. Call when there is somebody.  `[your_fathers_man_kabir_001]`
 
@@ -979,23 +979,23 @@
 6. Evening, and the gold comes back into the walls.  `[the_storyteller_006]`
 7. None of it would fit her. She has looked.  `[the_storyteller_007]`
 8. The gate is shut. The song goes on without you.  `[the_storyteller_008]`
-9. Iqbal’s garage is seized for a debt he never explained. All he saved for you is the brass anklet you were found with.  `[the_storyteller_009]`
+9. Rahim’s garage is seized for a debt he never explained. All he saved for you is the brass anklet you were found with.  `[the_storyteller_009]`
 10. Behind the bars, the water goes on down. So does the song.  `[the_storyteller_010]`
 11. Nobody came. You get up anyway.  `[the_storyteller_011]`
 12. He turns round once. Nobody saw.  `[the_storyteller_012]`
 13. Dheradhun, twenty-four years ago  `[the_storyteller_013]`
 14. Nobody had wanted a child. She had been told so every day.  `[the_storyteller_014]`
 15. So she left you where the city leaves what it does not want.  `[the_storyteller_015]`
-16. Iqbal mended bicycles. He had room for one more broken thing.  `[the_storyteller_016]`
+16. Rahim mended bicycles. He had room for one more broken thing.  `[the_storyteller_016]`
 17. He taught you to listen to a machine before you touch it.  `[the_storyteller_017]`
 18. He never said where he found you. You never asked.  `[the_storyteller_018]`
-19. Page one: Iqbal, garage. Paid three times over, and still owing.  `[the_storyteller_019]`
+19. Page one: Rahim, garage. Paid three times over, and still owing.  `[the_storyteller_019]`
 20. Eleven families, one handwriting, thirty years.  `[the_storyteller_020]`
-21. Tara, driver. Owed: eight years. She reads it twice.  `[the_storyteller_021]`
+21. Ira, driver. Owed: eight years. She reads it twice.  `[the_storyteller_021]`
 22. A column with no sums in it. Only the word “Below”.  `[the_storyteller_022]`
 23. The oldest entry is twenty-four years old. One child. No price.  `[the_storyteller_023]`
 24. The song comes up the stair  `[the_storyteller_024]`
-25. Iqbal’s anklet is warm in your hand  `[the_storyteller_025]`
+25. Rahim’s anklet is warm in your hand  `[the_storyteller_025]`
 26. Dheradhun at the top, Neeche at the foot  `[the_storyteller_026]`
 27. Every stall has a scale, and none of them is for weighing food.  `[the_storyteller_027]`
 28. From up here the lanterns look like stars that somebody has to refill.  `[the_storyteller_028]`
@@ -1028,7 +1028,7 @@
 55. Forty shops that pay nobody to be left alone.  `[the_storyteller_055]`
 56. Cabs, lorries, nine garages and a newspaper.  `[the_storyteller_056]`
 57. One road, and he bought both ends of it.  `[the_storyteller_057]`
-58. Iqbal & Son. The bench is still Iqbal’s.  `[the_storyteller_058]`
+58. Rahim & Son. The bench is still Rahim’s.  `[the_storyteller_058]`
 59. And the corner where he was left.  `[the_storyteller_059]`
 60. Is this the house where anybody can come?  `[the_storyteller_060]`
 61. The notice comes down. The key is as long as your hand, and it turns.  `[the_storyteller_061]`
@@ -1055,7 +1055,7 @@
 82. The last lock was never a lock. It was somebody waiting to be answered.  `[the_storyteller_082]`
 83. Somebody has written one more word at the bottom of the page, in blue ink. Found.  `[the_storyteller_083]`
 84. Page one, in her hand. “A boy, two years old, brass ring on the left foot. Lost, not sold. Reward: everything.”  `[the_storyteller_084]`
-85. Under it, once a year, in Rane’s neat letters: “Looked for. Not found. Paid.” Twenty-four times.  `[the_storyteller_085]`
+85. Under it, once a year, in Bhairav’s neat letters: “Looked for. Not found. Paid.” Twenty-four times.  `[the_storyteller_085]`
 86. For a moment nothing. Then the whole room takes a breath, and the water starts to leave.  `[the_storyteller_086]`
 87. A wheel for letting the water out. Somebody has taken its handle away.  `[the_storyteller_087]`
 88. House keys. Thousands of them. Every one is somebody’s front door.  `[the_storyteller_088]`
@@ -1067,7 +1067,7 @@
 94. You have the whole of it now. Sing.  `[the_storyteller_094]`
 95. You have {…} of the last line. Who else heard her?  `[the_storyteller_095]`
 96. It wants the last line. Whoever found you may know it, or heard her sing, or bought what she sold.  `[the_storyteller_096]`
-97. Iqbal signs. He does not read it.  `[the_storyteller_097]`
+97. Rahim signs. He does not read it.  `[the_storyteller_097]`
 98. The steps of the well. The tea comes out of a petrol flask  `[the_storyteller_098]`
 99. She was nineteen. A sick father, and four hundred rupees from a man with a cane  `[the_storyteller_099]`
 100. Something hums, a long way down. They both look at the gate  `[the_storyteller_100]`

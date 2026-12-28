@@ -1,11 +1,11 @@
-// What Hedzi has bought to wear. You try a thing on by standing in front of it; it is his once it is paid for; and nobody walks
+// What Viraj has bought to wear. You try a thing on by standing in front of it; it is his once it is paid for; and nobody walks
 // out of the shop in what is not. Pure logic: no rendering, no DOM.
 import { inRoom } from '../world/showroom-plan.js';
 import { SHOPS, gearOf, lookOf } from '../world/wardrobe-plan.js';
 import { rupees } from './works.js';
 
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), SAYS = ['Try it on. Trying is free. Looking at yourself for that long is also free, but try to hurry.', 'You are not a ninja. I am a tailor. We both have to pretend a little.', 'It breathes. You will not, not in the plates, but the cloth does.', 'Black is slimming. Black is also all I sell, and white, and one green.'];
-const MASTER = ['Hedzi! Four years in the same shirt, I have watched it from this window. Come in. Trying is free.', 'A suit does not make a man. It makes the other men stand up, which is nearly as good.', 'Shoulders first. If the shoulders are right, the rest is only cloth.', 'Your father, whoever he is, has broad shoulders. I have never been wrong about a shoulder.'], here = (p, m = 0) => SHOPS.find((s) => inRoom(p, s.room, m)) ?? null;
+const MASTER = ['Viraj! Four years in the same shirt, I have watched it from this window. Come in. Trying is free.', 'A suit does not make a man. It makes the other men stand up, which is nearly as good.', 'Shoulders first. If the shoulders are right, the rest is only cloth.', 'Your father, whoever he is, has broad shoulders. I have never been wrong about a shoulder.'], here = (p, m = 0) => SHOPS.find((s) => inRoom(p, s.room, m)) ?? null;
 export class Wardrobe {
   constructor() { this.looks = new Set(); this.gear = new Set(); this.on = new Set(); this.trial = null; this.trying = null; this.stars = 6; this.rest = 0; this.words = []; this.lines = []; this.cues = []; this.turn = 0; this.met = false; }
   get most() { return this.on.has('gears') ? 12 : 6; }

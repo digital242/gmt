@@ -9,7 +9,7 @@ import { steer } from './steer.js';
 
 const STILL = { x: 0, z: 0 }, NO = { sprint: false, walk: false, jump: false };
 /** The same body does for either of them, whichever one you are not playing. */
-const VOICE = { [PAL]: { up: 'I am up. Who saw that? Nobody saw that.', help: ['Up, brother. I have carried you home before.', 'Get up. You still owe me lunch.'] }, Tara: { up: 'I am up. I am up.', help: ['Up. You still owe me an engine.', 'On your feet, mechanic.'] }, Hedzi: { up: 'Still here.', help: ['Take my hand.', 'Up. I am not driving that car home.'] } };
+const VOICE = { [PAL]: { up: 'I am up. Who saw that? Nobody saw that.', help: ['Up, brother. I have carried you home before.', 'Get up. You still owe me lunch.'] }, Ira: { up: 'I am up. I am up.', help: ['Up. You still owe me an engine.', 'On your feet, mechanic.'] }, Viraj: { up: 'Still here.', help: ['Take my hand.', 'Up. I am not driving that car home.'] } };
 export class Companion {
   constructor(col, arena) { this.col = col; this.arena = arena; this.ctrl = new Controller(col); this.ctrl.setStage('adult'); this.f = new Fighter(this.ctrl, { side: 'us', name: PAL, max: MIGHT.max, power: MIGHT.power, heal: 9 }); this.rng = makeRng(24, 7); this.here = false; this.mode = 'follow'; this.i = 0; this.stuck = 0; this.bend = 1; this.cool = 1; this.words = []; this.behind = 0; this.t = 0; this.acc = 0; this.going = false; }
   get pos() { return this.ctrl.pos; }
@@ -26,7 +26,7 @@ export class Companion {
     if (this.mode === 'ride') { if (w.riding) { this.last = w.riding; Object.assign(c.pos, w.riding.pos); c.yaw = w.riding.yaw; c.vel.x = w.riding.vel.x; c.vel.z = w.riding.vel.z; this.i = w.trail.end; return; } this.#getOut(w); }
     if (this.mode === 'away') { this.i = w.trail.end; if (this.#move(dt, this.to, 'run') < 2.3 || (this.d > 14 && !this.#seen(this.pos, w)) || this.d > 55) this.leave(); return; }
     if (this.mode === 'replay') return this.#replay(dt, w);
-    if (f.state === 'out') { this.mode = 'follow'; f.update(dt, STILL, NO); if (f.t > 6) { f.revive(f.max * 0.5); this.words.push((VOICE[f.name] ?? VOICE.Hedzi).up); } return; }
+    if (f.state === 'out') { this.mode = 'follow'; f.update(dt, STILL, NO); if (f.t > 6) { f.revive(f.max * 0.5); this.words.push((VOICE[f.name] ?? VOICE.Viraj).up); } return; }
     if (!f.free) return f.update(dt, STILL, NO, { watch: this.foe ? f.angle(this.foe.f) : undefined, target: this.foe?.f, light: this.more > 0 && this.more-- > 0 });
     if (w.riding) return this.#board(dt, w);
     if (w.hero.state === 'out' && this.d < 30) return this.#help(dt, w);
@@ -72,7 +72,7 @@ export class Companion {
   #getOut(w) { this.mode = 'follow'; const q = this.last?.exit?.(w.hero.pos); if (q) { this.ctrl.teleport(q.x, q.z, this.last.yaw); this.ctrl.pos.y = q.y; } else this.ctrl.teleport(w.hero.pos.x, w.hero.pos.z, w.hero.ctrl.yaw); this.i = w.trail.end; }
 
   // ------------------------------------------------------------------ trouble
-  #help(dt, w) { this.mode = 'help'; if (this.d > 1.15) return void this.#move(dt, w.hero.pos, 'sprint'); if (w.hero.t > 1.2) { this.ctrl.yaw = this.f.angle(w.hero); this.f.busy('help', 1.3, () => { if (w.hero.state === 'out') { w.hero.revive(w.hero.max * 0.45); this.words.push(this.rng.pick((VOICE[this.f.name] ?? VOICE.Hedzi).help)); } }); } this.#stay(dt, this.f.angle(w.hero)); }
+  #help(dt, w) { this.mode = 'help'; if (this.d > 1.15) return void this.#move(dt, w.hero.pos, 'sprint'); if (w.hero.t > 1.2) { this.ctrl.yaw = this.f.angle(w.hero); this.f.busy('help', 1.3, () => { if (w.hero.state === 'out') { w.hero.revive(w.hero.max * 0.45); this.words.push(this.rng.pick((VOICE[this.f.name] ?? VOICE.Viraj).help)); } }); } this.#stay(dt, this.f.angle(w.hero)); }
   #threat(w) { let best = null, cost = 12; for (const m of w.crew.men) { if (m.out || m.f.safe || (m.mind !== 'fight' && w.hero.ctrl.crouching) || (m.mind !== 'fight')) continue; const d = this.f.far(m.f); if (Math.abs(m.pos.y - this.pos.y) > 1.3 || Math.hypot(m.pos.x - w.hero.pos.x, m.pos.z - w.hero.pos.z) > 17) continue; const k = d + (w.hero.target === m.f ? 2.5 : 0) - (m.foe === this.f ? 1.5 : 0) - (m === this.foe ? 1 : 0); if (k < cost) { cost = k; best = m; } } return best; }
   #fight(dt, w, m) {
     const f = this.f, o = m.f, d = f.far(o), a = f.angle(o); this.foe = m; this.mode = 'fight'; this.ctrl.crouching = false; this.i = w.trail.end;

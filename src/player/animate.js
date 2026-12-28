@@ -1,4 +1,4 @@
-// Puts a body where its controller says and picks the pose. Everyone uses it: whoever you play, Tara, and Rane's men.
+// Puts a body where its controller says and picks the pose. Everyone uses it: whoever you play, Ira, and Bhairav's men.
 import { clamp, damp, wrapAngle } from '../core/math.js';
 import { poseOf } from './stances.js';
 

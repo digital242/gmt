@@ -1,5 +1,5 @@
-// Rane himself. He fences, he reads your name out of his book until your breath is gone, and he does not come alone. The feud
-// is the story round the fight: he takes Tara, waits at the well, loses, and tells you something. Pure logic: no rendering, no DOM.
+// Bhairav himself. He fences, he reads your name out of his book until your breath is gone, and he does not come alone. The feud
+// is the story round the fight: he takes Ira, waits at the well, loses, and tells you something. Pure logic: no rendering, no DOM.
 import { PAL } from '../story/pal.js';
 import { clamp, wrapAngle } from '../core/math.js';
 import { Controller } from '../player/controller.js';
@@ -11,13 +11,13 @@ const STILL = { x: 0, z: 0 }, NO = { sprint: false, walk: false, jump: false }, 
 export const LIFE = 240, PARTS = [160, 80, 1];
 /** What he strings together, by how far the fight has got. */
 const LINES = [[['thrust'], ['cut', 'recut'], ['cut', 'thrust']], [['cut', 'recut', 'thrust'], ['thrust'], ['judge']], [['cut', 'recut', 'cut', 'thrust'], ['judge'], ['thrust', 'recut'], ['recut', 'judge']]];
-const TAUNT = ['You fight like a man who was taught with a newspaper.', 'Every blow, I write it down.', 'Iqbal guarded his left side too.', 'Is that all he bought with my money?'];
+const TAUNT = ['You fight like a man who was taught with a newspaper.', 'Every blow, I write it down.', 'Rahim guarded his left side too.', 'Is that all he bought with my money?'];
 
 /** What makes him him. Somebody else with a bar of his own only has to bring a different one of these. */
-const RANE = { name: 'Rane', model: 'rane', weapon: 'cane', last: 'blade', style: 'fencer', life: LIFE, parts: PARTS, power: 0.72, lines: LINES, taunts: TAUNT, ring: RING, home: { x: 0.2, z: 21.8 }, high: { x: 1.6, z: 23.4 }, wait: { x: RING.x, z: 21.5 }, reads: true, gap: [1.9, 2.0, 1.25], guard: [0.3, 0.38, 0.45], leash: 34, down: ['Get up. You are not worth anything to me asleep.', 'Write that down too.'], run: 'Run. She stays here.', below: 'Climb out. I have all evening.', above: 'Come down. I do not argue with roofs.', turns: ['Enough manners. You two, earn something.', 'You have no idea what you are breaking.'] };
-export class Rane {
+const BHAIRAV = { name: 'Bhairav', model: 'rane', weapon: 'cane', last: 'blade', style: 'fencer', life: LIFE, parts: PARTS, power: 0.72, lines: LINES, taunts: TAUNT, ring: RING, home: { x: 0.2, z: 21.8 }, high: { x: 1.6, z: 23.4 }, wait: { x: RING.x, z: 21.5 }, reads: true, gap: [1.9, 2.0, 1.25], guard: [0.3, 0.38, 0.45], leash: 34, down: ['Get up. You are not worth anything to me asleep.', 'Write that down too.'], run: 'Run. She stays here.', below: 'Climb out. I have all evening.', above: 'Come down. I do not argue with roofs.', turns: ['Enough manners. You two, earn something.', 'You have no idea what you are breaking.'] };
+export class Bhairav {
   constructor(col, arena, crew, more = {}) {
-    const O = (this.o = { ...RANE, ...more }); this.col = col; this.arena = arena; this.crew = crew; this.boss = true; this.kind = O.model; this.spec = { model: O.model, weapon: O.weapon, cover: 0, big: false, moves: [] }; this.ctrl = new Controller(col); this.ctrl.setStage('guard');
+    const O = (this.o = { ...BHAIRAV, ...more }); this.col = col; this.arena = arena; this.crew = crew; this.boss = true; this.kind = O.model; this.spec = { model: O.model, weapon: O.weapon, cover: 0, big: false, moves: [] }; this.ctrl = new Controller(col); this.ctrl.setStage('guard');
     this.f = new Fighter(this.ctrl, { side: 'rane', name: O.name, max: O.life, power: O.power, armed: O.weapon ? 999 : 0, weapon: O.weapon, lungs: 6, style: O.style }); this.words = []; this.cues = []; this.reset();
   }
   get pos() { return this.ctrl.pos; }
@@ -44,7 +44,7 @@ export class Rane {
     if (Math.abs(h.pos.y - p.y) > 1.4) { this.chain = []; this.high = (this.high ?? 0) + dt; if (this.high > 4) { this.high = -14; this.#say(h.pos.y < p.y ? O.below : O.above); } return this.#go(dt, O.high, a, 2); } this.high = Math.min(0, this.high ?? 0);
     if (this.struck >= 3) { this.struck = 0; this.next = 0.35; f.wind = 100; const home = Math.atan2(RING.x - p.x, RING.z - p.z), back = a + Math.PI, side = Math.hypot(p.x - RING.x, p.z - RING.z) > RING.r - 3 ? home : back + (this.crew.rng() - 0.5) * 1.2; return f.dodge(side); } // nobody hits him four times running
     if (this.chain.length) { const n = this.chain[0], m = MOVES[n]; if (d < m.reach + m.step * 0.85) { this.chain.shift(); f.start(n, o); if (!this.chain.length) this.next = O.gap[this.part - 1] + this.crew.rng() * 0.8; return f.update(dt, STILL, NO, { watch: a }); } return this.#go(dt, o.pos, a, this.part === 3 ? 4.4 : 3.6); }
-    if (O.reads && this.part > 1 && this.read <= 0 && d > 3 && !h.down) { this.read = this.part === 2 ? 12 : 15; this.cues.push('read'); this.#say(['Hedzi. Found at the gate. No name, no price.', 'Hedzi. Owing since birth.', 'Hedzi. Nine years old. One breakfast, daily.'][this.said++ % 3]); f.busy('read', 4.2, () => { this.cues.push('shut'); this.next = 0.2; }); return f.update(dt, STILL, NO, { watch: a }); }
+    if (O.reads && this.part > 1 && this.read <= 0 && d > 3 && !h.down) { this.read = this.part === 2 ? 12 : 15; this.cues.push('read'); this.#say(['Viraj. Found at the gate. No name, no price.', 'Viraj. Owing since birth.', 'Viraj. Nine years old. One breakfast, daily.'][this.said++ % 3]); f.busy('read', 4.2, () => { this.cues.push('shut'); this.next = 0.2; }); return f.update(dt, STILL, NO, { watch: a }); }
     // Your blow is coming: he sees it as often as not.
     if (h.state !== 'attack') this.eyed = false; else if (!this.eyed && !h.landed && h.target === f && d < 2.4 && this.cover <= 0) { this.eyed = true; if (this.crew.rng() < O.guard[this.part - 1] && !h.move.breaks) this.cover = 0.5; } if (this.cover > 0 && d < 3) return f.update(dt, STILL, NO, { watch: a, guard: true });
     if (this.next <= 0 && this.crew.men.some((m) => m !== this && !m.out && m.f.state === 'attack' && m.f.target === o)) this.next = 0.7; // he waits for his men to finish: it is a matter of manners
@@ -68,7 +68,7 @@ export class Feud {
   /** w: { hero, who, torn, hired, with (is she here), riding, fighting, busy } */
   update(dt, w) {
     this.t += dt; const h = w.hero, p = h.pos, low = isBelow(p.x, p.z, p.y), street = !low && Math.abs(p.y - groundHeight(p.x, p.z, p.y)) < 1.2;
-    if (this.stage === 'quiet') { this.calm = w.torn === 5 && w.hired && w.who === 'veer' && street && !w.riding && !w.fighting && !w.busy && h.free ? this.calm + dt : 0; if (this.calm > 9) { this.stage = 'leaves'; this.t = 0; this.words.push([PAL, 'Five books, and nobody has come to complain. I do not like it.'], [PAL, 'Stay here. I will fetch the car, and Tara. If it starts, we are celebrating.']); } }
+    if (this.stage === 'quiet') { this.calm = w.torn === 5 && w.hired && w.who === 'veer' && street && !w.riding && !w.fighting && !w.busy && h.free ? this.calm + dt : 0; if (this.calm > 9) { this.stage = 'leaves'; this.t = 0; this.words.push([PAL, 'Five books, and nobody has come to complain. I do not like it.'], [PAL, 'Stay here. I will fetch the car, and Ira. If it starts, we are celebrating.']); } }
     else if (this.stage === 'leaves' && this.t > 7.5 && !w.riding) { this.stage = 'gone'; this.t = 0; this.cues.push('leave'); }
     else if (this.stage === 'gone' && this.t > 13 && !w.riding && !w.with) { this.stage = 'waits'; this.t = 0; this.cues.push('car', 'call'); }
     else if (this.stage === 'waits') { if (this.t > 24) { this.t = 0; this.cues.push('call'); } if (street && !w.riding && w.who === 'veer' && h.free && h.ctrl.grounded && p.z > 18 && Math.hypot(p.x - 0.4, p.z - 27) < 9) { this.stage = 'scene'; this.t = 0; this.cues.push('scene'); } }
@@ -77,10 +77,10 @@ export class Feud {
   begin() { this.stage = 'fight'; this.t = 0; this.rane.fight(); this.crew.truce = 0; }
   won() { this.stage = 'fallen'; this.t = 0; }
   ended() { this.stage = 'after'; this.t = 0; }
-  /** Iqbal, when he is asked. */
-  ask() { this.stage = 'done'; this.asked = true; this.words.push(['Hedzi', 'What did I cost?'], ['Iqbal', 'Everything I had. It was cheap.'], ['Iqbal', 'He came when you were nine. I signed what he put in front of me. I would have signed the sky.'], ['Hedzi', 'He says I have a father. In the city.'], ['Iqbal', 'I found you with a brass ring on your foot and nobody’s coat round you. That is all I know about your father.'], ['Hedzi', 'I am going to find him.'], ['Iqbal', 'I know. Not angry, Hedzi. Angry men owe everybody. Go when you are ready, and go in a good shirt.']); }
+  /** Rahim, when he is asked. */
+  ask() { this.stage = 'done'; this.asked = true; this.words.push(['Viraj', 'What did I cost?'], ['Rahim', 'Everything I had. It was cheap.'], ['Rahim', 'He came when you were nine. I signed what he put in front of me. I would have signed the sky.'], ['Viraj', 'He says I have a father. In the city.'], ['Rahim', 'I found you with a brass ring on your foot and nobody’s coat round you. That is all I know about your father.'], ['Viraj', 'I am going to find him.'], ['Rahim', 'I know. Not angry, Viraj. Angry men owe everybody. Go when you are ready, and go in a good shirt.']); }
   goal(w) {
-    const s = this.stage; if (s === 'gone') return { head: 'Tara has gone for the car', sub: 'She said to stay here' }; if (s === 'waits') return { head: 'That is her horn', sub: 'It does not stop', at: { x: 0.4, z: 27 } }; if (s === 'fight') { const r = this.rane; return { head: ['Rane', 'Rane, and two of his', 'Rane has drawn a blade'][r.part - 1], sub: r.reading ? 'He is reading your breath away. Hit him' : r.part === 1 ? 'Gold: guard. Heavy blows go through his' : r.part === 2 ? 'When he opens the book, get to him' : 'Red: get out of the way' }; } if (s === 'after') return { head: 'What did you cost?', sub: 'Ask Iqbal', at: w.iqbal }; return null;
+    const s = this.stage; if (s === 'gone') return { head: 'Ira has gone for the car', sub: 'She said to stay here' }; if (s === 'waits') return { head: 'That is her horn', sub: 'It does not stop', at: { x: 0.4, z: 27 } }; if (s === 'fight') { const r = this.rane; return { head: ['Bhairav', 'Bhairav, and two of his', 'Bhairav has drawn a blade'][r.part - 1], sub: r.reading ? 'He is reading your breath away. Hit him' : r.part === 1 ? 'Gold: guard. Heavy blows go through his' : r.part === 2 ? 'When he opens the book, get to him' : 'Red: get out of the way' }; } if (s === 'after') return { head: 'What did you cost?', sub: 'Ask Rahim', at: w.iqbal }; return null;
   }
   /** Half way to him is not remembered as a place, only as a fact: she is gone, and in a moment you hear the horn. */
   load(q) { Object.assign(this, { stage: 'quiet', asked: false, t: 0, calm: 0, words: [], cues: [] }); this.rane.leave(); if (!q) return; this.asked = !!q.asked; this.stage = q.stage; if (q.stage === 'leaves') this.stage = 'quiet'; if (q.stage === 'waits') this.again(); }

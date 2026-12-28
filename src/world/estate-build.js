@@ -32,7 +32,7 @@ export function workShell(out, sw, fw, l, lo, base, top, colr, trim) {
   // Oil on the floor, two worn wheel tracks and the yellow lines of the first bay.
   for (const [x, z, r] of [[24.2, 42.0, 0.7], [25.8, 42.7, 0.4], [21.9, 44.9, 0.35], [24.6, 47.2, 0.55], [20.6, 41.4, 0.3]]) D.poly('dark', Array.from({ length: 12 }, (_, i) => { const a = -(i / 12) * 6.2832, k = r * (0.75 + 0.35 * hash2(i, x * 9, 3)); return [x + Math.cos(a) * k, F + 0.006, z + Math.sin(a) * k * 0.8]; }), [0, 1, 0], 0x3a332c);
   for (const z of [40.55, 43.85]) D.poly('paint', [[20.9, F + 0.008, z + 0.05], [28.9, F + 0.008, z + 0.05], [28.9, F + 0.008, z - 0.05], [20.9, F + 0.008, z - 0.05]], [0, 1, 0], 0xc99a2c, 0.8);
-  // The bench, and Iqbal's tools on the board above it.
+  // The bench, and Rahim's tools on the board above it.
   const bx = x0 + t, bz0 = 40.2, bz1 = 43.1; D.box('wood', bx, F + 0.78, bz0, bx + 0.72, F + 0.86, bz1, 0x7a5532, { skip: '' }); for (const z of [bz0 + 0.1, bz1 - 0.2]) for (const x of [bx + 0.06, bx + 0.56]) D.box('wood', x, F, z, x + 0.1, F + 0.78, z + 0.1, WOOD); D.box('wood', bx + 0.04, F + 0.2, bz0 + 0.1, bx + 0.66, F + 0.24, bz1 - 0.1, 0x5a3c24, { skip: '' }); solid(out, bx, F, bz0, bx + 0.72, F + 0.86, bz1, true);
   D.box('metal', bx + 0.42, F + 0.86, 42.5, bx + 0.62, F + 1.02, 42.75, 0x4a5a6a, { skip: '' }); D.box('metal', bx + 0.62, F + 0.92, 42.52, bx + 0.74, F + 1.04, 42.73, 0x5a6a7a, { skip: '' }); D.rod('metal', [bx + 0.7, F + 0.95, 42.45], [bx + 0.7, F + 0.95, 42.82], 0.012, STEEL, 6);
   for (let i = 0; i < 5; i++) D.lathe('paint', bx + 0.2 + (i % 2) * 0.12, F + 0.24, bz0 + 0.4 + i * 0.36, [[0.09, 0], [0.09, 0.22], [0.03, 0.26], [0.03, 0.3], [0, 0.3]], [0x9c2f22, 0x1f4f57, 0xc99a2c, 0x3a5f3a, 0x6a6a6a][i], 10); D.lathe('clay', bx + 0.3, F + 0.86, 41.6, [[0.1, 0], [0.14, 0.03], [0.14, 0.05]], 0x3a3632, 12);
@@ -54,7 +54,7 @@ export function workShell(out, sw, fw, l, lo, base, top, colr, trim) {
   }
   for (const [x, y, z] of estateLamps().slice(0, 3)) { D.rod('dark', [x, y + 0.2, z], [x, lid, z], 0.008, 0x1c1a19, 4); D.lathe('metal', x, y + 0.08, z, [[0.24, 0], [0.12, 0.1], [0.03, 0.16]], 0x2f6a62, 14); bulb(D, x, y - 0.03, z, 1.2, 0xffd9a0); }
   // The name over the door. The second half of it is new.
-  out.signs.push({ text: 'IQBAL & SON MOTOR WORKS', at: fw.at(fw.len / 2, base + 3.4, 0.16), n: fw.n, w: 7.4, h: 0.86, bg: '#1f4f57', fg: '#f4e3bd' }); if (ESTATE.sign) for (let i = 0; i <= 22; i++) for (const v of [base + 2.9, base + 3.9]) { const [x, y, z] = fw.at(fw.len / 2 - 3.85 + i * 0.35, v, 0.22); bulb(D, x, y, z, 0.75, [0xffc873, 0xff8a4a, 0xffe2a0][i % 3]); }
+  out.signs.push({ text: 'RAHIM & SON MOTOR WORKS', at: fw.at(fw.len / 2, base + 3.4, 0.16), n: fw.n, w: 7.4, h: 0.86, bg: '#1f4f57', fg: '#f4e3bd' }); if (ESTATE.sign) for (let i = 0; i <= 22; i++) for (const v of [base + 2.9, base + 3.9]) { const [x, y, z] = fw.at(fw.len / 2 - 3.85 + i * 0.35, v, 0.22); bulb(D, x, y, z, 0.75, [0xffc873, 0xff8a4a, 0xffe2a0][i % 3]); }
 }
 
 // ------------------------------------------------------------------ the garage of the haveli

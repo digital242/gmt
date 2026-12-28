@@ -35,7 +35,7 @@ export const RAISED = {
   len: 34,
   // The nights fall when somebody has to be older on the other side of them.
   nights: { teen: 22.3, grown: 28 },
-  say: [[4.5, 'say', 'Iqbal', 'Now who leaves a song sitting in the dust?'], [7.6, 'say', 'Iqbal', 'Come. You are mine now, then.'], [11.2, 'cap', 'Iqbal mended bicycles. He had room for one more broken thing.', 5], [17.6, 'cap', 'He taught you to listen to a machine before you touch it.', 4.2], [23.4, 'cap', 'He never said where he found you. You never asked.', 4], [28.6, 'cue', 'years'], [30.3, 'say', 'Iqbal', 'This was on your foot the day I found you. I should have said so sooner.']],
+  say: [[4.5, 'say', 'Rahim', 'Now who leaves a song sitting in the dust?'], [7.6, 'say', 'Rahim', 'Come. You are mine now, then.'], [11.2, 'cap', 'Rahim mended bicycles. He had room for one more broken thing.', 5], [17.6, 'cap', 'He taught you to listen to a machine before you touch it.', 4.2], [23.4, 'cap', 'He never said where he found you. You never asked.', 4], [28.6, 'cue', 'years'], [30.3, 'say', 'Rahim', 'This was on your foot the day I found you. I should have said so sooner.']],
   sky: (t) => steps([[8, 0.17], [11.4, 1.5], [14, 2.45], [16.8, 3.5], [19.6, 4.45], [22.3, 5.5], [25.1, 6.45], [28, 7.5], [33.2, 8.83]], t),
   /** from: where the baby sits at the gate. */
   at(t, from) {

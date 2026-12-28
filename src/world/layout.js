@@ -131,12 +131,12 @@ function buildLots() {
     l.stairs = l.kind === 'house' && l.floors <= 2 && rng.chance(0.3);
     if (cx > 12 && cx < 34 && cz > 39 && cz < 60 && l.face === 'N') l.garageCandidate = true;
   });
-  // Iqbal's garage: the chowk-facing plot nearest its marker.
+  // Rahim's garage: the chowk-facing plot nearest its marker.
   const g = lots.reduce((m, l) => (Math.hypot(l.cx - GARAGE.x, l.z0 - GARAGE.z) < Math.hypot(m.cx - GARAGE.x, m.z0 - GARAGE.z) ? l : m));
   Object.assign(g, { kind: 'house', shop: false, garage: true, floors: 2, stairs: false, color: 0x9fb3c4 });
   // The gym: a walk-in ground floor on the east side of the chowk, once the years have passed.
   Object.assign(lots.find((l) => l.face === 'W' && l.x0 > 36 && l.x0 < 37 && l.z0 < 3.7 && l.z1 > 3.7), { kind: 'house', shop: false, gym: true, floors: 3, stairs: false, color: 0xe8d8b8 });
-  // Libaas, the clothes shop: across the lane from Iqbal's door.
+  // Libaas, the clothes shop: across the lane from Rahim's door.
   Object.assign(lots.find((l) => l.face === 'W' && l.x0 > 36 && l.x0 < 37 && l.z0 < 44 && l.z1 > 45), { kind: 'house', shop: false, wear: true, floors: 2, stairs: false, color: 0xe9d3b4 });
   // The haveli: eight plots on the west side of the chowk under one roof. One of them carries the whole house; the others keep their numbers, so nothing else in the city moves.
   const grand = lots.filter((l) => l.cx > HAVELI.x0 && l.cx < HAVELI.x1 && l.cz > HAVELI.z0 && l.cz < HAVELI.z1); for (const l of grand) Object.assign(l, { kind: 'gone', stairs: false, shop: false });

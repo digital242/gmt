@@ -7,11 +7,11 @@ import { BEAT, REPS, SHAPES, Training } from '../src/story/gym.js';
 import { STATIONS, indoors } from '../src/world/gym-plan.js';
 
 const from = { x: 0, z: 16.8 }, dist = (a, b, n) => Math.hypot(...Array.from({ length: n }, (_, i) => a[i] - b[i]));
-for (const [name, part] of [['left on the heap', LEFT], ['raised by Iqbal', RAISED]]) test(`${name}: one camera move with no cut in it, and it always looks at something`, () => {
+for (const [name, part] of [['left on the heap', LEFT], ['raised by Rahim', RAISED]]) test(`${name}: one camera move with no cut in it, and it always looks at something`, () => {
   let was = part.at(0, from).cam; for (let t = 1 / 60; t <= part.len; t += 1 / 60) { const c = part.at(t, from).cam; assert.ok(c.every(Number.isFinite)); assert.ok(dist(c, was, 3) < 0.35, `the camera leaps ${dist(c, was, 3).toFixed(2)} m at ${t.toFixed(1)}`); assert.ok(dist(c, c.slice(3), 3) > 0.6, `too close at ${t.toFixed(1)}`); was = c; }
   for (const [t] of part.say) assert.ok(t < part.len);
 });
-test('Iqbal lifts him, walks him home without a jump, and the camera keeps him in front of it', () => {
+test('Rahim lifts him, walks him home without a jump, and the camera keeps him in front of it', () => {
   let was = RAISED.at(0, from).iqbal; for (let t = 1 / 60; t < 15.5; t += 1 / 60) { const f = RAISED.at(t, from), i = f.iqbal; assert.ok(Math.hypot(i.x - was.x, i.z - was.z) < 0.12); was = i; if (t > 4 && t < 13) { const [x, , z, lx, , lz] = f.cam, d = Math.hypot(lx - x, lz - z), a = ((i.x - x) * (lx - x) + (i.z - z) * (lz - z)) / d; assert.ok(a > 0.8, `he is ${a.toFixed(1)} m in front of the camera at ${t.toFixed(1)}`); } }
 });
 test('he is a baby, a boy, a teenager and a man in that order, and only one of them at a time', () => { const seen = []; for (let t = 0; t <= RAISED.len; t += 0.1) { const f = RAISED.at(t, from); if (t > 14.8 && t < 15.6) { const [x, , z, lx, , lz] = f.cam; assert.ok((f.iqbal.x - x) * (lx - x) + (f.iqbal.z - z) * (lz - z) < 0, 'the baby is carried out of the picture before the boy is in it'); f.baby = null; } const who = [f.baby && 'baby', f.child?.who, f.grown && 'man'].filter(Boolean); assert.ok(who.length <= 1, `${who} at ${t}`); if (who[0] && seen.at(-1) !== who[0]) seen.push(who[0]); } assert.deepEqual(seen, ['baby', 'veer_boy', 'veer_teen', 'man']); });

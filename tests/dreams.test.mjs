@@ -12,7 +12,7 @@ import { DREAMS } from '../src/world/showroom-plan.js';
 
 const H = 1 / 60, W = (o = {}) => ({ pos: { x: 0, y: 0, z: 40 }, two: false, riding: null, v: 0, works: new Works(), jobs: 0, open: true, busy: false, done: 0, ...o }), ship = (x = 0, z = 377, yaw = Math.PI / 2) => { const y = new Yacht('makara', new CollisionWorld(), x, z, yaw, 'y'); y.block(false); y.settle(); return y; };
 test('after the second mission, not before, and only once: a car, a buggy, a bike and a ship', () => {
-  const c = new Collection(); c.update(0.1, W({ done: 1 })); assert.equal(c.owned.size, 0); c.update(0.1, W({ done: 2, busy: true })); assert.equal(c.owned.size, 0, 'not in the middle of a fight'); c.update(0.1, W({ done: 2 })); assert.deepEqual([...c.owned].sort(), ['jambavan', 'kalki', 'makara', 'sheshnag']); assert.equal(c.cues.filter((q) => q[0] === 'dreams').length, 1); assert.ok(c.words.some(([who]) => who === 'Iqbal'));
+  const c = new Collection(); c.update(0.1, W({ done: 1 })); assert.equal(c.owned.size, 0); c.update(0.1, W({ done: 2, busy: true })); assert.equal(c.owned.size, 0, 'not in the middle of a fight'); c.update(0.1, W({ done: 2 })); assert.deepEqual([...c.owned].sort(), ['jambavan', 'kalki', 'makara', 'sheshnag']); assert.equal(c.cues.filter((q) => q[0] === 'dreams').length, 1); assert.ok(c.words.some(([who]) => who === 'Rahim'));
   c.cues.length = 0; c.update(0.1, W({ done: 3 })); assert.equal(c.cues.filter((q) => q[0] === 'dreams').length, 0); const d = new Collection(); d.load(JSON.parse(JSON.stringify(c.save()))); assert.ok(d.has('makara')); for (const q of DREAMS) assert.ok(SPEC[q.kind], q.id);
 });
 test('the ship floats, goes ahead and astern, never runs aground, never goes under a bridge, and stays on the chart', () => {

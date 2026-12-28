@@ -28,24 +28,25 @@ A realistic, warm, slightly stylised India of about 2005. Golden dust in the tow
 
 ### 3. The people
 
-- **Hedzi** (Mayabhai), the hero, about 24. Slim at first, then normal, then muscular, depending on his training. Curly black hair, moustache, crimson cloak, wrapped forearms, black trousers, boots. Playable as a baby, at nine, at fifteen and grown up.
-- **Iqbal**, the old mechanic who found him in a bin and raised him.
-- **Tara**, 27, a driver who owes the villain eight years. Fast, sharp, loyal. Also playable.
-- **Rane**, who writes down everybody's debts. Silver cane with a blade in it.
-- **Kesari**, Hedzi's father, a mafia lord at the top of Kesari Tower, with a lion for a sign.
-- **Asha** (Maai), Hedzi's mother, whose lullaby comes up through the stepwell.
-- **Kabir** and **Munni**, friends from childhood. **Nargis**, who runs the cinema lanes. **Meera, Zoya** and **Anaya**, who may fall in love with him. **Moti, Pari, Salim** and the masked **watchman** in Neeche. **Gabbar**, who owns the weapon shops.
+- **Viraj** (Mayabhai), the hero, about 24. Slim at first, then normal, then muscular, depending on his training. Brown hair to the ears, short beard, brown leather jacket over a cream shirt, dark denim, boots; or an indigo cloak and wrapped forearms. Playable as a baby, at nine, at fifteen and grown up.
+- **Kartik Rathod**, his best friend since nine: broad, dark, bearded, always beside him. Also playable.
+- **Rahim**, the old mechanic who found him in a bin and raised him. White beard, blue overalls.
+- **Ira**, 27, a driver who owes the villain eight years. Fast, sharp, loyal. Dark bob, ochre jacket.
+- **Bhairav**, who writes down everybody's debts. Long greying hair, a scar through one brow, a bottle-green coat edged with gold, a silver cane with a blade in it.
+- **Kesari**, Viraj's father, a mafia lord at the top of Kesari Tower, with a lion for a sign. White suit, amber glasses.
+- **Asha** (Maai), Viraj's mother, whose lullaby comes up through the stepwell.
+- **Sameer** and **Gudiya**, friends from childhood. **Nargis**, who runs the cinema lanes. **Meera, Zoya** and **Anaya**, who may fall in love with him. **Moti, Pari, Salim** and the masked **watchman** in Neeche. **Gabbar**, who owns the weapon shops.
 - About 45 kinds of ordinary people with jobs, clothes, working hours and homes: milkmen, clerks, students, nurses, porters, police, soldiers, fishermen, tourists, sweepers, priests, imams. They come out of their doors in the morning, go to work and go home at night.
 
 ### 4. The story
 
-1. **The bin.** A mother leaves a baby in a bin near a stepwell. Something sings under the ground. Iqbal carries the child home.
-2. **Nine years old.** Lessons with a bicycle, a kite on a roof, and Rane coming to collect money for "the expense".
-3. **Fifteen.** Iqbal teaches him to fight, with a rolled-up newspaper.
-4. **Twenty-four years later.** Rane has seized the garage. Tara nearly runs Hedzi over. He hears that her engine knocks and mends it. On the steps of the well, over tea from a petrol flask, they tell each other how they got here.
+1. **The bin.** A mother leaves a baby in a bin near a stepwell. Something sings under the ground. Rahim carries the child home.
+2. **Nine years old.** Lessons with a bicycle, a kite on a roof, and Bhairav coming to collect money for "the expense".
+3. **Fifteen.** Rahim teaches him to fight, with a rolled-up newspaper.
+4. **Twenty-four years later.** Bhairav has seized the garage. Ira nearly runs Viraj over. He hears that her engine knocks and mends it. On the steps of the well, over tea from a petrol flask, they tell each other how they got here.
 5. **The ledgers.** Five streets, five books. They tear them up.
 6. **The garage and the haveli.** He mends engines, burns other people's debts or writes them down, buys a ruin and rebuilds it.
-7. **Rane** takes Tara to the stepwell. A fight in three parts. Rane is beaten, not killed.
+7. **Bhairav** takes Ira to the stepwell. A fight in three parts. Bhairav is beaten, not killed.
 8. **Kharghar.** Over the bridge to a city of millions. The lion on the wall is the one on his coin. He works his way up the tower to his father, fights him, forgives him, and they start an empire together that takes money from nobody.
 9. **Neeche.** Down the stepwell to a city of lanterns where debts are bought and sold. Three seals, a palace that never sleeps, and a song that has always stopped one line too early. His mother has been singing it for twenty-four years.
 10. **The end (later).** A film of what he earned and built, over the living city.
@@ -55,7 +56,7 @@ Between missions the player gets ten free minutes to explore. There is also a mo
 ### 5. The world
 
 One map, about 6.7 by 6.2 km:
-- **Dheradhun**, the old walled town: bazaar, stepwell, Iqbal's garage, haveli, gym, beach.
+- **Dheradhun**, the old walled town: bazaar, stepwell, Rahim's garage, haveli, gym, beach.
 - **Kharghar**, the city: a downtown grid, Kesari Tower, showrooms, a hotel, a sea gate, a sea road with a promenade, a railway station, a port, an airport, a military base, slums, lakes, hills, 57 named streets.
 - The road, bridge, jungle, three villages, a mountain and a dirt track between and around them.
 - **Neeche**, under all of it: a tower of stairs, a river, a hanging district, black docks, a palace.
@@ -72,7 +73,7 @@ One map, about 6.7 by 6.2 km:
 
 **Vehicles:** super cars, vintage cars, super bikes, commuter bikes, scooters, rickshaws, jeeps, vans, buses, boats. Super bikes reach 250 km/h; ordinary bikes and cars reach 120. Bikes have a helmet camera, a tank camera, a low rear camera and a view from behind, and lean, wheelie and shake. Real engine recordings change with revs, load and gear.
 
-**Accidents:** weight and speed decide everything. Cars push, spin and pile up. Go too fast for a corner and the tyres let go, sooner in the rain. Damage makes engines weak and smoky; he can mend them. Whoever is hit hard by a vehicle falls and does not get up. If Hedzi is hit, or comes off his bike, he falls and always gets up again.
+**Accidents:** weight and speed decide everything. Cars push, spin and pile up. Go too fast for a corner and the tyres let go, sooner in the rain. Damage makes engines weak and smoky; he can mend them. Whoever is hit hard by a vehicle falls and does not get up. If Viraj is hit, or comes off his bike, he falls and always gets up again.
 
 **The law:** up to three stars now, five **later** for the military base. Stealing a vehicle is one star, and it goes out after a minute. Worse things give more, and stars do not fade while the police can see him. Police walk the streets and drive patrol cars, chase, get out and arrest. Caught means a cell: 30 seconds, or bail of Rs 50, whatever the stars.
 
@@ -99,7 +100,7 @@ One map, about 6.7 by 6.2 km:
 | E | Use, talk, get in, steal, buy |
 | Z / 1 | Next weapon / put it away |
 | M / P / B / Esc | Map / phone / save / menu |
-| V / O / X | Play as Tara / change clothes / throw a star |
+| V / O / X | Play as Ira / change clothes / throw a star |
 
 Gamepad and touch screens work too.
 

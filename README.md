@@ -8,22 +8,22 @@ A third-person, story-driven open world, built in phases on one persistent city.
 | --- | --- |
 | 1 | The streaming world, the district of Dheradhun, a child and a grown man to play, the camera, the Inter Bold interface |
 | 2 | Climbing, crouching, swimming, the Maharani car and the Bijlee motorbike |
-| 3 | Fighting, Rane's men at five street posts, and Tara, who hires you and fights beside you |
+| 3 | Fighting, Bhairav's men at five street posts, and Ira, who hires you and fights beside you |
 | 4 | The door at the bottom of the stepwell, the stair behind it, and Diya Ghat, the first district of Neeche, joined to the streets above without a break |
-| 5 | Iqbal & Son, a garage to win back and run; a ruined haveli to buy, rebuild and live in; and saving anywhere |
-| 6 | The years with Iqbal, played at nine and at fifteen in the old streets; Rane himself, who takes Tara and is fought where it all began |
-| 7 | The east gate, the road through the rock, and Kharghar: towers, crowds, traffic, robberies and accidents; and Hedzi's father, Devraj Kesari, at the top of his own tower, whom he beats, forgives, and builds an empire with |
+| 5 | Rahim & Son, a garage to win back and run; a ruined haveli to buy, rebuild and live in; and saving anywhere |
+| 6 | The years with Rahim, played at nine and at fifteen in the old streets; Bhairav himself, who takes Ira and is fought where it all began |
+| 7 | The east gate, the road through the rock, and Kharghar: towers, crowds, traffic, robberies and accidents; and Viraj's father, Devraj Kesari, at the top of his own tower, whom he beats, forgives, and builds an empire with |
 | 8 | The river gate, and four districts of Neeche behind it: Rang Bazaar, Jhoola, the black docks and the palace moat, with three seals to win; a map of the whole game with every side mission; a phone for cabs, deliveries and backup; two showrooms and a helmet shop; twelve more vehicles to own, six of them super bikes; ten commuter bikes and scooters in the traffic, which can be stolen; traffic police; and beaten enemies who drop money, weapons, car keys and odds and ends |
-| 9 | The inside of the palace: five rooms behind the door, the last line of the song to collect and to sing, a clerk, a flooded room, a stair that climbs out of the floor, a watchman, and Hedzi's mother; a clothes shop with fifteen outfits and five pieces of gear; a phone that looks and unlocks like one |
+| 9 | The inside of the palace: five rooms behind the door, the last line of the song to collect and to sing, a clerk, a flooded room, a stair that climbs out of the floor, a watchman, and Viraj's mother; a clothes shop with fifteen outfits and five pieces of gear; a phone that looks and unlocks like one |
 | 10 | One big country, about 6.5 by 6 km, drawn after a street map: Kharghar in 21 districts on curved streets, with a coast, a round bay, a sea link, lakes, hills, an airport, an airfield, a port and an island; Dheradhun grown out through its four gates to a beach; jungle, a mountain with a road over the top, three villages and a dirt track; more than 9,700 houses; traffic, people and cabs on every street; a black map with white roads, a mark you can set anywhere, and a blue line to follow; Thermodrain covers, gratings and billboards |
 | 11 | A life for the city: 45 kinds of people with jobs, hours and homes; days that go by, rain; the sea gate with its pigeons and ferries, a grand hotel, a railway station, a promenade by the sea and a beach; three temples, three mosques and three churches to sit in; two clubs and three bars; ten free minutes between missions, or no story at all |
-| 11, second part | Accidents by weight and speed: skids, spins, pile-ups, damage, and people who fall and do not get up; fights with any grown-up; police on foot and in cars, stars, arrest, cells and bail; four Gabbar Weapons Shops with twenty weapons and an armed owner; recorded engines, skids, sirens, shots and streets; helmet, tank and low cameras on bikes, 250 km/h on a super bike; wages for every mission, each higher than the last, and prices to match; the scene of how he met Tara; and children whom nothing in the game can hurt |
+| 11, second part | Accidents by weight and speed: skids, spins, pile-ups, damage, and people who fall and do not get up; fights with any grown-up; police on foot and in cars, stars, arrest, cells and bail; four Gabbar Weapons Shops with twenty weapons and an armed owner; recorded engines, skids, sirens, shots and streets; helmet, tank and low cameras on bikes, 250 km/h on a super bike; wages for every mission, each higher than the last, and prices to match; the scene of how he met Ira; and children whom nothing in the game can hurt |
 
 `docs/` holds every line of dialogue by character, with a name for each recording, and the complete prompt for the game.
 
-Phase 5 also brings lamps that light streets and rooms at night, sleeping to change the time of day, and a small marker over whatever you are asked to go to. Phase 4 also brought: the opening scene and the 24 years with Iqbal; Hedzi as the hero, at two, as a boy and as a grown man; three sets of clothes with cloaks that move; the gym, where his body changes; Meera, Zoya and Anaya; a new fighting style; five weapons with health and stamina bars; every vehicle in town to drive; and new lighting.
+Phase 5 also brings lamps that light streets and rooms at night, sleeping to change the time of day, and a small marker over whatever you are asked to go to. Phase 4 also brought: the opening scene and the 24 years with Rahim; Viraj as the hero, at two, as a boy and as a grown man; three sets of clothes with cloaks that move; the gym, where his body changes; Meera, Zoya and Anaya; a new fighting style; five weapons with health and stamina bars; every vehicle in town to drive; and new lighting.
 
-The story ends when Hedzi forgives his father and the two of them start the empire together, at the top of the tower in Kharghar. There is no chapter after that.
+The story ends when Viraj forgives his father and the two of them start the empire together, at the top of the tower in Kharghar. There is no chapter after that.
 
 Still to come, each only after approval:
 
@@ -91,10 +91,10 @@ Open the address it prints. `npm run build` writes the finished game to `dist`, 
 | In a cab: hurry the driver, stop here | hold Space, E | A, X | hold Brake, the gold button |
 | In a boat: go, slow, steer, cut the engine | W, S, A and D, Space | as in a car | as in a car |
 | Save on the spot | B | in the menu | in the menu |
-| Switch between Hedzi and Tara, once she has hired you | V | D-pad up | |
+| Switch between Viraj and Ira, once she has hired you | V | D-pad up | |
 | Change age, child or grown (preview) | T | | |
 | As a boy or a teenager: let the years go on | T | | |
-| Tear all five ledgers, so that Rane comes (preview) | N | | |
+| Tear all five ledgers, so that Bhairav comes (preview) | N | | |
 | Go straight to the end of the bridge to Kharghar (preview) | G | | |
 | Go straight to the river gate in Neeche; pressed again there, to the palace door with the song already learnt (preview) | U | | |
 | Rs 1,000 and the key to the garage (preview) | Y | | |
@@ -110,10 +110,10 @@ Press T to be grown, G to go to Kharghar, and Y a few times for money.
 1. **Crash.** Take a car, hold W and Shift, and turn hard: the tyres let go. Drive into another car: both are thrown off their course, dented and smoking. Stand beside a smoking car and press E to mend it.
 2. **Fall.** Ride a bike into a car. He goes over the bars, falls, and gets up. Stand in front of a fast car: the same.
 3. **Inside the car.** Get into any car and press C (on a phone, the camera button). Move the mouse to look round: the dials, the clock and the map are live, his hands turn the wheel, and at night the lines of light glow. Press C again for the bonnet, and again for behind.
-4. **The four black machines.** Mend Tara's car (mission 1), then tear up the first ledger (mission 2). Iqbal tells you what has come: Kalki, Jambavan and Sheshnag stand on the square beside the garage, and the Makara, a 45 metre yacht, lies at the jetty on the beach south of the town. Walk to the end of the jetty and press E; W, S, A and D sail her. On the phone, "Your vehicles" brings the three to you anywhere, and marks the ship on the map.
+4. **The four black machines.** Mend Ira's car (mission 1), then tear up the first ledger (mission 2). Rahim tells you what has come: Kalki, Jambavan and Sheshnag stand on the square beside the garage, and the Makara, a 45 metre yacht, lies at the jetty on the beach south of the town. Walk to the end of the jetty and press E; W, S, A and D sail her. On the phone, "Your vehicles" brings the three to you anywhere, and marks the ship on the map.
    - **The garage of the haveli.** Buy the haveli on the west side of the square. The long garage beside it, on the other side of the lane, is his too. Walk up to it and its shutters rise. Press E at the desk between the doors to bring every machine he owns home, each to its own place (the phone can do it as well). Get into one and it rolls out into the lane, nose to the door. Drive one in, get out, and the watchman puts it back. The yacht stays at her jetty.
    - **Weapons on the wall.** In a Gabbar Weapons Shop everything hangs on the walls with its price under it. Stand in front of a piece, look at it, and its card turns gold: E buys it, or a box for it if it is his already.
-   - **Libaas.** The clothes shop opposite Iqbal's garage: everyday clothes, a kurta and four suits. Stand by a stand and press E.
+   - **Libaas.** The clothes shop opposite Rahim's garage: everyday clothes, a kurta and four suits. Stand by a stand and press E.
    - **Turning somebody down.** When Meera, Zoya or Anaya comes to him, E talks and X turns her down (on a phone, the No button). She leaves and never follows him again.
    - **Pay.** Every car he mends pays Rs 100.
    - **The look of it.** Walk through the meadow at the horse farm (grass bends round his legs), stand on the beach, wait for rain in the city (the road shines), and walk under a street lamp at night. High, Medium and Low are in the settings.
@@ -123,13 +123,13 @@ Press T to be grown, G to go to Kharghar, and Y a few times for money.
 8. **A cell.** Stand still beside a policeman with a star. Wait 30 seconds in the cell, or press E and pay Rs 50.
 9. **Gabbar Weapons Shop.** Press M and choose "Weapon shops" in the legend. At the counter press E. Buy something, then right click to aim and left click to fire. Point it at Gabbar and see what happens.
 10. **Wages.** Finish any mission and read what it pays. The next one pays more.
-11. **How he met Tara.** Fix her car, then walk to the steps of the stepwell. She has tea.
+11. **How he met Ira.** Fix her car, then walk to the steps of the stepwell. She has tea.
 
 ## Play test of phase 11, about twenty-five minutes
 
 Press T to be grown, or choose "Free play, no story" on the first screen.
 
-1. **Free time.** Finish any mission, for example fix Tara's car. The corner says how long the next ten minutes still last. Nobody ambushes you. Press P and choose "Go on with the story" to end it early, or "The story" to change it: with breaks, straight on, or free play.
+1. **Free time.** Finish any mission, for example fix Ira's car. The corner says how long the next ten minutes still last. Nobody ambushes you. Press P and choose "Go on with the story" to end it early, or "The story" to change it: with breaks, straight on, or free play.
 2. **The sea gate.** Press M, open "Famous places" in the legend and follow the line. Run at the pigeons. Walk out on the landing stage and watch the ferries. Stand still in front of anybody and press E to talk.
 3. **The sea road and the beach at sunset.** The hours go by themselves: a day takes about forty minutes. Couples sit on the wall in the evening, runners come in the morning.
 4. **A quiet place.** Walk into a temple, a mosque or a church. Fists stay down in there. Press E to sit. You come out healed, and stronger for ten minutes. All three give exactly the same.
@@ -152,7 +152,7 @@ Press T to be grown.
 
 ## Play test of phase 9, about twenty-five minutes
 
-Press T to be grown, then U for the river gate, and U again for the palace door with the song already learnt. To earn it instead, finish phase 8's three seals, listen at the door, and ask any three of these four about the song: Iqbal, Nargis, Old Nuru on the far side of the docks, and Moti. Iqbal and Nargis can also be asked by phone.
+Press T to be grown, then U for the river gate, and U again for the palace door with the song already learnt. To earn it instead, finish phase 8's three seals, listen at the door, and ask any three of these four about the song: Rahim, Nargis, Old Nuru on the far side of the docks, and Moti. Rahim and Nargis can also be asked by phone.
 
 1. **The door.** Press E. She sings a line; you answer with the one she never sings. Press A for a low note, Space for a middle one and D for a high one as each reaches the bar. If it goes wrong she waits and starts again. The door sinks into the floor. Walk in: there is no cut.
 2. **The hall of names.** Look up. Then go west.
@@ -175,10 +175,10 @@ Press T to be grown. Y gives you Rs 1,000 a press.
 4. **A bike or a car.** Toofani sells five super bikes, the Cheetah, Toofan, Baaz, Shola and Vajra, and the Chameli scooter. Shehzada Motors, across the road, sells the Rudra, the Aandhi and the Maharaja. Walk up to one and press E. It is waiting outside.
 5. **The police.** Ride a scooter or a motorbike past an officer without a helmet. Stop beside him and press E to pay Rs 200. Riding away costs Rs 400, to be paid to any officer.
    **Stealing.** Step in front of anybody on a bike or a scooter in Kharghar, or walk up while they wait at the lights, and press E. The owner shouts, and an officer who sees you on it will stop you.
-   **What people drop.** Beat Rane's men, your father's guards, the masks of Neeche, or a policeman (strike one and two come for you). Walk over the money, keys and bags they leave. E picks up their weapon. Keys appear on the phone under "Have a vehicle brought". Billu and the sellers buy the rest.
-6. **Won, not bought.** Beat Billu's clock once round Kharghar on two wheels (south side of the city) for the Naagin. Mend three faults in Begum Sahiba's old car, in the lane south of the haveli, for the Nawab. Mend three engines for Iqbal and he takes the sheet off the Titli.
+   **What people drop.** Beat Bhairav's men, your father's guards, the masks of Neeche, or a policeman (strike one and two come for you). Walk over the money, keys and bags they leave. E picks up their weapon. Keys appear on the phone under "Have a vehicle brought". Billu and the sellers buy the rest.
+6. **Won, not bought.** Beat Billu's clock once round Kharghar on two wheels (south side of the city) for the Naagin. Mend three faults in Begum Sahiba's old car, in the lane south of the haveli, for the Nawab. Mend three engines for Rahim and he takes the sheet off the Titli.
 7. **Brought to you.** Press P and choose any vehicle you own. Chhotu drives it to where you stand.
-8. **Backup.** Near one of Rane's street posts, press P and call Kabir. Three friends arrive in a jeep and fight with you. Once you and your father have made peace, his guards come instead.
+8. **Backup.** Near one of Bhairav's street posts, press P and call Sameer. Three friends arrive in a jeep and fight with you. Once you and your father have made peace, his guards come instead.
 9. **The river gate.** Press U. Turn to the bars and press E to hum the lullaby. They rise.
 10. **Rang Bazaar.** Talk to Moti in the Exchange. Mend three boxes of wires in the dark quarter and look up.
 11. **Jhoola.** Climb the hanging town to Pari, then to the rope house at the top. Win there and ring the bell. The basket will carry you after that.
@@ -187,7 +187,7 @@ Press T to be grown. Y gives you Rs 1,000 a press.
 
 ## Play test of phase 7, about twenty-five minutes
 
-1. **The road.** Once Rane is beaten and Iqbal has been asked, get into the Maharani and drive out through the east gate, on the same latitude as the garage street. To go straight there, be grown (T), then press G.
+1. **The road.** Once Bhairav is beaten and Rahim has been asked, get into the Maharani and drive out through the east gate, on the same latitude as the garage street. To go straight there, be grown (T), then press G.
 2. **Kharghar.** Walk about. The lights change, people wait for them, and cars stop for you. Press E beside any car that is standing still to take it, with or without its owner's blessing.
 3. **The bank.** Ask at the door whose lion it is. Beat the three guards who answer.
 4. **Naaz Talkies.** Talk to Nargis outside her picture house. Take the black saloon out of Kesari's yard and bring it to her.
@@ -200,26 +200,26 @@ Press T to be grown. Y gives you Rs 1,000 a press.
 
 ## Play test of phase 6, about twenty minutes
 
-1. **From the beginning.** Choose "Start again from the first morning" in the menu, or open the page for the first time. Walk the small child to the stepwell gate. Iqbal carries him home, and then the scene lets go of him at nine.
+1. **From the beginning.** Choose "Start again from the first morning" in the menu, or open the page for the first time. Walk the small child to the stepwell gate. Rahim carries him home, and then the scene lets go of him at nine.
 2. **The bicycle.** Press E beside it, listen along it with A and D, press E over the click, and pull one bolt tight with Space.
-3. **The kite.** Kabir and Munni are at the gate. Chase the kite through the streets and up the stairs to the roof it catches on. Listen up there. Take the kite down and give it back.
+3. **The kite.** Sameer and Gudiya are at the gate. Chase the kite through the streets and up the stairs to the roof it catches on. Listen up there. Take the kite down and give it back.
 4. **Men at home.** The light goes while you run back. Get behind the onion cart and press E. Then say goodnight.
 5. **Fifteen.** Hit the tyre four times, guard twice, dodge twice, and parry once. It is a newspaper: nobody is hurt.
-6. **Rane.** He comes once all five ledgers are torn, Iqbal's garage is open and nothing else is going on. To see it at once, be grown (T), stand in the street and press N. Tara goes for the car. When the horn sounds, walk to the stepwell gate.
-7. **The fight.** Three parts, marked on his bar. A gold diamond means guard, a red triangle means dodge, and heavy blows (F) go through his cover. In the second part, reach him when he opens his book. In the third, Tara is beside you. If you fall, you get up in the same place, and he has won back only a little.
-8. **Afterwards.** Hear him out, then ask Iqbal what you cost.
+6. **Bhairav.** He comes once all five ledgers are torn, Rahim's garage is open and nothing else is going on. To see it at once, be grown (T), stand in the street and press N. Ira goes for the car. When the horn sounds, walk to the stepwell gate.
+7. **The fight.** Three parts, marked on his bar. A gold diamond means guard, a red triangle means dodge, and heavy blows (F) go through his cover. In the second part, reach him when he opens his book. In the third, Ira is beside you. If you fall, you get up in the same place, and he has won back only a little.
+8. **Afterwards.** Hear him out, then ask Rahim what you cost.
 9. **Save in the middle.** Press B during any of it, reload the page, and go on from there.
 
 ## Play test of phase 5, about twenty minutes
 
 To skip ahead, press T to grow up and Y for money: the first press of Y also frees the garage.
 
-1. **The page.** Meet Tara, win the street fight in the south bazaar and tear up the ledger there. That page is Iqbal's garage.
-2. **Iqbal & Son.** Go to the garage south-east of the stepwell and press E to take the boards down.
+1. **The page.** Meet Ira, win the street fight in the south bazaar and tear up the ledger there. That page is Rahim's garage.
+2. **Rahim & Son.** Go to the garage south-east of the stepwell and press E to take the boards down.
 3. **An engine.** Somebody drives in. Press E at the front of it. Move with A and D: the knock is loudest over the fault. Press E there, then hold Space and let go in the green, three times.
 4. **A debt.** The second customer cannot pay. Take the note to the book on the desk or to the fire in the corner. The book pays you a little for ever. The fire makes the haveli cheaper, and people talk.
 5. **A delivery.** The third wants it brought home. Press E beside it, drive to the marker, stop, and press E to hand over the keys.
-6. **The garage grows.** Iqbal earns while you are away: empty the tin box on the desk. Tools, a second bay and lights for the sign are bought where they will stand.
+6. **The garage grows.** Rahim earns while you are away: empty the tin box on the desk. Tools, a second bay and lights for the sign are bought where they will stand.
 7. **The haveli.** It is on the west side of the square. Buy it at the notice by the gate, then pay for the walls, the rooms and the garden at the plan inside. Walk the courtyard, the hall, the gallery, the bedroom and the roof.
 8. **Night.** Sleep in the bed, or on the cot before there is one. The lamps are lit when you wake.
 9. **Save anywhere.** Press B on a roof, in the water, at the wheel or in Neeche. Close the page and open it again: the title stands over the place you stopped. The menu keeps three more places and writes a code you can carry to another device.
@@ -228,10 +228,10 @@ To skip ahead, press T to grow up and Y for money: the first press of Y also fre
 
 1. **Start.** The title sits over the live city. Press W. A woman whose face you never see leaves a small child in a dustbin and walks away, and then he is yours. Space hurries the scene.
 2. **At two.** Walk with W and hold Shift to run: after a few steps he sits down with a bump. Follow the lullaby to the stepwell gate.
-3. **Twenty-four years.** Iqbal finds him, carries him home and raises him, in the same street. You are him at nine and at fifteen on the way (T lets the years go on), and then a grown man.
-4. **Clothes.** Press O for the crimson cloak, the hooded stepwell guard and the black shirt. Run and turn to see the cloaks move.
+3. **Twenty-four years.** Rahim finds him, carries him home and raises him, in the same street. You are him at nine and at fifteen on the way (T lets the years go on), and then a grown man.
+4. **Clothes.** Press O for the indigo cloak, the hooded stepwell guard and the leather jacket. Run and turn to see the cloaks move.
 5. **Climb, crouch, swim.** Face a house, press Space and keep W held. The low stone gates in the narrow lanes need C. The bathing tank west of the stepwell has a drowned arch in its north wall.
-6. **Tara.** Walk towards the car outside Iqbal's garage, south-east of the stepwell, coming from the north. She brakes short. Press E to mend the engine, and she hires you.
+6. **Ira.** Walk towards the car outside Rahim's garage, south-east of the stepwell, coming from the north. She brakes short. Press E to mend the engine, and she hires you.
 7. **Drive everything.** The Maharani, the Bijlee, the rickshaws, the dairy van and the open wagon all start with E.
 8. **A street fight.** Follow the goal to the south bazaar. The bars over each man are his health and his stamina, with the weapon in his hands named above them. A gold diamond means block. A red triangle means dodge. Beat him and press E to take his weapon.
 9. **The ledger.** With the men down, press E at the red trunk. There are five.
@@ -245,7 +245,7 @@ To skip ahead, press T to grow up and Y for money: the first press of Y also fre
 
 ## Voices
 
-`public/voice/` holds one short file for every line that has been recorded, and `src/story/voices.js` says which file belongs to which words and how long it lasts. A line without a recording is only written on the screen. So far: Hedzi, Tara, Iqbal, Maai, Nuru and Munni. The next lines wait until a voice has finished, and so do the watched scenes.
+`public/voice/` holds one short file for every line that has been recorded, and `src/story/voices.js` says which file belongs to which words and how long it lasts. A line without a recording is only written on the screen. So far: Viraj, Ira, Rahim, Maai, Nuru and Gudiya. The next lines wait until a voice has finished, and so do the watched scenes.
 
 ## Automatic tests
 
@@ -253,13 +253,13 @@ To skip ahead, press T to grow up and Y for money: the first press of Y also fre
 npm test
 ```
 
-223 checks on the town, the city and what lies below, the districts and the map, movement, driving, the big map and its bridges, the sea, the roads a cab takes, shops, helmets, fines, theft and what people drop, fighting, training, story, the childhood, Rane, Kharghar's crowds, traffic and story, the garage, the haveli and saving.
+223 checks on the town, the city and what lies below, the districts and the map, movement, driving, the big map and its bridges, the sea, the roads a cab takes, shops, helmets, fines, theft and what people drop, fighting, training, story, the childhood, Bhairav, Kharghar's crowds, traffic and story, the garage, the haveli and saving.
 
 ```bash
 npm run build && npm run test:browser
 ```
 
-Plays the built game in Chromium, 31 checks: the story from the small child to the stepwell floor, the descent to Neeche and back in one visit, the scene with Iqbal, the childhood, Rane, the drive to Kharghar, the father's story down to its ending, the clothes, the gym, every kind of vehicle, the garage, the haveli, the bazaar and the river, the map, the phone, a cab, backup, buying a helmet and a bike, stealing one, a fight with the police, saving and coming back after a reload, a street fight, a defeat, real key presses, no font except Inter Bold, and no levels or loading screens. It needs Playwright; if you do not have it, run `npm install --no-save playwright && npx playwright install chromium` first.
+Plays the built game in Chromium, 31 checks: the story from the small child to the stepwell floor, the descent to Neeche and back in one visit, the scene with Rahim, the childhood, Bhairav, the drive to Kharghar, the father's story down to its ending, the clothes, the gym, every kind of vehicle, the garage, the haveli, the bazaar and the river, the map, the phone, a cab, backup, buying a helmet and a bike, stealing one, a fight with the police, saving and coming back after a reload, a street fight, a defeat, real key presses, no font except Inter Bold, and no levels or loading screens. It needs Playwright; if you do not have it, run `npm install --no-save playwright && npx playwright install chromium` first.
 
 ## How the world works
 
@@ -278,8 +278,8 @@ Plays the built game in Chromium, 31 checks: the story from the small child to t
 | --- | --- |
 | `src/world` | the plans of the town, the city and Neeche, chunk builder, crowd, signals, lift, streaming, collision, sky, lamps, lens, the gym room, the workshop and the haveli, townsfolk |
 | `src/player` | movement, procedural animation, fight poses, cloth, the companion, camera |
-| `src/combat` | blows and guards, weapons, Rane, his men and how they think, what they drop |
-| `src/story` | the opening, the childhood, Kharghar and street life, Iqbal, Tara, the ledgers, training, admirers, the way down, the districts of Neeche, the garage, the house, the missions, and what he owns |
+| `src/combat` | blows and guards, weapons, Bhairav, his men and how they think, what they drop |
+| `src/story` | the opening, the childhood, Kharghar and street life, Rahim, Ira, the ledgers, training, admirers, the way down, the districts of Neeche, the garage, the house, the missions, and what he owns |
 | `src/vehicles` | driving, boats, traffic, the vehicle models, getting in and out, and whoever comes when you call |
 | `src/core`, `src/ui` | input, sound, saving, interface, the map, the phone |
 | `scripts` | the character builder ([how to use it](assets-src/README.md)) |

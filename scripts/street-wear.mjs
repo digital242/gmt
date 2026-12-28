@@ -1,5 +1,5 @@
-// What hangs in Libaas, the clothes shop opposite Iqbal's garage: six things for every day and four suits, each cut for the three bodies
-// Hedzi can have. The patterns are the same ones the rest of the town is dressed in.
+// What hangs in Libaas, the clothes shop opposite Rahim's garage: six things for every day and four suits, each cut for the three bodies
+// Viraj can have. The patterns are the same ones the rest of the town is dressed in.
 export function streetWear({ hero, shoes, top, belt, creases, jeans, chinos, linen, loafers, cable, kurta, suit, arm, lin }) {
   const plain = (base, weave = 0.3) => ({ kind: 'plain', base, weave }), tee = (hue) => top({ sleeve: 0.36, hem: 0.03, collar: 0.006, fit: (p, r, t) => 0.0095 + 0.004 * Math.max(0, Math.min(1, (t.waist + 0.06 * t.H - p[1]) / (0.09 * t.H))), fold: 0.0024, fabric: plain(hue), tile: 0.08, shade: creases(0.24) }), trainers = (hue, sole = 0xf2f0ea) => shoes({ upper: hue, sole, trim: hue, top: 0.004, fit: 0.0085 });
   const checked = (base, motif, accent) => top({ sleeve: 0.96, hem: 0.045, collar: 0.02, fit: 0.0125, fold: 0.0026, fabric: { kind: 'plaid', base, motif, accent, weave: 0.28 }, tile: 0.2, shade: creases(0.22), cuts: [(p, r, t) => (arm.test(r) ? 1 : 0.0065 * t.H - Math.abs(p[0]))], part: (p, r, t) => (!arm.test(r) && p[2] > t.mid(p[1]) && Math.abs(p[0]) < 0.0065 * t.H ? 1 : 0), raise: 0.0014, tint: (p, k) => (k ? [0.84, 0.84, 0.84] : [1, 1, 1]) });

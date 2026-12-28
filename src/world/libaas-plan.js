@@ -1,4 +1,4 @@
-// Libaas, across the lane from Iqbal's garage: ordinary clothes, and suits for a man who intends to be taken seriously. Where its room is,
+// Libaas, across the lane from Rahim's garage: ordinary clothes, and suits for a man who intends to be taken seriously. Where its room is,
 // what stands in it and what it costs. Pure data: no rendering, no DOM.
 import { LOTS, groundHeight } from './layout.js';
 

@@ -208,7 +208,7 @@ function garage(out, w, W, base, era) {
   for (let i = 0; i < 4; i++) for (let k = 0; k < 4 - (i % 2); k++) w.b.lathe('dark', ...w.at(1.0 + (i % 2) * 0.1, y + k * 0.2, 0.45 + i * 0.0), [[0.2, 0], [0.33, 0.04], [0.34, 0.15], [0.2, 0.2]], 0x1d1b1a, 14);
   w.box('metal', W - 1.2, W - 0.4, y, y + 0.9, 0.05, 0.5, 0x9a3a26, { skip: '' });
   { const a = w.bounds(0.6, 1.4, 0, 0.8), b = w.bounds(W - 1.2, W - 0.4, 0, 0.5); solid(out, a.x0, y - 1, a.z0, a.x1, y + 0.8, a.z1, true); solid(out, b.x0, y - 1, b.z0, b.x1, y + 0.9, b.z1, true); }
-  out.signs.push({ text: era ? 'IQBAL MOTOR GARAGE' : 'IQBAL CYCLE WORKS', at: w.at(u, y + 3.35, 0.16), n: w.n, w: Math.min(W - 1, 6.2), h: 0.85, bg: era ? '#7a2417' : '#1f4f57', fg: '#f2ddb0' });
+  out.signs.push({ text: era ? 'RAHIM MOTOR GARAGE' : 'RAHIM CYCLE WORKS', at: w.at(u, y + 3.35, 0.16), n: w.n, w: Math.min(W - 1, 6.2), h: 0.85, bg: era ? '#7a2417' : '#1f4f57', fg: '#f2ddb0' });
   if (era) { out.signs.push({ text: 'SEIZED FOR DEBT', at: w.at(u + 0.2, y + 1.5, 0.3), n: w.n, w: 2.6, h: 0.62, bg: '#e8dcc0', fg: '#8c1f14' }); for (const s of [-1, 1]) w.b.rod('metal', w.at(u - hw, y + 1.45 + s * 0.75, 0.2), w.at(u + hw, y + 1.45 - s * 0.75, 0.2), 0.035, IRON, 6); }
 }
 

@@ -10,7 +10,7 @@ export const BODY = {
   // The same boy at nine and at fifteen. k: how far everything he can reach is from a grown man's. hang, float: feet below the hands, and below the water.
   boy:   { radius: 0.24, height: 1.2, step: 0.4, clamber: 0.4, walk: 1.2, run: 3.1, sprint: 5.4, accel: 25, stop: 30, turn: 12, jump: 5.2, airStep: 0.5, crouch: 0.82, creep: 1.5, hands: true, k: 0.72, hang: 1.34, float: 0.96 },
   teen:  { radius: 0.27, height: 1.6, step: 0.42, clamber: 0.42, walk: 1.5, run: 3.7, sprint: 6.4, accel: 26, stop: 32, turn: 11, jump: 5.6, airStep: 0.56, crouch: 1.08, creep: 1.65, hands: true, k: 0.92, hang: 1.76, float: 1.28 },
-  guard: { radius: 0.32, height: 1.78, step: 0.42, clamber: 0.42, walk: 1.25, run: 3.7, sprint: 5.7, accel: 22, stop: 30, turn: 9, jump: 0, airStep: 0.3 }, // Rane's men never learned to climb
+  guard: { radius: 0.32, height: 1.78, step: 0.42, clamber: 0.42, walk: 1.25, run: 3.7, sprint: 5.7, accel: 22, stop: 30, turn: 9, jump: 0, airStep: 0.3 }, // Bhairav's men never learned to climb
 };
 const GRAVITY = 15.5, FALL_GRAVITY = 22, COYOTE = 0.13, BUFFER = 0.14;
 const HANG = 1.92, FLOAT = 1.42; // feet below the hands when hanging, and below the surface when swimming

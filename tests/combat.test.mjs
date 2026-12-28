@@ -56,7 +56,7 @@ test('health comes back by itself after a quiet moment', () => { const p = pair(
 test('posts: every man and every ledger stands on clear ground, the posts are far apart, and none is by the garage', () => {
   for (const [i, p] of POSTS.entries()) { for (const [, x, z, x2, z2] of p.men) for (const [a, b] of [[x, z], [x2, z2]]) { const y = groundHeight(p.x + a, p.z + b); assert.ok(!col.blocked(p.x + a, p.z + b, 0.34, y + 0.46, y + 1.7), `${p.name} ${a},${b}`); } const [bx, bz] = p.book, y = groundHeight(bx, bz); assert.ok(!col.blocked(bx, bz, 0.42, y + 0.3, y + 1.5), `${p.name} ledger`); for (const q of POSTS.slice(i + 1)) assert.ok(Math.hypot(p.x - q.x, p.z - q.z) > 75); }
 });
-test('every one of Rane’s men carries something, uses it, and lets go of it when he is beaten', () => {
+test('every one of Bhairav’s men carries something, uses it, and lets go of it when he is beaten', () => {
   const kinds = new Set(); for (const p of POSTS) { const w = world(p.x, p.z + 9, 0); w.crew.update(H, { hero: w.hero, trail: w.trail, cam: w.cam }); for (const m of w.crew.men) { assert.ok(m.f.gear, `${p.name}: ${m.kind}`); kinds.add(m.f.weapon); m.f.hp = 1; } const m = w.crew.men[0], kind = m.f.weapon; m.f.hurt(w.hero, MOVES.kick); w.crew.react([{ type: 'out', by: w.hero, on: m.f, move: MOVES.kick }]); w.go(1); assert.ok(w.crew.drops.some((d) => d.kind === kind), `${p.name}: ${kind} on the ground`); } assert.deepEqual([...kinds].sort(), Object.keys(WEAPONS).filter((k) => !['cane', 'blade', 'paper', 'katana', /* only in the shops */ 'knuckles', 'kukri', 'machete'].includes(k)).sort());
 });
 test('eyes and ears: unseen when far off or crouched behind them, seen in front, heard when sprinting', () => {
@@ -80,17 +80,17 @@ test('chase: they run after you round corners, give up when you are gone, and wa
   const v = world(0, 74 + 6, Math.PI); v.go(12, seen); const l = LOTS.find((q) => q.kind === 'house' && !q.garage && Math.hypot(q.cx, q.cz - 74) < 16); v.hero.ctrl.teleport(l.cx, l.cz); assert.ok(v.hero.pos.y > 3); v.go(24); assert.equal(v.hero.hp, 100); assert.ok(v.crew.men.every((m) => m.mind !== 'fight'), v.crew.men.map((m) => `${m.mind} ${m.apart.toFixed(1)}`).join());
 });
 
-test('Tara: keeps up through streets at any pace and never stands in a wall', () => {
+test('Ira: keeps up through streets at any pace and never stands in a wall', () => {
   const w = world(1.5, 40, 0, { tara: true }), legs = [[1.5, 72.5], [33, 74], [33, 112], [0, 112], [0, 36]]; let worst = 0, inside = 0; for (const [x, z] of legs) { const sprint = z !== 74; w.go(40, (q) => { worst = Math.max(worst, q.mate.d ?? 0); const p = q.mate.pos; if (col.blocked(p.x, p.z, 0.2, p.y + 0.6, p.y + 1.5)) inside++; w.crew.truce = 9; return Math.hypot(q.hero.pos.x - x, q.hero.pos.z - z) < 1.2 ? { stop: true } : towards(q, x, z, { sprint }); }); } w.go(4); assert.ok(worst < 26, `fell ${worst} m behind`); assert.equal(inside, 0); assert.ok(w.mate.d < 3.2 && w.mate.d > 0.5, `${w.mate.d}`);
 });
-test('Tara: climbs the house you climbed and swims the tank you swam', () => {
+test('Ira: climbs the house you climbed and swims the tank you swam', () => {
   const l = LOTS.find((q) => q.kind === 'house' && q.face === 'W' && !q.shop && q.floors === 2); let ok = 0; for (let u = 0.8; u < l.z1 - l.z0 - 0.8 && !ok; u += 0.7) { const w = world(l.x0 - 1.1, l.z0 + u, Math.PI / 2, { tara: true }), g = w.hero.pos.y, modes = new Set(); w.crew.on = false; let n = 0; w.go(12, (q) => { modes.add(q.mate.ctrl.mode); return q.hero.ctrl.mode === 'ground' && q.hero.pos.y > g + 5 ? { stop: true } : { wish: { x: 1, z: 0 }, jump: true, jumpPressed: n++ === 20 }; }); if (w.hero.pos.y < g + 5) continue; w.go(1, () => ({ wish: { x: 1, z: 0 } })); w.go(14, (q) => { modes.add(q.mate.ctrl.mode); }); ok = w.mate.pos.y > g + 5 && modes.has('hang') && w.mate.ctrl.mode === 'ground' && !w.mate.arrived; } assert.ok(ok);
   const w = world(TANK.x1 + 1.6, -8, -Math.PI / 2, { tara: true }); w.crew.on = false; const modes = new Set(); let n = 0; w.go(30, (q) => { modes.add(q.mate.ctrl.mode); return q.hero.pos.x < TANK.x0 - 0.6 && q.hero.ctrl.mode === 'ground' ? { stop: true } : { wish: { x: -1, z: 0 }, jump: true, jumpPressed: n++ % 40 === 0 }; }); assert.ok(w.hero.pos.x < TANK.x0, `${w.hero.pos.x}`); w.go(1, () => ({ wish: { x: -1, z: 0 } })); w.go(14, (q) => { modes.add(q.mate.ctrl.mode); }); assert.ok(modes.has('swim') && w.mate.ctrl.mode === 'ground' && !inTank(w.mate.pos.x, w.mate.pos.z) && w.mate.d < 4, `${[...modes]} ${JSON.stringify(w.mate.pos)}`);
 });
-test('Tara: fights beside you, picks you up when you fall, and gets up herself', () => {
+test('Ira: fights beside you, picks you up when you fall, and gets up herself', () => {
   const w = world(0, 74 + 5, Math.PI, { tara: true }); let hers = 0; w.go(25, () => { hers = w.log.filter((e) => e.by === w.mate.f && ['hit', 'knock', 'out', 'block'].includes(e.type)).length; return hers > 2 ? { stop: true } : {}; }); assert.ok(hers > 2, `landed ${hers}`);
   const v = world(0, 40, 0, { tara: true }); v.crew.on = false; v.hero.hp = 1; v.hero.hurt(new Fighter(body(0, 41, Math.PI), { side: 'rane' }), MOVES.swing); assert.equal(v.hero.state, 'out'); v.go(6); assert.ok(v.hero.free && v.hero.hp > 40); v.mate.f.hp = 1; v.mate.f.hurt(new Fighter(body(v.mate.pos.x, v.mate.pos.z + 1, Math.PI), { side: 'rane' }), MOVES.swing); v.go(9); assert.ok(v.mate.f.free && v.mate.f.hp > 40);
 });
-test('Tara: gets into the car or onto the motorbike with you, and out again on her own feet', () => {
+test('Ira: gets into the car or onto the motorbike with you, and out again on her own feet', () => {
   for (const kind of ['car', 'bike']) { const w = world(4, 30, 0, { tara: true, at: { x: 9, z: 29 } }), v = new Vehicle(kind, col, 5.5, 30, 0); w.crew.on = false; v.block(false); w.riding = v; w.go(6); assert.equal(w.mate.mode, 'ride', kind); v.pos.z = 34; w.go(0.1); assert.equal(w.mate.pos.z, 34); const q = v.exit(); w.hero.ctrl.teleport(q.x, q.z); w.riding = null; w.go(0.3); assert.ok(w.mate.mode !== 'ride' && w.mate.d > 0.6 && w.mate.d < 6, `${kind} ${w.mate.d}`); v.block(false); }
 });

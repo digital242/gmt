@@ -1,4 +1,4 @@
-// How Rane's men look: a few bodies shared by whoever is near, their sticks, and the red trunks they guard.
+// How Bhairav's men look: a few bodies shared by whoever is near, their sticks, and the red trunks they guard.
 import * as THREE from 'three';
 import { animate } from '../player/animate.js';
 import { person } from '../player/people.js';
@@ -25,7 +25,7 @@ export class Gang {
   hire(p, model) { p.model = model; this.pool.push(p); }
   #trunk(p) {
     const g = new THREE.Group(), red = new THREE.MeshStandardMaterial({ color: 0x9e1f18, roughness: 0.55 }), brass = new THREE.MeshStandardMaterial({ color: 0xc99b46, roughness: 0.35, metalness: 0.85 }), box = (w, h, l, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
-    box(0.8, 0.44, 0.56, red, 0, 0.26, 0); box(0.84, 0.12, 0.6, red, 0, 0.54, 0); for (const x of [-0.3, 0.3]) box(0.05, 0.6, 0.62, brass, x, 0.3, 0); box(0.12, 0.12, 0.02, brass, 0, 0.45, 0.31); g.add(place(lettering('RANE', 0.42, 0.16, '#f0c86a'), 0, 0.24, 0.284));
+    box(0.8, 0.44, 0.56, red, 0, 0.26, 0); box(0.84, 0.12, 0.6, red, 0, 0.54, 0); for (const x of [-0.3, 0.3]) box(0.05, 0.6, 0.62, brass, x, 0.3, 0); box(0.12, 0.12, 0.02, brass, 0, 0.45, 0.31); g.add(place(lettering('BHAIRAV', 0.42, 0.16, '#f0c86a'), 0, 0.24, 0.284));
     const book = new THREE.Group(); const cover = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 0.46), new THREE.MeshStandardMaterial({ color: 0x3a1512, roughness: 0.7 })), leaves = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.045, 0.43), new THREE.MeshStandardMaterial({ color: 0xeedcb0, roughness: 0.95 })); leaves.position.y = 0.04; cover.castShadow = true; book.add(cover, leaves); book.position.set(0, 0.63, 0); book.rotation.y = 1.4; g.add(book);
     const [x, z, yaw] = p.book; g.position.set(x, groundHeight(x, z), z); g.rotation.y = yaw; g.visible = false; g.userData.book = book; this.scene.add(g); return g;
   }

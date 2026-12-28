@@ -15,7 +15,6 @@ const LINES = [
   ["hedzi_012", 1.31, "Nothing here is free."],
   ["hedzi_013", 1.03, "What do they want?"],
   ["hedzi_014", 2.83, "I heard it the first time. I wanted the second."],
-  ["hedzi_015", 1.19, "That is Tara."],
   ["hedzi_016", 1.23, "It finds me too."],
   ["hedzi_017", 2.77, "I was raised by a man who listened to engines."],
   ["hedzi_018", 0.68, "Received."],
@@ -69,23 +68,18 @@ const LINES = [
   ["hedzi_066", 2.53, "I know you would. I am not going to."],
   ["hedzi_067", 6.03, "I was left on a heap in the street, and a man who mends bicycles put out his hand. It looked like this."],
   ["hedzi_068", 3.78, "Nothing. I forgive you. I am tired of carrying you."],
-  ["hedzi_069", 0.66, "Hedzi."],
   ["hedzi_070", 4.18, "With the shops that pay you to be left alone. From today they keep it."],
   ["hedzi_071", 1.25, "It is how this one is."],
   ["hedzi_072", 1.14, "I know this one."],
   ["hedzi_073", 2.71, "That is not the end of it. There is another line."],
-  ["hedzi_074", 1.24, "It is not Rane."],
   ["hedzi_075", 0.87, "Whose are they?"],
   ["hedzi_076", 3.92, "They told me everybody said it to you. That nobody wants a child."],
-  ["hedzi_077", 2.99, "Iqbal had me by then. He gave me his breakfast."],
   ["hedzi_078", 1.93, "I did not come to collect anything."],
   ["hedzi_079", 2.2, "Why do you always stop at the same line?"],
   ["hedzi_080", 2.6, "Then start again. I will come in at the end."],
   ["hedzi_081", 5.04, "I was angry for a long time. It is heavy. I am putting it down now."],
   ["hedzi_082", 2.49, "Good. Then nobody owes anybody."],
-  ["hedzi_083", 2.85, "Iqbal will ask me your name. What do I tell him?"],
   ["hedzi_084", 2.65, "I took the last pair. They are a little big."],
-  ["hedzi_085", 1.21, "Who is coming, Iqbal?"],
   ["hedzi_086", 0.79, "Who was that?"],
   ["hedzi_087", 0.81, "Did he count me?"],
   ["hedzi_088", 1.25, "It is your string."],
@@ -102,7 +96,6 @@ const LINES = [
   ["tara_014", 2.17, "You have a queue. Do I need a ticket?"],
   ["tara_015", 4.12, "It coughs. You have grease on your hands. Fix one with the other."],
   ["tara_016", 4.17, "Listen to that. You are hired. The pay is terrible."],
-  ["tara_017", 3.92, "I drive for Rane until I am paid off. I am never paid off."],
   ["tara_018", 5.75, "He keeps five ledgers on five streets. No ledger, no debt. You see where I am going?"],
   ["tara_019", 4.72, "I have tea. Come to the steps of the well. I do not plan crimes standing up."],
   ["tara_020", 2.92, "The book. Before they remember how to stand up."],
@@ -119,7 +112,6 @@ const LINES = [
   ["tara_031", 3.07, "I was not going to brake this morning. I want you to know that."],
   ["tara_032", 5.51, "Because you did not jump. Everybody jumps. You stood there and listened to my engine."],
   ["tara_033", 3.86, "Eight years I have driven that car. You are the first who heard it."],
-  ["tara_034", 6.66, "My father died that spring. The loan did not. So I drive for Rane, and every month I owe him more."],
   ["tara_035", 4.47, "I stopped asking. What about you? Nobody in this town has your nose."],
   ["tara_036", 2.32, "So neither of us came here on purpose."],
   ["tara_037", 1.51, "And when there are no books left?"],
@@ -130,7 +122,6 @@ const LINES = [
   ["iqbal_001", 2.5, "Everything I had. It was cheap."],
   ["iqbal_002", 5.78, "He came when you were nine. I signed what he put in front of me. I would have signed the sky."],
   ["iqbal_003", 6.58, "I found you with a brass ring on your foot and nobody’s coat round you. That is all I know about your father."],
-  ["iqbal_004", 7.43, "I know. Not angry, Hedzi. Angry men owe everybody. Go when you are ready, and go in a good shirt."],
   ["iqbal_005", 8.21, "So she has a name. Good. I have been calling her “whoever she is” for twenty-four years. It is long, and not polite."],
   ["iqbal_006", 3.5, "She wants to thank me? Tell her he paid in spanners."],
   ["iqbal_007", 5.13, "They took the garage. They did not take the tools between my ears. Go on."],
@@ -180,7 +171,6 @@ const LINES = [
   ["iqbal_051", 4.65, "Go on, out. Be home before the lamps. And stay away from that gate."],
   ["iqbal_052", 2.76, "Nobody. A man who counts things."],
   ["iqbal_053", 0.9, "Eat your bread."],
-  ["maai_001", 4.06, "Leave the book on the table, Rane. And do not read it to me tonight."],
   ["maai_002", 7.12, "Somebody at my door sang the end of a song. Nobody has the end of it. I only ever sang it to one person."],
   ["maai_003", 5.94, "Every birthday I guessed. Always one size too big. So that he would have time."],
   ["maai_004", 4.94, "You have my hair. Oh, I am so sorry. You have my hair."],
@@ -198,9 +188,11 @@ const LINES = [
   ["munni_002", 2.47, "He has a name. What is your name?"],
   ["munni_003", 3.72, "There are men at your house. One of them has silver on his stick."],
 ];
+/** The readings are filed under the names these people had when they were made. Ten lines in which somebody says one of those names aloud are only written on the screen, until they are read again. */
+const READ = { viraj: 'hedzi', rahim: 'iqbal', ira: 'tara', gudiya: 'munni' };
 const by = new Map(); for (const [file, sec, text] of LINES) { if (!by.has(text)) by.set(text, []); by.get(text).push({ file, sec }); }
 /** The recording of this line, or null. name: who says it, for lines that more than one person has. */
-export function voiced(text, name = '') { const L = by.get(text); if (!L) return null; const n = name.toLowerCase(); return L.find((q) => n.startsWith(q.file.split('_')[0])) ?? L[0]; }
+export function voiced(text, name = '') { const L = by.get(text); if (!L) return null; const n = READ[name.toLowerCase()] ?? name.toLowerCase(); return L.find((q) => n.startsWith(q.file.split('_')[0])) ?? L[0]; }
 /** How long to leave a line standing before the next one comes. */
 export const pause = (text, least = 3.4) => Math.max(least, (voiced(text)?.sec ?? 0) + 0.45);
 export const count = LINES.length;

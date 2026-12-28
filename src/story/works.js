@@ -1,4 +1,4 @@
-// Iqbal & Son: the business. People bring what will not start; you listen for the fault, mend it, and are paid, or are not.
+// Rahim & Son: the business. People bring what will not start; you listen for the fault, mend it, and are paid, or are not.
 // Whoever cannot pay leaves a note with a sum on it, and what you do with that note is up to you. Pure logic: no rendering, no DOM.
 import { PAL } from './pal.js';
 import { clamp } from '../core/math.js';
@@ -14,7 +14,7 @@ const PEOPLE = [
   { who: 'Mohan', model: 'town_e', kind: 'van', k: 1, fault: 2, pay: 270, end: 'pay', ask: 'Two hundred boxes of sweets and a wedding at six. No pressure.', after: 'Take a box. Take two. Nobody counts at a wedding.' },
   { who: 'Fatima', model: 'town_f', kind: 'wagon', k: 0, fault: 1, pay: 250, end: 'home', ask: 'I have a night shift. If it lives, bring it to me. If it dies, come and tell me gently.', after: 'I heard you coming from two streets away. In a good way.' },
 ];
-/** Where people live who want their vehicle brought round: never on a corner Rane's men stand on. */
+/** Where people live who want their vehicle brought round: never on a corner Bhairav's men stand on. */
 export const HOMES = [{ x: -70, z: 36, name: 'in the western lanes' }, { x: 33, z: 112, name: 'on the south road' }, { x: 70, z: -36, name: 'in the eastern lanes' }, { x: -33, z: -74, name: 'behind the old quarter' }, { x: 33, z: -112, name: 'on the north road' }];
 export const UPGRADES = {
   tools: { price: 350, at: SHOP.tools, text: 'Buy proper tools', done: 'Proper tools. They stop slipping when you mean it.' },
@@ -48,20 +48,20 @@ export class Works {
   constructor() { this.stage = 'shut'; this.money = 0; this.book = []; this.burned = 0; this.note = null; this.till = 0; this.jobs = 0; this.next = 0; this.gap = 4; this.job = null; this.said = new Set(); this.words = []; this.lines = []; this.cues = []; this.hush = 0; this.wait = 0; this.spent = 0; }
   get open() { return this.stage === 'open'; }
   get owed() { return this.book.reduce((a, b) => a + b.sum, 0); }
-  /** What arrives in the tin box every minute without you: Iqbal, Anwar, and the people in your book. */
+  /** What arrives in the tin box every minute without you: Rahim, Anwar, and the people in your book. */
   get perMinute() { return this.open ? 30 + (ESTATE.bay ? 34 : 0) + this.owed * 0.05 : 0; }
   earn(n, why) { this.money += n; this.cues.push(['money', n]); if (why) this.lines.push([why, 5]); }
   pay(n) { if (this.money < n) return false; this.money -= n; this.spent += n; this.cues.push(['money', -n]); return true; }
   #once(id) { if (this.said.has(id)) return false; this.said.add(id); return true; }
 
-  /** The page with Iqbal's name on it is torn: nobody has a claim on the garage any more. */
+  /** The page with Rahim's name on it is torn: nobody has a claim on the garage any more. */
   release() { if (this.stage === 'shut') { this.stage = 'free'; this.words.push([PAL, 'That page was the garage. There is nothing holding those boards up now but nails.']); } }
   reopen() { this.stage = 'open'; ESTATE.garage = 1; this.gap = 5; }
 
   /** w: { near: metres from the hero to the shop, clear: may somebody drive in, talker: is anybody in earshot in the street, busy } */
   update(dt, w) {
     if (!this.open) return; this.till = Math.min(TILL, this.till + (this.perMinute * dt) / 60); this.hush = Math.max(0, this.hush - dt); const j = this.job;
-    if (!j) { if (this.note || w.busy) return; this.gap -= dt * (ESTATE.sign ? 1.8 : 1); if (this.gap <= 0 && w.near < 70) { if (!w.clear) { if (this.hush <= 0) { this.hush = 40; this.words.push(['Iqbal', 'Something is standing in our doorway. Move it, or nobody can bring us anything.']); } this.gap = 4; return; } this.#arrive(); } }
+    if (!j) { if (this.note || w.busy) return; this.gap -= dt * (ESTATE.sign ? 1.8 : 1); if (this.gap <= 0 && w.near < 70) { if (!w.clear) { if (this.hush <= 0) { this.hush = 40; this.words.push(['Rahim', 'Something is standing in our doorway. Move it, or nobody can bring us anything.']); } this.gap = 4; return; } this.#arrive(); } }
     else if (j.state === 'deliver') j.t += dt;
     if (w.talker && this.hush <= 0 && w.near > 12) { const kind = this.burned > this.book.length ? 'kind' : this.book.length > 1 ? 'hard' : ''; if (kind && this.#once(`${kind}${Math.floor((this.burned + this.book.length) / 2)}`)) { this.hush = 60; this.words.push(['Someone', kind === 'kind' ? ['He burned my cousin’s note. In front of her. I did not know you could do that.', 'Mayabhai, they call him. The one who forgets what you owe.', 'My aunt lights a lamp for that garage.'][Math.min(2, this.burned - 1)] : ['He writes now. Just like the others.', 'Smile at him. We are on page three.'][Math.min(1, this.book.length - 2)]]); } }
   }
@@ -81,8 +81,8 @@ export class Works {
   over() { this.job = null; this.gap = ESTATE.sign ? 9 : 16; }
 
   // ------------------------------------------------------------------ the note
-  write() { const n = this.note; if (!n) return; this.note = null; this.book.push(n); this.cues.push('write'); this.lines.push([`${n.who} owes you ${rupees(n.sum)}. It will come in by itself, a little every day, for ever.`, 6]); if (this.book.length === 1) this.words.push(['Iqbal', 'I kept a book once. It kept me.']); }
-  burn() { const n = this.note; if (!n) return; this.note = null; this.burned++; this.cues.push('burn'); this.lines.push([`${n.who} owes you nothing`, 5]); if (this.burned === 1) this.words.push(['Iqbal', 'Your hands are warm. That is the only interest I ever wanted.']); }
+  write() { const n = this.note; if (!n) return; this.note = null; this.book.push(n); this.cues.push('write'); this.lines.push([`${n.who} owes you ${rupees(n.sum)}. It will come in by itself, a little every day, for ever.`, 6]); if (this.book.length === 1) this.words.push(['Rahim', 'I kept a book once. It kept me.']); }
+  burn() { const n = this.note; if (!n) return; this.note = null; this.burned++; this.cues.push('burn'); this.lines.push([`${n.who} owes you nothing`, 5]); if (this.burned === 1) this.words.push(['Rahim', 'Your hands are warm. That is the only interest I ever wanted.']); }
   /** Empty the tin box. */
   collect() { const n = Math.floor(this.till); if (n < 1) return; this.till -= n; this.earn(n, `${rupees(n)} out of the tin box`); }
   buy(id) { const u = UPGRADES[id]; if (!u || ESTATE[id] || !this.pay(u.price)) return false; ESTATE[id] = true; this.lines.push([u.done, 5]); return true; }
