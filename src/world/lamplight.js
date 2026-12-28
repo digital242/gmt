@@ -48,7 +48,7 @@ export function see(z) { const k = z < -166 && pots[1] ? 1 : 0; if (k === now) r
 export function stand(list) { const v = LIGHT.lampFeet.value; for (let i = 0; i < COUNT; i++) { const q = list[i]; if (q) v[i].set(q.x, q.y, q.z, 1); else v[i].set(0, -999, 0, 0); } }
 
 // Above the ground a few real lamps are enough: the dozen nearest to you, street lamps and whatever hangs in the workshop and the haveli.
-const posts = []; for (let i = -5; i < 5; i++) for (let j = -5; j < 5; j++) for (const q of propsIn(i, j, 1)) if (q.type === 'lamp') posts.push([q.x, groundHeight(q.x, q.z) + 3.35, q.z, 1.25, true]);
+const posts = []; for (let i = -5; i < 5; i++) for (let j = -5; j < 5; j++) for (const q of propsIn(i, j, 1)) { if (q.type === 'lamp') posts.push([q.x, groundHeight(q.x, q.z) + 3.35, q.z, 1.25, true]); if (q.type === 'brazier') posts.push([q.x, groundHeight(q.x, q.z) + 1.5, q.z, 0.62, true]); }
 for (const q of POSTS) posts.push([q.x + q.dx * 2.1, 5.4, q.z + q.dz * 2.1, 2.7, true]);
 /** The tailor's shop and the showroom are lit at any hour: nobody buys black cloth in the dark, nor a white car. */
 const shop = []; { const r = ROOMS.wear; for (const x of [2483.4, 2490.6, 2498.2, 2505.2]) for (const z of [54, 59.4, 64.6]) shop.push([x, r.y + 3.7, z, 3.4, false]); for (const x of [2, 5, 8]) for (const z of [LIBAAS.z0 + 2.2, LIBAAS.z1 - 2.2]) shop.push([LIBAAS.x0 + x, LIBAAS.y + 2.75, z, 1.9, false]); const m = ROOMS.motors; for (const x of [2455.6, 2462.4, 2469, 2475.8]) for (const z of [54.4, 60.4, 66.4]) shop.push([x, m.y + 4.1, z, 3.9, false]); }

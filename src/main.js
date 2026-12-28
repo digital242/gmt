@@ -96,7 +96,7 @@ import { Garage } from './vehicles/garage.js';
 import { Loot, say as spoken } from './combat/loot.js';
 import { LootView } from './combat/loot-view.js';
 import { FLAT, SPEC } from './vehicles/vehicle.js';
-import { regionName } from './world/atlas.js';
+import { lake, regionName, shore } from './world/atlas.js';
 import { Calls, PLACES as STOPS } from './vehicles/calls.js';
 import { nearest, route } from './vehicles/ways.js';
 import { Corner, prepare } from './ui/sheet.js';
@@ -114,6 +114,8 @@ import { Cockpit, eyeOf } from './vehicles/cockpit.js';
 import { makeJetty } from './world/jetty.js';
 import { Loose } from './physics/loose.js';
 import { LooseView } from './physics/loose-view.js';
+import { blackbody } from './world/heat.js';
+import { Smoke } from './world/smoke.js';
 import { Meadow } from './world/meadow.js';
 import { Backfire } from './vehicles/backfire.js';
 import { ShowroomView } from './world/showroom-view.js';
@@ -128,8 +130,8 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.debug.checkShaderErrors = query.has('check'); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.86;
 
 const saved = (() => { try { return JSON.parse(localStorage.getItem('neeche') ?? '{}'); } catch { return {}; } })();
-const OUTFITS = [{ id: 'veer_cloak', name: 'The indigo cloak' }, { id: 'veer_guard', name: 'The stepwell guard' }, { id: 'veer', name: 'The leather jacket' }], options = { outfit: 'veer_cloak', volume: 0.8, sens: 1, invert: false, quality: matchMedia('(pointer: coarse)').matches ? 'medium' : 'high', ...saved, ...(query.has('quality') && { quality: query.get('quality') }), ...(query.has('outfit') && { outfit: query.get('outfit') }) };
-const QUALITY = { high: { px: 1.75, shadow: 4096, span: 52, grass: 1, loose: 26, reach: 1, folk: 12, taps: 12 }, medium: { px: 1.25, shadow: 2048, span: 36, grass: 0.5, loose: 18, reach: 0.85, folk: 8, taps: 7 }, low: { px: 0.8, shadow: 1024, span: 30, grass: 0, loose: 0, reach: 0.65, folk: 5, taps: 0 } };
+const OUTFITS = [{ id: 'veer_cloak', name: 'The indigo cloak' }, { id: 'veer_guard', name: 'The stepwell guard' }, { id: 'veer', name: 'The leather jacket' }], options = { outfit: 'veer_cloak', volume: 0.8, sens: 1, invert: false, blur: true, quality: matchMedia('(pointer: coarse)').matches ? 'medium' : 'high', ...saved, ...(query.has('quality') && { quality: query.get('quality') }), ...(query.has('outfit') && { outfit: query.get('outfit') }) };
+const QUALITY = { high: { px: 1.75, shadow: 2048, span: 72, mirror: true, blur: true, sky: 2, grass: 1, loose: 26, reach: 1, folk: 12, taps: 12 }, medium: { px: 1.25, shadow: 1536, span: 52, sky: 1, grass: 0.5, loose: 18, reach: 0.85, folk: 8, taps: 7 }, low: { px: 0.8, shadow: 1024, span: 42, sky: 0, grass: 0, loose: 0, reach: 0.65, folk: 5, taps: 0 } };
 
 const scene = new THREE.Scene(), col = new CollisionWorld(), sky = new Sky(scene, renderer), lens = new Lens(renderer), materials = makeMaterials(), city = new Streamer(scene, col, materials);
 const hero = new Controller(col), cam = new FollowCamera(col), ui = new UI(), input = new Input(canvas), audio = new Audio();
@@ -139,7 +141,7 @@ const pace = new Pace(new URLSearchParams(location.search).has('skip') ? 'on' : 
 let mouth = 0; // how much longer somebody goes on speaking, by the clock of the game
 /** What is said is also heard, wherever somebody has recorded it. While he is small, Viraj has no voice yet. */
 { const write = ui.say.bind(ui); ui.say = (name, text, sec = 3.3) => { const v = name === 'Viraj' && hero.stage !== 'adult' ? null : voiced(text, name); write(name, text, v ? Math.max(sec, v.sec + 0.5) : sec); mouth = v ? v.sec : 0; if (v) audio.voice(v.file, v.sec); else audio.hush(); }; }
-const law = new Law(), brawl = new Brawl(col, arena), crash = new Crash(col), lockup = new Lockup(scene, col), jetty = makeJetty(scene, col), meadow = new Meadow(scene), clutter = new Loose(col), looseView = new LooseView(scene), arsenal = new Arsenal(), smiths = new Gunsmith(), armsView = new ArmsView(scene); let force = null, seized = null, sored = 0; const trains = new Trains(scene), transit = new Transit(), beasts = new Beasts(col), beastView = new BeastView(scene), fields = new FarmView(scene, col), poster = new PosterMan(scene, col), delivery = new Delivery(); let van = null; let nap = null, withHim = false;
+const law = new Law(), brawl = new Brawl(col, arena), crash = new Crash(col), lockup = new Lockup(scene, col), jetty = makeJetty(scene, col), meadow = new Meadow(scene), smoke = new Smoke(scene), clutter = new Loose(col), looseView = new LooseView(scene), arsenal = new Arsenal(), smiths = new Gunsmith(), armsView = new ArmsView(scene); let force = null, seized = null, sored = 0; const trains = new Trains(scene), transit = new Transit(), beasts = new Beasts(col), beastView = new BeastView(scene), fields = new FarmView(scene, col), poster = new PosterMan(scene, col), delivery = new Delivery(); let van = null; let nap = null, withHim = false;
 /** Everybody who is fighting, story or not. */
 const foes = () => (brawl.fighting.length ? [...crew.fighting, ...brawl.fighting] : crew.fighting), crowdOf = () => [...crew.men, ...brawl.men];
 const folk = new Townsfolk(scene, col, QUALITY[options.quality]?.folk ?? 9), cast = {};
@@ -616,7 +618,7 @@ function saddle() {
 /** The car has met something that did not move. */
 function bump(v, hit) { if (hit < 3.2) return audio.scuff(clamp(hit / 9, 0.1, 0.5)); v.dent = Math.min(1, v.dent + Math.max(0, hit - 6) * 0.007); const a = v.at(v.v >= 0 ? v.spec.discs[0][0] + 0.6 : -v.spec.discs[0][0] - 0.6); wreckage(a.x, v.pos.y + 0.6, a.z, hit); cam.kick(Math.min(1.6, hit * 0.11)); jolt(v, hit); }
 /** What flies about when metal meets metal. */
-function wreckage(x, y, z, v) { const d = Math.hypot(x - hero.pos.x, z - hero.pos.z); audio.crash(v, d); if (d > 60) return; puffs.burst(x, y, z, Math.min(8, 2 + Math.round(v * 0.5)), { color: 0xffc070, size: 0.16, speed: 3.6, up: 1.6, life: 0.32, alpha: 1 }); if (v > 5) puffs.burst(x, y, z, 5, { color: 0xb8b0a4, size: 1.1, speed: 1.4, life: 1.3, alpha: 0.4 }); }
+function wreckage(x, y, z, v) { const d = Math.hypot(x - hero.pos.x, z - hero.pos.z); audio.crash(v, d); if (d > 60) return; puffs.burst(x, y, z, Math.min(8, 2 + Math.round(v * 0.5)), { color: SPARK, size: 0.16, speed: 3.6, up: 1.6, life: 0.32, alpha: 1 }); if (v > 5) puffs.burst(x, y, z, 5, { color: 0xb8b0a4, size: 1.1, speed: 1.4, life: 1.3, alpha: 0.4 }); }
 /** What a crash does to whoever sits in it. felt: how much speed went in an instant, m/s. */
 function jolt(v, felt) {
   const two = v.spec.wheels === 2, safe = pocket.style ? 0.5 : 1; if ((two && (felt > 15 || (felt > 8.5 && Math.random() < 0.3))) || (!two && (felt > 26 || (felt > 15 && Math.random() < 0.25)))) return thrown(v, felt); if (felt < (two ? 5 : 9)) return; veer.hp = Math.max(0, veer.hp - (felt - (two ? 4.5 : 8)) * (two ? 2.4 * safe : 2)); hurt = 3; if (veer.hp <= 0) thrown(v, felt);
@@ -650,9 +652,18 @@ function meets(o, d, p, far) { const h = d.x * d.x + d.z * d.z, t = ((p.x - o.x)
 /** One shot has got somewhere. */
 function struck(H, dir, G) {
   if (!H.kind) return; const n = G.dmg * (H.head ? 1.7 : 1), near = clamp(1.2 - Math.hypot(H.x - hero.pos.x, H.z - hero.pos.z) / 40, 0.1, 1); if (H.kind === 'wall') { puffs.burst(H.x, H.y, H.z, 2, { color: 0xc8b8a0, size: 0.32, speed: 0.8, life: 0.5 }); return; } ui.cross(16, 'foe'); audio.scuff(0.5 * near);
-  if (H.kind === 'car') { const v = H.q; v.dent = Math.min(1, (v.dent ?? 0) + n * 0.0045); puffs.burst(H.x, H.y, H.z, 2, { color: 0xffc070, size: 0.13, speed: 2.5, life: 0.25, alpha: 1 }); audio.clack(0.5 * near); if (v.dent >= 1 && !v.vel && !v.body && v.state === 'go') { crash.loosen(v); v.wrecked = true; } if (v.kind === 'police') law.crime('shots'); return; }
+  if (H.kind === 'car') { const v = H.q; v.dent = Math.min(1, (v.dent ?? 0) + n * 0.0045); puffs.burst(H.x, H.y, H.z, 2, { color: SPARK, size: 0.13, speed: 2.5, life: 0.25, alpha: 1 }); audio.clack(0.5 * near); if (v.dent >= 1 && !v.vel && !v.body && v.state === 'go') { crash.loosen(v); v.wrecked = true; } if (v.kind === 'police') law.crime('shots'); return; }
   if (H.kind === 'fighter') { const f = H.q, boss = f.name === 'Bhairav' || f.name === 'Kesari' || f.big, t = f.hurt({ pos: hero.pos, power: 1, gear: null, weak: false, side: 'us' }, { dmg: n * (boss ? 0.4 : 1), stun: 0.45, push: 1.4, thrown: true, crush: true, ...(n * (G.pellets ?? 1) > 85 && !boss && { knock: 4.5 }) }); if (t) { const e = { type: t, by: veer, on: f, move: STAR }; crew.react([e]); brawl.crew.react([e]); } if (crew.men.some((m) => m.f === f)) { pace.brawl = 40; crew.truce = 0; } return; }
   const q = H.q, from = home(q); q.shot = (q.shot ?? 0) + n; if (q.shot >= 44) { if (from.folk) { q.away = true; q.back = clock + 90; } const f = crash.drop(q, from, dir.x * 2.4, dir.z * 2.4, true); if (f) { audio.thud(near, 0.7); law.crime(q.role === 'police' || q.role === 'policewoman' ? 'officer' : 'kill'); if (metro.here) metro.crowd.scare(H.x, H.z, 26, 3); } } else { q.fear = 8; q.idle = 0; q.lead = null; law.crime('down'); }
+}
+/** Hot metal thrown off by a blow: about 2300 kelvin. */
+const SPARK = blackbody(2300).getHex();
+/** What the lens and the smoke want to know about where we are. */
+let looked = 0;
+function outlook(dt) {
+  const e = cam.cam.position, p = hero.pos; lens.wet = materials.wet.value; lens.keep = garage?.ride && !film ? Math.hypot(e.x - p.x, e.y - p.y, e.z - p.z) + (garage.ride.spec.discs[0][0] + garage.ride.spec.discs[0][1]) + 0.4 : film ? 1e3 : Math.hypot(e.x - p.x, e.z - p.z) + 1.4;
+  if (++looked % 24 === 1) { lens.water = e.y < 60 && (shore(e.x, e.z) < 150 || lake(e.x, e.z) > -90); sky.indoors = col.ceiling(e.x, e.z, 0.2, e.y) < e.y + 9 && col.ceiling(p.x, p.z, 0.2, p.y + 1) < p.y + 9; sky.low = p.y > -4 && Math.max(Math.abs(e.x), Math.abs(e.z)) > 185 ? Math.min(12, Math.max(0, lie(e.x, e.z))) : 0; }
+  const hot = []; if (era) for (const v of [...metro.traffic.list, ...garage.list]) if ((v.dent ?? 0) > 0.72 && hot.length < 4 && Math.hypot(v.pos.x - e.x, v.pos.z - e.z) < 70) { const a = v.spec.discs[0][0] * 0.8; hot.push({ x: v.pos.x + Math.sin(v.yaw) * a, y: v.pos.y + 0.85, z: v.pos.z + Math.cos(v.yaw) * a, size: 0.42, dark: Math.min(1, v.dent), rise: 3, fire: v.dent > 0.95 ? 1.5 : 0 }); } smoke.update(Math.min(dt, 0.05), e, sky, !!era && e.y > -5, hot);
 }
 /** Whatever is not nailed down, and whoever has just lost their feet. */
 let swung = false;
@@ -954,7 +965,7 @@ const V3 = THREE.Vector3, hands = (k, l, r) => ({ L: new V3(...l).multiplyScalar
 function* postsNear() { for (const [k, c] of city.chunks) if (c.posts) for (let i = 0; i < c.posts.length; i++) yield [`${k}:${i}`, c.posts[i]]; }
 /** The hours go by, the weather comes and goes, and the famous places do what they do to you. A day lasts forty-eight minutes, and the night is the shorter half. */
 function daily(dt) {
-  if (roaming && !era && cast.veer && garage && reel && !change && grow(1, 2.6)) roaming = false; if (!era || !started || change) return; if (!drill && !youth.age) { const t = sky.t % 2; sky.rain = weather.rain; sky.set(t + (dt * 2) / 2880 * (t > 1.15 && t < 1.92 ? 1.7 : 1)); if (Math.abs(sky.t - baked) > 0.05 + (fight > 0 ? 0.05 : 0)) { baked = sky.t; sky.bakeReflections(); } }
+  if (roaming && !era && cast.veer && garage && reel && !change && grow(1, 2.6)) roaming = false; if (!era || !started || change) return; if (!drill && !youth.age) { const t = sky.t % 2; sky.rain = weather.rain; sky.set(t + (dt * 2) / 2880 * (t > 1.15 && t < 1.92 ? 1.7 : 1)); if (Math.abs((sky.rain ?? 0) - (sky.bakedRain ?? 0)) > 0.2 || Math.abs(sky.t - baked) > 0.03 + (fight > 0 ? 0.05 : 0)) { baked = sky.t; sky.bakedRain = sky.rain ?? 0; sky.bakeReflections(); } }
   weather.update(dt); for (const c of weather.cues.splice(0)) if (hero.pos.y > -4) ui.caption(c === 'begin' ? 'Rain. The whole street says it knew' : 'It stops as suddenly as it came. Everything shines', 4);
   places.update(dt, { pos: hero.pos, hour: hourOf(sky.t), riding: garage?.ride, on: !drill }); for (const c of places.cues.splice(0)) { if (c === 'worth') worth(); else if (c === 'bless') audio.chime(); } for (const [t, s] of places.lines.splice(0)) ui.caption(t, s); for (const [n, t] of places.words.splice(0)) story.tell([n, t]);
   pace.update(dt, finished({ story, feud, khar, passage, deep }), !drill && !crew.hold && fight <= 0); for (const [t, s] of pace.lines.splice(0)) ui.caption(t, s); for (const c of pace.cues.splice(0)) { goalT = 0; if (c[0] === 'paid') { works.earn(c[2], null); setTimeout(() => ui.caption(`Mission ${c[1]} done. It pays ${rupees(c[2])}`, 5), pace.quiet ? 6200 : 1800); continue; } if (c !== 'set') audio.chime(); if (c === 'rest') ui.hint([[['M'], 'Map'], [['P'], 'Go on sooner: phone']], 10); } const calmed = pace.peace && !crew.hold && !khar.fighting && !crew.extra.length;
@@ -1007,10 +1018,10 @@ function pause(on) { if (on && started) { keep(); shelves(); } paused = on; inpu
 
 // ------------------------------------------------------------------ picture and settings
 function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, QUALITY[options.quality].px) * pixel); renderer.setSize(w, h, false); materials.halo.uniforms.tall.value = h * renderer.getPixelRatio(); cam.cam.aspect = w / h; cam.cam.updateProjectionMatrix(); }
-function apply() { const q = QUALITY[options.quality] ?? QUALITY.high; audio.setVolume(options.volume); cam.sens = options.sens; cam.invert = options.invert; city.scale = q.reach; lens.set(q.taps); meadow.set(q.grass); clutter.set(q.loose); sky.setShadowSpan(q.span); metro.set(options.quality); throng.count = { high: 125, medium: 80, low: 36 }[options.quality] ?? 80; throng.at = null; if (sky.sun.shadow.mapSize.x !== q.shadow) { sky.sun.shadow.mapSize.set(q.shadow, q.shadow); sky.sun.shadow.map?.dispose(); sky.sun.shadow.map = null; } resize(); try { localStorage.setItem('neeche', JSON.stringify(options)); } catch { /* settings simply reset next time */ } }
+function apply() { const q = QUALITY[options.quality] ?? QUALITY.high; audio.setVolume(options.volume); cam.sens = options.sens; cam.invert = options.invert; city.scale = q.reach; lens.set(q.taps, { mirror: q.mirror, blur: q.blur && options.blur }); meadow.set(q.grass); clutter.set(q.loose); sky.setShadowSpan(q.span); sky.fine(q.sky); metro.set(options.quality); throng.count = { high: 125, medium: 80, low: 36 }[options.quality] ?? 80; throng.at = null; if (sky.sun.shadow.mapSize.x !== q.shadow) { sky.sun.shadow.mapSize.set(q.shadow, q.shadow); sky.sun.shadow.map?.dispose(); sky.sun.shadow.map = null; } resize(); try { localStorage.setItem('neeche', JSON.stringify(options)); } catch { /* settings simply reset next time */ } }
 function paceForm() { const f = document.querySelector('#options')?.pace; if (f) f.value = pace.mode; }
 const form = document.querySelector('#options'); for (const [k, v] of Object.entries(options)) if (form[k]) form[k][typeof v === 'boolean' ? 'checked' : 'value'] = v;
-racks(); form.addEventListener('input', () => { closet.trial = null; Object.assign(options, { volume: +form.volume.value, sens: +form.sens.value, invert: form.invert.checked, quality: form.quality.value, outfit: form.outfit.value }); pace.set(form.pace.value); pixel = 1; apply(); reshape(); }); document.querySelector('#resume').addEventListener('click', () => pause(false)); addEventListener('resize', resize);
+racks(); form.addEventListener('input', () => { closet.trial = null; Object.assign(options, { volume: +form.volume.value, sens: +form.sens.value, invert: form.invert.checked, blur: form.blur.checked, quality: form.quality.value, outfit: form.outfit.value }); pace.set(form.pace.value); pixel = 1; apply(); reshape(); }); document.querySelector('#resume').addEventListener('click', () => pause(false)); addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => { if (document.hidden && started && !paused) pause(true); }); addEventListener('pagehide', () => { if (!paused) keep(); });
 
 // The shelf in the menu: what the game remembers by itself, three places of your own, and a code to carry away.
@@ -1045,7 +1056,7 @@ function tick(now) {
   if (dt > 0) { const e = cam.cam.position, inside = places.at && !['gate', 'hotel'].includes(places.at.kind), roof = col.ceiling(e.x, e.z, 0.3, e.y) < 60 && col.ceiling(hero.pos.x, hero.pos.z, 0.2, hero.pos.y + 1) < 60; placesView.update(Math.min(dt, 0.05), { eye: e, hour: hourOf(sky.t), era: era && started, above: city.deep === 'above', movers: [{ x: hero.pos.x, z: hero.pos.z, r: garage?.ride ? 9 : hero.speed > 3 ? 5.5 : hero.speed > 0.4 ? 2.6 : 1.2 }, ...metro.crowd.list.filter((q) => q.v > 2.4).map((q) => ({ x: q.pos.x, z: q.pos.z, r: 3 }))], rain: weather.rain, wet: weather.wet, covered: roof ? 7 : 0, light: 1 - sky.night * 0.6 }); for (const c of placesView.birds.cues.splice(0)) audio.flap(); audio.shower(paused || city.deep !== 'above' ? 0 : weather.rain * (roof ? 0.45 : 1)); const C = placesView.club, d = C ? Math.hypot(C.x - e.x, C.z - e.z) : 99; audio.club(C && !paused ? Math.min(1, Math.max(0, 1.25 - d / 38)) * (inside && places.at === C ? 1 : 0.6) : 0, inside && places.at === C); }
   lightOf(city.deep === 'above' ? 0 : cam.cam.position.z); if (dt > 0) depths.update(Math.min(dt, 0.05), city.deep === 'city' && cam.cam.position.z < -80, cam.cam.position, { fixed: deep.fixed, singing: film?.part.name === 'verse' ? 1 : 0, gone: windowDark, home: DEEP.free }); if (dt > 0) { const e = cam.cam.position; inner.update(Math.min(dt, 0.05), e, { deep: city.deep === 'city' && isDeep(e.x, e.z), roof: deepRoof, handle: palace.handle }); }
   if (garage) { if (shutters.update(Math.min(dt, 0.05), era, garage.ride?.pos ?? hero.pos, !!garage.ride)) audio.ratchet(); garage.hall = shutters.open; if (dt > 0) garage.tidy(Math.min(dt, 0.05), hero.pos); armsView.prices(hero.pos, arsenal.own, onWall()?.id); }
-  materials.wet.value = hero.pos.y > -4 ? weather.rain : 0; meadow.update(Math.min(dt, 0.05), cam.cam.position, hero.pos, sky.night * (1 - sky.cave), !!era && cam.cam.position.y > -3); lens.draw(scene, cam.cam, sky); if (debug) overlay();
+  materials.wet.value = hero.pos.y > -4 ? weather.rain : 0; outlook(dt); meadow.update(Math.min(dt, 0.05), cam.cam.position, hero.pos, sky.night * (1 - sky.cave), !!era && cam.cam.position.y > -3); lens.draw(scene, cam.cam, sky); if (debug) overlay();
 }
 
 // ------------------------------------------------------------------ start: the street is standing before the first picture is drawn

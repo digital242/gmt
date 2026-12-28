@@ -175,6 +175,7 @@ export function propsIn(ci, cj, era) {
     if (r < 0.62) add('stall', x, z, yaw, k * 7 + s);
     else if (r < 0.78) add(era ? 'rickshaw' : 'cart', x, z, 0, k * 7 + s);
     else add('sacks', x + s * 0.4, z, yaw, k * 7 + s);
+    if (era && r >= 0.78 && hash2(k, s, 37) < 0.7) add('brazier', x + s * 0.3, z + 1.75, 0, k); // where the porters sit there is a fire to warm the hands at
   }
   // Bunting and cables overhead.
   for (let k = 0; k < 22; k++) { const z = -168 + k * 16; if (Math.abs(z) > 42) add(era ? 'wires' : 'bunting', 0, z, 0, k); }
@@ -186,6 +187,7 @@ export function propsIn(ci, cj, era) {
     [-13, 19, 'pots', 1], [7.5, 20.5, 'pots', 2],
   ]) add(t, x, z, yaw, Math.round(x * 13 + z));
   for (const [x, z] of [[-30, 33], [30, 33], [-30, -33], [30, -33], [-13, 21.5], [13, 21.5], [-13, -24], [13, -24]]) add('lamp', x, z, 0, 0);
+  if (era) for (const [x, z] of [[11.4, 26.2], [-24.6, 6.4], [24.2, 8.2]]) add('brazier', x, z, 0, 0);
   if (era) { add('wagon', 28.5, 28, 0, 1); add('van', -28.8, -17, Math.PI, 2); }
   // Side streets: a light scatter hugging the walls so the middle always stays clear.
   STREETS_X.forEach(([c, w], i) => {
