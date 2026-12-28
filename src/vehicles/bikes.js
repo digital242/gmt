@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { BIKES } from './bike-data.js';
+import { lite } from '../core/lite.js';
 import { RIDES } from './machines.js';
 import { SEATS, lettering, place, vehicleMaterials } from './models.js';
 
@@ -24,7 +25,7 @@ export const dyedShape = (q, hex) => dye(q.id, q.node, q.geo, hex);
 const FLATS = /glass|lamp|red|led/;
 export function dress(group, id, node, list, coat, keep) { const M = vehicleMaterials(); for (const [mat, geo] of list ?? []) { const m = mat === 'coat' ? 'paint' : mat, o = new THREE.Mesh(mat === 'coat' && coat !== null ? dye(id, node, geo, coat) : geo, M[m]); o.userData.part = { id, node, geo, coat: mat === 'coat' }; o.castShadow = !FLATS.test(m); o.receiveShadow = m !== 'glass'; if (m === 'glass') o.renderOrder = 3; keep.push(o); group.add(o); } }
 /** How near one must be for every bolt to be drawn. */
-const CLOSE = 15;
+const CLOSE = lite.on ? lite.near.bike : 15;
 /** One machine. coat: its colour, or null for bare white. lo: the light one, for a street full of them. */
 export function makeMachine(id, coat, { lo = null, plate = null, name = '' } = {}) {
   const D = BIKES[id], root = new THREE.Group(), body = new THREE.Group(), head = place(new THREE.Group(), 0, D.head[0], D.head[1], 0, -D.rake), fork = new THREE.Group(), hold = place(new THREE.Group(), ...D.axle, 0, D.rake), front = new THREE.Group(), rear = place(new THREE.Group(), 0, D.R[1], D.Z[1]), stand = place(new THREE.Group(), ...D.stand); root.name = name || id; root.add(body); body.add(head, rear, stand); head.add(fork); let knuckles = null;

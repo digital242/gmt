@@ -19,6 +19,7 @@ A third-person, story-driven open world, built in phases on one persistent map. 
 | 11 | A life for the city: 45 kinds of people with jobs, hours and homes; days that go by, rain; the sea gate with its pigeons and ferries, a grand hotel, a railway station, a promenade by the sea and a beach; three temples, three mosques and three churches to sit in; two clubs and three bars; ten free minutes between missions, or no story at all |
 | 11, second part | Accidents by weight and speed: skids, spins, pile-ups, damage, and people who fall and do not get up; fights with any grown-up; police on foot and in cars, stars, arrest, cells and bail; four Gabbar Weapons Shops with twenty weapons and an armed owner; recorded engines, skids, sirens, shots and streets; helmet, tank and low cameras on bikes, 250 km/h on a super bike; wages for every mission, each higher than the last, and prices to match; the scene of how he met Ira; and children whom nothing in the game can hurt |
 | 12, the new game | A new name, story and face: the first screen, one wait at the start with a rev counter, how-to-play cards, a new pause menu, map and phone layout; the story of the empire in eighteen steps; six businesses to buy, improve and collect from; the family garage where any vehicle of his can be painted and tuned; uneven streets; motion blur at speed; animals sculpted after real breeds |
+| 12, the circuit and the telephone | The Kharghar Circuit with walls, pits, stands and a start bridge; races of two laps against five of twelve rich drivers, with a ranking on the screen; petrol in every tank and six pumps; and a telephone version of its own: lighter bodies, half the drawing, new buttons with pictures, push the stick further to run, two fingers to zoom, bigger or mirrored buttons, a buzz when something hits |
 
 The chapters before phase 12 (childhood, the city under the stepwell, the father in the tower) are no longer in the game. Their code is still here behind `?old`, because the tests of fighting, saving and driving walk through it.
 
@@ -30,8 +31,7 @@ The story ends with the last fight before Kesari's tower, and dinner at home.
 
 Still to come, each only after approval:
 
-- **Rest of phase 12:** the race track with stands and pits, races against twelve rich drivers, petrol pumps and fuel.
-- **Phase 13:** fuel and a dashboard on the bikes, the rider group on the mountain, an off-road tournament, ziplining, bungee jumping and paragliding.
+- **Phase 13:** a dashboard on the bikes, the rider group on the mountain, an off-road tournament, ziplining, bungee jumping and paragliding.
 - **Phase 14:** planes, helicopters, parachutes and the military base.
 - **Phase 15:** the city's services and the slum.
 - **Phase 16:** the film at the end, and a last polish.

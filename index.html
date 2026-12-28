@@ -4,6 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Return to Redline</title>
+  <meta name="theme-color" content="#0b0c0e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./app.webmanifest">
+  <link rel="icon" href="./pictures/icon-192.png">
+  <link rel="apple-touch-icon" href="./pictures/icon-192.png">
   <meta name="claude:search" content="Return to Redline, a third-person open-world action game that runs in the browser, on a computer or a phone. Viraj comes home after five years, reopens the family garage, customises cars and motorbikes, buys businesses, fights Bhairav's men and builds an empire from the town of Dheradhun to the city of Kharghar. Drive, climb, swim, race, take the train, and save anywhere.">
 </head>
 <body>
@@ -19,6 +26,7 @@
     <div id="blink" aria-hidden="true"></div>
     <div id="vitals"></div>
     <div id="goal" role="status"><b></b><span></span><em id="purse"></em></div>
+    <ol id="race" aria-label="Places"></ol>
     <div id="chapter" role="status"><b class="plate"></b><span></span></div>
     <div id="drill"><p><b></b><em></em></p><div class="beat"><i></i><u></u></div><strong></strong><p class="gain"><span>Strength</span><i><s></s></i></p><p class="gain"><span>Stamina</span><i><s></s></i></p></div>
     <div id="song"><p><b></b><em></em></p><div class="keys"><button type="button" data-h="2" aria-label="High">D</button><button type="button" data-h="1" aria-label="Middle">Space</button><button type="button" data-h="0" aria-label="Low">A</button></div><div class="staff"><u></u></div><strong></strong></div>
@@ -26,7 +34,20 @@
     <div id="boss"><b></b><i><span></span></i><small></small></div>
     <div id="hint"></div>
     <div id="stick"><i></i></div>
-    <nav id="touch"><button id="tRun">Run</button><button id="tJump">Jump</button><button id="tDuck">Crouch</button><button id="tHit" aria-label="Fight"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 22 V15 a4 4 0 0 1 7.6-1.6 A4 4 0 0 1 25 12.6 A4 4 0 0 1 32.4 13.4 A4 4 0 0 1 40 15.4 V27 C40 36 34 42 25.5 42 C17 42 12 37.5 9.4 31 L7.2 26.2 C5.8 22.6 9 20.4 11.6 22.4 L16 26 H25 a3.4 3.4 0 0 0 0-6.8 H17.6 V15 M25 12.8 V19 M32.4 13.6 V21.5"/></svg></button><button id="tHeavy">Heavy</button><button id="tNo" hidden></button><button id="tThrow" hidden>Star</button><button id="tGuard">Guard</button><button id="tLock">Lock on</button><button id="tGun" hidden>Weapon</button><button id="tUse" hidden>Get in</button><button id="tMap">Map</button><button id="tPhone">Phone</button><button id="tPause">Pause</button></nav>
+    <nav id="touch" aria-label="Buttons">
+      <button id="tHit" aria-label="Fight"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 22 V15 a4 4 0 0 1 7.6-1.6 A4 4 0 0 1 25 12.6 A4 4 0 0 1 32.4 13.4 A4 4 0 0 1 40 15.4 V27 C40 36 34 42 25.5 42 C17 42 12 37.5 9.4 31 L7.2 26.2 C5.8 22.6 9 20.4 11.6 22.4 L16 26 H25 a3.4 3.4 0 0 0 0-6.8 H17.6 V15 M25 12.8 V19 M32.4 13.6 V21.5"/></svg></button>
+      <button id="tJump" aria-label="Jump"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 40 V11 M12 22 L24 10 L36 22 M14 40 H34"/></svg></button>
+      <button id="tDuck" aria-label="Crouch"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 8 V31 M12 21 L24 33 L36 21 M14 40 H34"/></svg></button>
+      <button id="tHeavy" aria-label="Heavy blow"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 12 H31 V24 H9 Z M31 15 H37 V21 H31 M20 24 V41"/></svg></button>
+      <button id="tGuard" aria-label="Guard"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 7 L38 12 V23 C38 32 32 38 24 42 C16 38 10 32 10 23 V12 Z"/></svg></button>
+      <button id="tLock" aria-label="Lock on"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 12 A12 12 0 1 0 24.01 12 Z M24 5 V16 M24 32 V43 M5 24 H16 M32 24 H43"/></svg></button>
+      <button id="tGun" aria-label="Weapon" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 15 H41 V23 H27 L25 28 H19 L16 39 H8 L12 23 H6 Z"/></svg></button>
+      <button id="tThrow" aria-label="Throw a star" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6 L28 20 L42 24 L28 28 L24 42 L20 28 L6 24 L20 20 Z"/></svg></button>
+      <button id="tUse" hidden>Get in</button><button id="tNo" hidden></button>
+      <button id="tPhone" aria-label="Phone"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15 5 H33 V43 H15 Z M21 38 H27"/></svg></button>
+      <button id="tMap" aria-label="Map"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 12 L18 7 L30 12 L42 7 V36 L30 41 L18 36 L6 41 Z M18 7 V36 M30 12 V41"/></svg></button>
+      <button id="tPause" aria-label="Pause"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M16 10 V38 M32 10 V38"/></svg></button>
+    </nav>
     <section id="drive" aria-label="Driving">
       <button id="dLeft" type="button" aria-label="Steer left"><svg viewBox="0 0 60 40" aria-hidden="true"><path d="M6 6 L20 20 L6 34 H16 L30 20 L16 6 Z"/><path d="M30 6 L44 20 L30 34 H40 L54 20 L40 6 Z"/></svg></button><button id="dRight" type="button" aria-label="Steer right"><svg viewBox="0 0 60 40" aria-hidden="true"><path d="M6 6 L20 20 L6 34 H16 L30 20 L16 6 Z"/><path d="M30 6 L44 20 L30 34 H40 L54 20 L40 6 Z"/></svg></button>
       <button id="dCam" type="button" aria-label="Camera"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 12 h16 a4 4 0 0 1 4 4 v8 a4 4 0 0 1 -4 4 h-16 a3 3 0 0 1 -3 -3 v-10 a3 3 0 0 1 3 -3 Z M29 18 L36 13 V27 L29 22 Z"/></svg></button>
@@ -34,10 +55,11 @@
       <button id="dHand" type="button" aria-label="Handbrake"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 25 L28 7 a3.4 3.4 0 0 1 5 4.6 L18 29 Z M5 35 a11 8 0 0 1 22 0 Z"/></svg></button>
       <button id="dStop" type="button" aria-label="Stop"><svg viewBox="0 0 40 40" aria-hidden="true"><path fill-rule="evenodd" d="M20 3 a17 17 0 1 0 .01 0 Z M20 7 l3 9 h-6 Z M32.4 16 l-7.7 5.5 -1.8-5.7 Z M27.7 30.5 l-7.7-5.5 4.8-3.5 Z M12.3 30.5 l2.9-9 4.8 3.5 Z M7.6 16 h9.5 l-1.8 5.7 Z"/></svg></button>
       <button id="dGas" type="button" aria-label="Go"><svg viewBox="0 0 60 40" aria-hidden="true"><path d="M6 6 L20 20 L6 34 H16 L30 20 L16 6 Z"/><path d="M30 6 L44 20 L30 34 H40 L54 20 L40 6 Z"/></svg></button><button id="dBack" type="button" aria-label="Brake and reverse"><svg viewBox="0 0 60 40" aria-hidden="true"><path d="M6 6 L20 20 L6 34 H16 L30 20 L16 6 Z"/><path d="M30 6 L44 20 L30 34 H40 L54 20 L40 6 Z"/></svg></button>
-      <div id="dash" aria-hidden="true"><i class="turn l"></i><div class="top"><svg class="lamp" viewBox="0 0 40 40"><path d="M22 8 h4 a12 12 0 0 1 0 24 h-4 Z M4 10 h14 v3 H4 Z M4 18.5 h14 v3 H4 Z M4 27 h14 v3 H4 Z"/></svg><span class="unit">KM/H</span><b class="gear"></b><span class="revs"></span><strong></strong><svg class="fire" viewBox="0 0 40 40"><path d="M21 3 C23 12 32 15 32 25 a12 12 0 0 1 -24 0 C8 19 12 17 13 11 C16 13 17 15 17 18 C21 15 22 9 21 3 Z"/></svg></div><div class="low"><svg class="warn" viewBox="0 0 40 40"><path fill-rule="evenodd" d="M20 7 a13 13 0 1 0 .01 0 Z M18.4 13 h3.2 v9 h-3.2 Z M18.4 24.6 h3.2 v3.2 h-3.2 Z"/></svg><span class="odo"></span><svg class="lock" viewBox="0 0 40 40"><path d="M12 17 v-4 a8 8 0 0 1 16 0 v4 h3 v17 H9 V17 Z M16 17 h8 v-4 a4 4 0 0 0 -8 0 Z"/></svg></div><i class="turn r"></i></div>
+      <div id="dash" aria-hidden="true"><i class="turn l"></i><div class="top"><svg class="lamp" viewBox="0 0 40 40"><path d="M22 8 h4 a12 12 0 0 1 0 24 h-4 Z M4 10 h14 v3 H4 Z M4 18.5 h14 v3 H4 Z M4 27 h14 v3 H4 Z"/></svg><span class="unit">KM/H</span><b class="gear"></b><span class="revs"></span><strong></strong><svg class="fire" viewBox="0 0 40 40"><path d="M21 3 C23 12 32 15 32 25 a12 12 0 0 1 -24 0 C8 19 12 17 13 11 C16 13 17 15 17 18 C21 15 22 9 21 3 Z"/></svg></div><div class="low"><svg class="warn" viewBox="0 0 40 40"><path fill-rule="evenodd" d="M20 7 a13 13 0 1 0 .01 0 Z M18.4 13 h3.2 v9 h-3.2 Z M18.4 24.6 h3.2 v3.2 h-3.2 Z"/></svg><span class="fuel" title="Petrol"><i></i></span><span class="odo"></span><svg class="lock" viewBox="0 0 40 40"><path d="M12 17 v-4 a8 8 0 0 1 16 0 v4 h3 v17 H9 V17 Z M16 17 h8 v-4 a4 4 0 0 0 -8 0 Z"/></svg></div><i class="turn r"></i></div>
     </section>
     <pre id="debug" hidden></pre>
   </div>
+  <section id="lost" hidden role="alert"><p>Your phone needed the memory and took the picture away. The game is saved.</p><button type="button" class="yes">Go on</button></section>
   <section id="front" data-phase="first" aria-label="Return to Redline">
     <div class="shots" aria-hidden="true"><img data-shot="rain" data-src="./pictures/rain.jpg" alt=""><img data-shot="home" data-src="./pictures/home.jpg" alt=""><img data-shot="land" data-src="./pictures/land.jpg" alt=""><img data-shot="garage" data-src="./pictures/garage.jpg" alt=""></div>
     <header><h1><img src="./pictures/logo.webp" alt="Return to Redline" width="1200" height="484"></h1></header>
@@ -72,7 +94,10 @@
         <label>Volume <input id="oVolume" type="range" name="volume" min="0" max="1" step="0.05"></label>
         <label>Look speed <input id="oSens" type="range" name="sens" min="0.3" max="2.5" step="0.1"></label>
         <label>Invert vertical look <input id="oInvert" type="checkbox" name="invert"></label>
-        <label>Picture <select id="oQuality" name="quality"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
+        <label>Picture <select id="oQuality" name="quality"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option><option value="phone">Phone</option></select></label>
+        <label class="thumb">Size of the buttons <input id="oButtons" type="range" name="buttons" min="0.8" max="1.35" step="0.05"></label>
+        <label class="thumb">Walk with the right thumb <input id="oLeft" type="checkbox" name="left"></label>
+        <label class="thumb">Buzz when something hits <input id="oBuzz" type="checkbox" name="buzz"></label>
         <label>Blur at speed <input id="oBlur" type="checkbox" name="blur"></label>
         <label>Story <select id="oPace" name="pace"><option value="breaks">Ten-minute breaks</option><option value="on">Straight on</option><option value="free">Free play, no story</option></select></label>
         <label>Clothes <select id="oOutfit" name="outfit"><option value="veer_cloak">Crimson cloak</option><option value="veer_guard">Stepwell guard</option><option value="veer">Black shirt</option></select></label>

@@ -4,6 +4,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { lamplit } from '../world/lamplight.js';
+import { lite } from '../core/lite.js';
+import { lighten } from './lighten.js';
 import { sew } from './badge.js';
 import { Cloth, clothsFor } from './cloth.js';
 import { Rig } from './rig.js';
@@ -11,7 +13,8 @@ import { Rig } from './rig.js';
 // Embedded pictures load as ordinary images, because hosts with a strict security policy refuse to fetch blob: addresses.
 const cache = new Map(), loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register((parser) => { parser.textureLoader = new THREE.TextureLoader(parser.options.manager); return { name: 'plain-images' }; });
 export function load(name) {
-  if (!cache.has(name)) cache.set(name, loader.loadAsync(`${import.meta.env.BASE_URL}models/${name}.glb`).then((g) => {
+  if (!cache.has(name)) cache.set(name, loader.loadAsync(`${import.meta.env.BASE_URL}models/${name}.glb`).then(async (g) => {
+    if (lite.on) { const L = []; g.scene.traverse((o) => { if (o.isMesh) L.push(o); }); for (const o of L) o.geometry = await lighten(o.geometry, lite.people); }
     g.scene.traverse((o) => {
       if (!o.isMesh) return; const old = o.material;
       if (old.name === 'hair') { o.material = new THREE.MeshPhysicalMaterial(); THREE.MeshStandardMaterial.prototype.copy.call(o.material, old); Object.assign(o.material, { roughness: 0.6, specularIntensity: 0.12 }); if (old.map) { Object.assign(o.material, { roughness: 0.36, specularIntensity: 0.5 }); o.material.specularColor.setHex(0xffe0c4); o.material.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <aomap_fragment>', 'reflectedLight.indirectSpecular *= 0.05;\n#include <aomap_fragment>'); }; /* curls: the sun glints on them, the whole sky does not */ }; }
@@ -19,7 +22,7 @@ export function load(name) {
         #if NUM_SUN_LIGHTS > 0
         { float n = dot(normal, sunLights[0].direction), e = smoothstep(-0.38, 0.06, n) * (1.0 - smoothstep(0.02, 0.5, n)); reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 0.3, 0.16) * sunLights[0].color * e * 0.05; }
         #endif`); }; o.material.customProgramCacheKey = () => 'skin'; } /* light goes a little way into skin, and comes out red */
-      if (old.map) old.map.anisotropy = 4; lamplit(o.material); o.material.defines = { ...o.material.defines, PERSON: '' }; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+      if (old.map) old.map.anisotropy = 4; lamplit(o.material); o.material.defines = { ...o.material.defines, PERSON: '' }; o.castShadow = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 2.7); else o.frustumCulled = false; /* whoever is behind the camera is not drawn */
     });
     return name.startsWith('suit_') ? sew(g.scene) : g.scene;
   }));

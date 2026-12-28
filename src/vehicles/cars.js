@@ -2,13 +2,14 @@
 import * as THREE from 'three';
 import { dress, fetchShape, shapeOf } from './bikes.js';
 import { CARS } from './car-data.js';
+import { lite } from '../core/lite.js';
 import { BODIES, GIFTS, SPORTS, STREET } from './car-plan.js';
 import { SEATS, Sculpt, build, lettering, place } from './models.js';
 import { nameOf } from './names.js';
 import { wear } from './emblem.js';
 
 /** How near one must be for every part of it to be drawn. */
-const CLOSE = 9, file = (id) => `car_${id}`;
+const CLOSE = lite.on ? lite.near.car : 9, file = (id) => `car_${id}`;
 export const fetchCar = (id) => fetchShape(file(id)), carHere = (id) => !!shapeOf(file(id));
 /** Which body a kind of car has. */
 export const bodyOf = (kind) => BODIES[kind]?.car ?? (CARS[kind] ? kind : null);

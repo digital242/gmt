@@ -97,7 +97,9 @@ export class Audio {
   swell() { if (!this.ctx) return; const t = this.ctx.currentTime; [0.5, 0.75, 1, 1.5, 2].forEach((m, i) => this.#pluck(SA * m, t + i * 0.36, 0.13, 4)); }
   chime() { if (!this.ctx) return; const t = this.ctx.currentTime; [2, 3, 4].forEach((m, i) => this.#pluck(SA * m, t + i * 0.12, 0.05, 2)); }
   setVolume(v) { this.volume = v; this.master?.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
-  pause(on) { if (this.ctx) on ? this.ctx.suspend() : this.ctx.resume(); }
+  /** Telephones keep a page silent until a finger has touched it, and again after every call or lock. */
+  wake() { if (this.ctx && this.ctx.state !== 'running' && !this.asleep) this.ctx.resume().catch(() => {}); }
+  pause(on) { this.asleep = on; if (this.ctx) on ? this.ctx.suspend() : this.ctx.resume(); }
   /** Somebody else's horn, from that far away. */
   hoot(kind, d) { if (!this.ctx) return; const k = 0.05 / (1 + (d / 14) ** 2); if (k < 0.0015) return; const t = this.ctx.currentTime, f = { bus: [196, 247], rickshaw: [620, 655], van: [330, 392] }[kind] ?? [415, 523], n = kind === 'rickshaw' ? 3 : 1 + Math.floor(Math.random() * 2); for (let i = 0; i < n; i++) for (const q of f) this.#tone(kind === 'rickshaw' ? 'square' : 'sawtooth', q, q * 0.99, k * (kind === 'rickshaw' ? 0.5 : 1), kind === 'rickshaw' ? 0.09 : 0.2 + Math.random() * 0.25, true, t + i * 0.17); }
   /** Tyres, metal, and a great deal of glass. */

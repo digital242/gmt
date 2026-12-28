@@ -1,0 +1,2 @@
+{ "name": "Return to Redline", "short_name": "Redline", "description": "A third-person open-world action game.", "start_url": "./index.html", "scope": "./", "display": "fullscreen", "orientation": "landscape", "background_color": "#0b0c0e", "theme_color": "#0b0c0e", "categories": ["games"],
+  "icons": [{ "src": "./pictures/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" }, { "src": "./pictures/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }] }

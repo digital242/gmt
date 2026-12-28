@@ -14,6 +14,8 @@ export class UI {
   #fade(id, k, ms) { this.#show(id, false); this.timers[k] = setTimeout(() => { for (const e of $(id).children.length ? $(id).children : [$(id)]) e.textContent = ''; }, ms); }
   title(on) { $('#title').classList.toggle('gone', !on); }
   caption(text, sec = 4) { clearTimeout(this.timers.c); $('#caption').textContent = text; this.#show('#caption', true); this.timers.c = setTimeout(() => this.#fade('#caption', 'c', 700), sec * 1000); }
+  /** Who is where in the race: [{ name, me, gap }], first to last, or null. */
+  race(L) { const e = $('#race'), t = L ? JSON.stringify(L) : ''; if (t === this.board) return; this.board = t; e.classList.toggle('on', !!L); if (L) e.replaceChildren(...L.map((q) => { const li = document.createElement('li'), n = document.createElement('b'), g = document.createElement('span'); li.className = q.me ? 'me' : ''; n.textContent = `${q.n}  ${q.name}`; g.textContent = q.gap; li.append(n, g); return li; })); }
   /** A new chapter: its name, on a yellow plate, for a few seconds. */
   chapter(name, line = '') { const e = $('#chapter'); clearTimeout(this.timers.ch); e.firstElementChild.textContent = name; e.lastElementChild.textContent = line; e.classList.add('on'); this.timers.ch = setTimeout(() => e.classList.remove('on'), 6500); }
   goal(head, sub = '') { $('#goal b').textContent = head; $('#goal span').textContent = sub; this.#show('#goal', !!head); }
@@ -68,10 +70,10 @@ export class UI {
   dash(q) {
     const e = this.dial ??= (() => { const D = $('#dash'), R = D.querySelector('.revs'), O = D.querySelector('.odo'); R.innerHTML = '<i></i>'.repeat(9); O.innerHTML = '<i>0</i>'.repeat(7); return { D, revs: [...R.children].reverse(), odo: [...O.children], v: D.querySelector('strong'), gear: D.querySelector('.gear'), was: {} }; })(), W = e.was, on = (s, k, v) => { if (W[k] !== v) { W[k] = v; e.D.querySelector(s).classList.toggle('on', v); } }, put = (n, k, t) => { if (W[k] !== t) { W[k] = t; n.textContent = t; } };
     put(e.v, 'v', String(Math.round(q.v))); put(e.gear, 'g', String(q.gear)); const n = Math.round(q.rev * 9); if (W.n !== n) { W.n = n; e.revs.forEach((r, i) => r.classList.toggle('on', i < n)); } const o = String(Math.floor(q.far / 100)).padStart(7, '0').slice(-7); if (W.o !== o) { W.o = o; const f = o.search(/[1-9]/); e.odo.forEach((d, i) => { d.textContent = o[i]; d.classList.toggle('on', f >= 0 && i >= f); }); }
-    const tick = Math.floor(performance.now() / 330) % 2 === 0; on('.turn.l', 'l', q.steer < -0.4 && tick); on('.turn.r', 'r', q.steer > 0.4 && tick); on('.lamp', 'h', q.lamps); on('.fire', 'f', q.hot); on('.warn', 'w', q.dent && tick); on('.lock', 'k', q.hand);
+    const tick = Math.floor(performance.now() / 330) % 2 === 0; { const f = q.fuel === undefined ? -1 : Math.round(q.fuel * 20); if (W.fuel !== f) { W.fuel = f; const b = e.D.querySelector('.fuel'); b.hidden = f < 0; b.classList.toggle('low', f >= 0 && f <= 3); b.firstChild.style.transform = `scaleX(${Math.max(0, f) / 20})`; } } on('.turn.l', 'l', q.steer < -0.4 && tick); on('.turn.r', 'r', q.steer > 0.4 && tick); on('.lamp', 'h', q.lamps); on('.fire', 'f', q.hot); on('.warn', 'w', q.dent && tick); on('.lock', 'k', q.hand);
   }
   riding(on) { document.body.classList.toggle('riding', on); }
-  jumpLabel(t) { $('#tJump').textContent = t; }
+  jumpLabel(t) { const b = $('#tJump'); if (b.ariaLabel !== t) b.setAttribute('aria-label', t); }
   menu(on) { $('#menu').classList.remove('alone'); $('#menu').hidden = !on; if (on) $('#resume').focus(); }
   debug(text) { const d = $('#debug'); d.hidden = text === null; if (text !== null) d.textContent = text; }
 }

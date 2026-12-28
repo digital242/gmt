@@ -36,7 +36,7 @@ export class GrandPrix {
   /** car: what he drives, in numbers: { top, accel, hold, brake }. They leave their sharpest settings at home for a slower guest. */
   start(car) {
     if (!this.ready) return false; this.state = 'count'; this.t = 4; this.clock = 0; this.me = { dist: -(9 + SLOT * 8), s: LINE - 9 - SLOT * 8, laps: 0, done: 0, off: 0, back: 0, lost: 0, lapT: 0, best: 0 }; const top = clamp(car.top, 24, 118);
-    for (const c of this.cars) { const k = c.who.skill; c.top = Math.max(22, top * (0.9 + 0.1 * k)); c.accel = Math.max(6, car.accel * (0.92 + 0.12 * k)); c.pace = pace(car.hold * (0.74 + 0.24 * k), car.brake * (0.6 + 0.2 * k)); c.dist = -(9 + c.slot * 8); c.home = false; c.done = 0; c.react = 0.12 + this.rng() * 0.45 * (1.2 - k); c.taste = (this.rng() - 0.5) * 2; }
+    for (const c of this.cars) { const k = c.who.skill; c.top = Math.max(22, top * (0.9 + 0.1 * k)); c.accel = Math.max(6, car.accel * (0.92 + 0.12 * k)); c.pace = pace(car.hold * (0.52 + 0.32 * k), car.brake * (0.5 + 0.25 * k)); c.dist = -(9 + c.slot * 8); c.home = false; c.done = 0; c.react = 0.12 + this.rng() * 0.45 * (1.2 - k); c.taste = (this.rng() - 0.5) * 2; }
     this.races++; this.cues.push('count'); this.lines.push([`${LAPS} laps, ${SIDE} of them, and you`, 3]); return true;
   }
   /** Everybody in the race, first to last. */
@@ -47,7 +47,7 @@ export class GrandPrix {
   update(dt, w) {
     if (this.state === 'idle') return; const m = this.me;
     if (this.state === 'count') { const was = Math.ceil(this.t); this.t -= dt; if (this.t <= 0) { this.state = 'go'; this.cues.push('go'); } else if (Math.ceil(this.t) !== was) this.cues.push(['light', Math.ceil(this.t)]); if (!w.driving) return this.#quit('You got out on the grid. They are laughing already.'); return; }
-    this.clock += dt; if (m && this.state === 'go') this.#mine(dt, w); let home = true; for (const c of this.cars) { this.#drive(c, dt, w); home &&= c.home; } if (this.state === 'over' && home) { this.state = 'idle'; this.cues.push('grid'); }
+    this.clock += dt; if (m && this.state === 'go') this.#mine(dt, w); let home = true; for (const c of this.cars) { this.#drive(c, dt, w); home &&= c.home; } this.#apart(); if (this.state === 'over' && home) { this.state = 'idle'; this.cues.push('grid'); }
   }
   #mine(dt, w) {
     const m = this.me, l = lapAt(w.pos.x, w.pos.z, m.s), out = !l || Math.abs(l.off) > WALL + 6; m.lost = out || !w.driving ? m.lost + dt : 0; if (m.lost > 7) return this.#quit(w.driving ? 'That is not the way round. They finished without you.' : 'You got out. That is one way to end a race.');
@@ -63,7 +63,7 @@ export class GrandPrix {
 
   /** One of them, one step round. */
   #drive(c, dt, w) {
-    if (c.home) return; if (c.react > 0) { c.react -= dt; return; } const m = this.me, racing = this.state === 'go' && !c.done, ahead = m ? c.dist - m.dist : 0, mood = !racing || !m ? 1 : ahead > 70 ? 0.955 : ahead < -90 ? 1.045 : 1;
+    if (c.home) return; if (c.react > 0) { c.react -= dt; return; } const m = this.me, racing = this.state === 'go' && !c.done, ahead = m ? c.dist - m.dist : 0, mood = !racing || !m ? 1 : ahead > 25 ? Math.max(0.78, 1 - (ahead - 25) / 700) : ahead < -80 ? 1.05 : 1;
     let limit = Math.min(c.top, read(c.pace, c.s + c.v * 0.05)) * mood; if (!racing) limit = Math.min(limit, 44); const b = read(SOFT, c.s + 12 + c.v * 0.55); let want = clamp(b * 420, -5.2, 5.2) + c.taste;
     // Whoever is just in front: round him, on the side with more room, or behind him until there is some.
     const near = [...this.cars.filter((o) => o !== c && !o.home).map((o) => ({ s: o.s, off: o.off, v: o.v })), ...(m && w.driving ? [{ s: m.s, off: m.off, v: Math.hypot(w.vel.x, w.vel.z) }] : [])]; for (const o of near) { const g = gapOf(o.s, c.s); if (g < -3.5 || g > 9 + c.v * 0.45) continue; const side = o.off - c.off; if (g > 0 && Math.abs(want - o.off) < 2.7) { const left = HALF - 1.3 - o.off, right = HALF - 1.3 + o.off, go = left > right ? 1 : -1; want = clamp(o.off + go * 3.1, -HALF + 1.2, HALF - 1.2); } else if (g <= 5 && Math.abs(want - o.off) < 2.6) want = o.off + (side > 0 ? -2.8 : 2.8); if (g > 0 && g < 7 + Math.max(0, c.v - o.v) * 0.7 && Math.abs(side) < 2.1) limit = Math.min(limit, o.v + (g - 5.2) * 1.4); }
@@ -72,6 +72,10 @@ export class GrandPrix {
     const was = c.s, p0 = onLap(c.s), step = (c.v * dt) / Math.max(0.4, 1 - p0.bend * c.off); c.s = wrap(c.s + step); c.dist += step; if (racing && c.dist >= LAPS * LEN) { c.done = this.clock; this.cues.push(['home', c.who.id]); }
     if (this.state === 'over') { const slot = LINE - 9 - c.slot * 8, d = gapOf(slot, c.s); if (d > 0 && d < 150) { c.v = Math.min(c.v, Math.sqrt(2 * 7 * d) + 0.7); c.want = d > 24 ? 0 : grid0(c.slot); } if (gapOf(slot, was) > 0 && d <= 0.1) { this.#change(c); return; } }
     const p = onLap(c.s, c.off); c.x = p.x; c.z = p.z; c.bend = p.bend; c.yaw = p.yaw + Math.atan2(shift, Math.max(6, c.v));
+  }
+  /** Two cars are never in one place: side by side they lean away from each other, and whoever is behind stays behind. */
+  #apart() {
+    for (let k = 0; k < 2; k++) for (let i = 0; i < this.cars.length; i++) for (let j = i + 1; j < this.cars.length; j++) { const a = this.cars[i], b = this.cars[j]; if (a.home || b.home) continue; const g = gapOf(a.s, b.s), o = a.off - b.off; if (Math.abs(g) > 4.8 || Math.abs(o) > 2.2) continue; if (Math.abs(g) > 2.6) { const last = g > 0 ? b : a, lead = g > 0 ? a : b, d = 4.8 - Math.abs(g); last.s = wrap(last.s - d); last.dist -= d; last.v = Math.min(last.v, lead.v); } else { const n = ((2.25 - Math.abs(o)) / 2) * (o >= 0 ? 1 : -1), lim = HALF - 0.9; a.off = clamp(a.off + n, -lim, lim); b.off = clamp(b.off - n, -lim, lim); if (Math.abs(a.off - b.off) < 2.15) { const e = a.off >= lim || a.off <= -lim ? b : a, f = e === a ? b : a; e.off = clamp(f.off + (e.off >= f.off ? 2.25 : -2.25), -lim, lim); } } for (const c of [a, b]) { const p = onLap(c.s, c.off); c.x = p.x; c.z = p.z; } }
   }
   /** Back in his place, and next time it is somebody else’s turn: they change over where nobody is looking. */
   #change(c) { this.#park(c); c.over = true; }
