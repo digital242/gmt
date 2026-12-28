@@ -267,7 +267,7 @@ To skip ahead, press T to grow up and Y for money: the first press of Y also fre
 - `src/world/sky.js`: sunlight scattered in air (ray marched, Rayleigh and Mie) and clouds with a thickness (ray marched, with domain-warped noise), painted onto the six sides of a small box one side at a time; light for every surface is taken from that same sky in its full range.
 - `src/world/sunlight.js`: shadows in two cascades. `src/world/lens.js`: shade in corners, sun rays, reflections found in the picture itself, mist by height, blur from the movement of the eye, bloom, film colour.
 - `src/world/heat.js`: colour from temperature (Planck). `smoke.js`: fire and smoke, moved by the graphics card. `foliage.js`: leaves cut out of cards. Movement of loose things and falling people: `src/physics` (Jolt).
-- `scripts/animals`: every animal is modelled as muscles and bones that melt into one skin. `node scripts/animals/build.mjs [names]` writes them to `public/models/beasts`. `src/world/beast-view.js` bends and paints them; `beasts.js` and `sea-life.js` say who lives where.
+- `scripts/animals`: every animal is modelled as muscles and bones that melt into one skin. `node scripts/animals/build.mjs [names]` joins them into `public/models/beasts/land.bin` and `sea.bin`. `src/world/beast-view.js` bends and paints them; `beasts.js` and `sea-life.js` say who lives where.
 
 ## Automatic tests
 

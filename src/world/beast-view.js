@@ -5,11 +5,14 @@ import { Sculpt } from '../vehicles/models.js';
 import { lamplit } from './lamplight.js';
 import { KINDS } from './beasts.js';
 
-const FILES = new Map();
+const FILES = new Map(), PACKS = {};
+/** All of the land, or all of the sea, in one file: its list first, then one sculpture after the other. */
+const pack = (n) => (PACKS[n] ??= fetch(`${import.meta.env?.BASE_URL ?? '/'}models/beasts/${n}.bin`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${n}: ${r.status}`)))).then((b) => { const l = new DataView(b).getUint32(0, true); return { b, at: 4 + l, list: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, l))) }; }).catch((e) => { delete PACKS[n]; throw e; }));
+const home = (kind) => (KINDS[kind] || kind.startsWith('horse') ? 'land' : 'sea');
 /** The sculpture itself: { size, joints, lod: [geometry near, geometry far] }. Asked for once. */
 export function sculpture(kind) {
-  if (!FILES.has(kind)) FILES.set(kind, fetch(`${import.meta.env?.BASE_URL ?? '/'}models/beasts/${kind}.bin`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${kind}: ${r.status}`)))).then((b) => {
-    const l = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, l))), o = 4 + l;
+  if (!FILES.has(kind)) FILES.set(kind, pack(home(kind)).then((P) => {
+    const [from, size] = P.list[kind], b = P.b.slice(P.at + from, P.at + from + size), l = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, l))), o = 4 + l;
     return { size: h.size, joints: h.joints, lod: h.lod.map((q) => { const g = new THREE.BufferGeometry(), a = (T, at, n, norm) => new THREE.BufferAttribute(new T(b, o + at, q.n * n), n, norm); const p = a(Int16Array, q.pos, 4, true), v = new Float32Array(q.n * 3); for (let i = 0; i < q.n; i++) for (let k = 0; k < 3; k++) v[i * 3 + k] = p.getComponent(i, k) * h.size; g.setAttribute('position', new THREE.BufferAttribute(v, 3)); g.setAttribute('normal', a(Int8Array, q.nor, 4, true)); g.setAttribute('limb', a(Uint8Array, q.w1, 4, true)); g.setAttribute('limb2', a(Uint8Array, q.w2, 4, true)); g.setAttribute('ink', a(Uint8Array, q.ink, 4, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, o + q.idx, q.i), 1)); return g; }) };
   }).catch((e) => { FILES.delete(kind); throw e; }));
   return FILES.get(kind);

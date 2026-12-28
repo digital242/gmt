@@ -1,16 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { BREEDS, Beasts, HOMES, KINDS, breedOf } from '../src/world/beasts.js';
 import { BEACHED, REEF, SWIMMERS, SeaLife, company } from '../src/world/sea-life.js';
 import { SEA, shore } from '../src/world/atlas.js';
 import { groundHeight } from '../src/world/layout.js';
 import { blackbody, glow } from '../src/world/heat.js';
 
-const file = (k) => new URL(`../public/models/beasts/${k}.bin`, import.meta.url);
+const packs = ['land', 'sea'].map((n) => { const b = readFileSync(new URL(`../public/models/beasts/${n}.bin`, import.meta.url)), l = b.readUInt32LE(0); return { b, at: 4 + l, list: JSON.parse(b.subarray(4, 4 + l).toString()) }; });
+const file = (k) => { const P = packs.find((p) => p.list[k]); return P && P.b.subarray(P.at + P.list[k][0], P.at + P.list[k][0] + P.list[k][1]); };
 test('every animal has been sculpted, near and far, and hangs together', () => {
   for (const k of new Set([...Object.keys(KINDS), ...BREEDS.map((b) => `horse${b[1]}`), ...Object.keys(SWIMMERS), ...Object.keys(BEACHED)])) {
-    assert.ok(existsSync(file(k)), k); const b = readFileSync(file(k)), l = b.readUInt32LE(0), h = JSON.parse(b.subarray(4, 4 + l).toString()); assert.equal(h.lod.length, 2, k); assert.ok(h.lod[1].i < h.lod[0].i * 0.45, `${k}: the far one is much simpler`); assert.ok(h.lod[0].i / 3 < 14000, k);
+    const b = file(k); assert.ok(b, k); const l = b.readUInt32LE(0), h = JSON.parse(b.subarray(4, 4 + l).toString()); assert.equal(h.lod.length, 2, k); assert.ok(h.lod[1].i < h.lod[0].i * 0.45, `${k}: the far one is much simpler`); assert.ok(h.lod[0].i / 3 < 14000, k);
     for (const q of h.lod) { const at = 4 + l + q.idx, idx = new Uint16Array(b.buffer.slice(b.byteOffset + at, b.byteOffset + at + q.i * 2)); assert.ok(idx.every((v) => v < q.n), k); }
   }
 });
