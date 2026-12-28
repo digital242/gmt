@@ -116,6 +116,7 @@ import { makeJetty } from './world/jetty.js';
 import { Loose } from './physics/loose.js';
 import { LooseView } from './physics/loose-view.js';
 import { blackbody } from './world/heat.js';
+import { bend } from './world/bend.js';
 import { WIND } from './world/foliage.js';
 import { Smoke } from './world/smoke.js';
 import { Meadow } from './world/meadow.js';
@@ -899,7 +900,7 @@ function visit(dt) {
   // The person: at the wheel, waiting by the door, on the way home, or at home already.
   const off = () => { c.at = null; v.block(false); v.moving = true; c.speed = 0; c.jam = 0; }; if (!b) { if (j.state === 'leaving' && !v.moving && c.step > 2) off(); return; } /* nobody has to have arrived for the work to go on */ const W = SHOP.waits; if (!c.at && !seated) c.at = { x: W.x, z: W.z, yaw: -Math.PI / 2 }; const walk = (to, then) => { const a = c.at, dx = to.x - a.x, dz = to.z - a.z, d = Math.hypot(dx, dz), k = Math.min(d, 1.5 * dt); if (d < 0.08) { then?.(); return 0; } a.x += (dx / d) * k; a.z += (dz / d) * k; a.yaw = wrapAngle(a.yaw + wrapAngle(Math.atan2(dx, dz) - a.yaw) * damp(8, dt)); return 1.5; }; let speed = 0;
   if (seated) { b.root.visible = Math.hypot(v.pos.x - cam.cam.position.x, v.pos.z - cam.cam.position.z) < 95; b.view = undefined; v.model.root.updateMatrixWorld(); b.rig.update({ dt, look: 0, lean: 0, ...garage.seat(b.root, v, null, 1) }); return; }
-  if (j.state === 'deliver') { if (!c.gone) { speed = walk(c.step < 3.4 ? W : v.pos.z > 40 && Math.abs(c.at.x - 33.4) > 0.4 && c.at.z < 46 ? { x: 33.4, z: 45.4 } : { x: 33.4, z: 90 }); if (Math.hypot(c.at.x - p.x, c.at.z - p.z) > 34 || c.at.z > 88) c.gone = true; } if (c.gone && c.home) { c.at.x = c.home.x; c.at.z = c.home.z; } }
+  if (j.state === 'deliver') { if (!c.gone) { speed = walk(c.step < 3.4 ? W : v.pos.z > 40 && Math.abs(c.at.x - 33.4) > 0.4 && c.at.z < 46 ? { x: 33.4, z: 45.4 } : bend(33.4, 90)); if (Math.hypot(c.at.x - p.x, c.at.z - p.z) > 34 || c.at.z > 88) c.gone = true; } if (c.gone && c.home) { c.at.x = c.home.x; c.at.z = c.home.z; } }
   else if (j.state === 'leaving') { if (c.step > 3.2) speed = walk(door, off); } else speed = walk(W);
   if (!c.at) return; const a = c.at, d = Math.hypot(a.x - p.x, a.z - p.z), y = col.floor(a.x, a.z, 0.2, (c.gone ? groundHeight(a.x, a.z) : SHOP.floor) + 0.5), side = wrapAngle(Math.atan2(p.x - a.x, p.z - a.z) - a.yaw); if (!speed && d < 9 && Math.abs(side) > 0.7) a.yaw = wrapAngle(a.yaw + clamp(side, -2.5 * dt, 2.5 * dt)); b.root.visible = d < 85 && Math.hypot(cam.cam.position.x - a.x, cam.cam.position.z - a.z) > 0.6; b.root.position.set(a.x, y, a.z); b.root.rotation.set(0, a.yaw, 0); b.rig.update({ dt, mode: speed ? 'walk' : 'stand', speed: Math.max(0.3, speed), look: d < 7 && !speed ? clamp(side, -1.1, 1.1) : 0 });
   if (d < 0.6 && d > 0.01 && !garage.ride && Math.abs(p.y - y) < 1.5) { p.x -= ((a.x - p.x) / d) * (0.6 - d); p.z -= ((a.z - p.z) / d) * (0.6 - d); }

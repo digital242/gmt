@@ -2,6 +2,7 @@
 // everything in them is, and how far the work has got. Pure numbers: building, walls, light and story all read these.
 
 /** What has been done so far. garage: 0 shut, 1 open. haveli: 0 ruin, 1 bought, 2 walls and water, 3 rooms, 4 garden and lights. */
+import { bend, swing } from './bend.js';
 export const ESTATE = { garage: 0, tools: false, bay: false, sign: false, haveli: 0 };
 
 // ------------------------------------------------------------------ the workshop
@@ -16,7 +17,7 @@ export const SHOP = {
 /** The way in from the street, backwards for the way out: x, z, and which way the vehicle points. */
 export const WAY_IN = (() => {
   const out = [], put = (x, z, yaw) => out.push({ x, z, yaw, s: out.length ? out.at(-1).s + Math.hypot(x - out.at(-1).x, z - out.at(-1).z) : 0 });
-  for (let z = 112; z > 47; z -= 0.5) put(33, z, Math.PI);
+  for (let z = 112; z > 47; z -= 0.5) { const p = bend(33, z); put(p.x, p.z, Math.PI + swing(33, z)); }
   for (let i = 0; i <= 24; i++) { const a = (i / 24) * Math.PI / 2; put(28.2 + Math.cos(a) * 4.8, 47 - Math.sin(a) * 4.8, -Math.PI + a); }
   for (let x = 27.9; x > 23; x -= 0.3) put(x, 42.2, -Math.PI / 2); return out;
 })();

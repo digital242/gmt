@@ -1,4 +1,5 @@
 // Bhairav's men. They stand about, notice, look for you, take turns, lose heart, and go home. Pure logic: no rendering, no DOM.
+import { bend, swing } from '../world/bend.js';
 import { PAL } from '../story/pal.js';
 import { clamp, lerp, makeRng, wrapAngle } from '../core/math.js';
 import { Controller } from '../player/controller.js';
@@ -26,13 +27,15 @@ Object.assign(KIND, {
   cop:   { model: 'cop', max: 56, power: 0.75, moves: ['lathi', 'sweep2', 'lathi'], cover: 0.24, weapon: 'lathi', lungs: 0.55 },
   bull:  { model: 'suit_b', max: 105, power: 0.9, moves: ['pound'], cover: 0, tough: true, big: true, weapon: 'hammer', lungs: 0.6 },
 });
+/** Written down on the plan, and then moved with the streets. */
+const moved = (p) => { const o = bend(p.x, p.z), off = (x, z) => { const q = bend(p.x + x, p.z + z); return [q.x - o.x, q.z - o.z]; }, b = bend(p.book[0], p.book[1]); return { ...p, ...o, book: [b.x, b.z, p.book[2] + swing(p.x, p.z, Math.abs(p.x) < 6 ? 'z' : 'x')], men: p.men.map(([k, x, z, u, v]) => [k, ...off(x, z), ...off(u, v)]) }; };
 export const POSTS = [
   { name: 'the south bazaar', x: 0, z: 74, book: [3.1, 69.9, -Math.PI / 2], men: [['collector', 1.2, -2.5, -3, 1], ['batsman', -2, 3.5, 2.5, 6]] },
   { name: 'the north bazaar', x: 0, z: -74, book: [-4.3, -78, Math.PI / 2], men: [['collector', -2.5, -3, 3, -5], ['rodman', 2, 4, -2.5, 6], ['lathi', 0, 0, 7, 0]] },
   { name: 'the east gate road', x: 110, z: 36, book: [106, 33.2, 0], men: [['lathi', -2.5, 0, -8, 0.6], ['batsman', 1, 1, 8, 0], ['lathi', 0, 0.5, 0, -7]] },
   { name: 'the west cross', x: -110, z: 36, book: [-106, 33.2, 0], men: [['strongman', 2.5, 0, 0, 0], ['rodman', -2, 0.8, -8, 0]] },
   { name: 'the old quarter', x: -110, z: -112, book: [-106, -114.3, 0], men: [['strongman', 2.2, -0.3, 1, 0.5], ['lathi', -2, 1, -8, 0.6], ['lathi', 0, 1, 0, 8], ['collector', 5, 0.8, 9, 0]] },
-];
+].map(moved);
 export const WAKE = 62, SLEEP = 74, LEASH = 46, NO = { sprint: false, walk: false, jump: false }, STILL = { x: 0, z: 0 };
 
 class Man {

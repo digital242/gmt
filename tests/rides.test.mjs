@@ -18,11 +18,11 @@ import { SPORTS, STREET } from '../src/vehicles/car-plan.js';
 import { NAMES } from '../src/vehicles/names.js';
 import { SPEC, Vehicle } from '../src/vehicles/vehicle.js';
 import { CollisionWorld } from '../src/world/collision.js';
-import { buildMetro } from '../src/world/metro-build.js';
+import { buildChunk } from '../src/world/build.js';
 import { AVES_X, AVES_Z, KERB, plot } from '../src/world/metro-plan.js';
 import { FLEET, HELMETS, LEFT, OFFICERS, RACE, ROOMS, inRoom } from '../src/world/showroom-plan.js';
 
-const run = (g) => { let r; do r = g.next(); while (!r.done); return r.value; }, col = new CollisionWorld(); for (const [i, j] of [[60, 0], [60, 1], [61, 0], [61, 1], [62, 0], [62, 1], [67, 5], [67, 4]]) col.add(`m:${i},${j}`, run(buildMetro(i, j, 1)).boxes);
+const run = (g) => { let r; do r = g.next(); while (!r.done); return r.value; }, col = new CollisionWorld(); for (const [i, j] of [[60, 0], [60, 1], [61, 0], [61, 1], [62, 0], [62, 1], [67, 5], [67, 4]]) col.add(`m:${i},${j}`, run(buildChunk(i, j, 1)).boxes);
 const rich = (n = 50000) => { const w = new Works(); w.money = n; return w; }, W = (o = {}) => ({ pos: { x: 0, y: 0, z: 0 }, two: false, riding: null, v: 0, works: rich(), jobs: 0, open: false, busy: false, ...o }), words = (c) => c.words.splice(0).map((q) => q[1]).join(' ');
 
 test('three open shops on the first avenue: walk in, everything for sale stands inside, and a car can drive out of the door', () => {

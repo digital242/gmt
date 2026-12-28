@@ -17,6 +17,7 @@ import { buildMetro, facade, flats, lamp, office } from './metro-build.js';
 import { plotsIn } from './atlas.js';
 import { GATE } from './metro-plan.js';
 import { UNTIED } from '../physics/loose-plan.js';
+import { bend, bent, swing, within } from './bend.js';
 import { ALLEYS, CELL, CHUNK, HALF, SHAFT, TANK, WELL, groundHeight as lieOf, inPit, lotsIn, paving, propsIn, terrainRaw } from './layout.js';
 
 /** Something can be drawn in a frame of its own, with its middle at nought, and be set down in the world afterwards at any angle. While that is going on, the ground is what it is under the frame. */
@@ -43,14 +44,14 @@ export const FLOOR = 3.3;
 const WHEELS = new Set(['rickshaw', 'wagon', 'van']);
 export function* buildChunk(ci, cj, era) {
   MAKERS.fill?.();
-  if (ci >= 60 && ci < 70 && cj >= -4 && cj < 6) { const got = yield* buildMetro(ci, cj, era); gridCovers(got, ci, cj); if (era) yield* rails(got, ci, cj); return got; }
   const out = { shell: new Batch(), detail: new Batch(), boxes: [], signs: [], terrain: terrain(ci, cj) };
   yield;
-  for (const lot of lotsIn(ci, cj)) { if (lot.kind === 'gone') continue; if (lot.kind === 'haveli') yield* haveli(out, era); else if (lot.kind === 'hall') longGarage(out, era); else if (lot.kind === 'yard') yard(out, lot, era); else house(out, lot, era); yield; }
-  for (const p of propsIn(ci, cj, era)) if (!WHEELS.has(p.type) && !(era && UNTIED.has(p.type))) prop(out, p, era);
-  for (const a of ALLEYS) if (Math.floor(a.x / CHUNK) === ci && Math.floor(a.z / CHUNK) === cj) lowGate(out, a);
+  for (const lot of lotsIn(ci, cj)) { if (lot.kind === 'gone' || lot.kind === 'gap') continue; if (lot.kind === 'haveli') yield* haveli(out, era); else if (lot.kind === 'hall') longGarage(out, era); else { const make = lot.kind === 'yard' ? yard : house, a = lot.at; if (a) turned(out, { x: a.x, y: 0, z: a.z, yaw: a.yaw, low: -99 }, () => make(out, { ...lot, x0: -a.w / 2, x1: a.w / 2, z0: -a.d / 2, z1: a.d / 2, cx: 0, cz: 0 }, era)); else make(out, lot, era); } yield; }
+  for (const p of propsIn(ci, cj, era)) if (!WHEELS.has(p.type) && !(era && UNTIED.has(p.type))) { if (p.turn && (p.type === 'wires' || p.type === 'bunting')) turned(out, { x: p.x, y: 0, z: p.z, yaw: p.turn, low: -99 }, () => prop(out, { ...p, x: 0, z: 0, yaw: 0, y: groundHeight(0, 0) }, era)); else prop(out, p, era); }
+  for (const a of ALLEYS) { const b = bend(a.x, a.z); if (Math.floor(b.x / CHUNK) === ci && Math.floor(b.z / CHUNK) === cj) turned(out, { x: b.x, y: 0, z: b.z, yaw: swing(a.x, a.z, a.axis), low: -99 }, () => lowGate(out, { ...a, x: 0, z: 0, half: a.half + (bent(a.x, a.z) ? 0.7 : 0) })); }
   yield;
   cityWall(out, ci, cj, era);
+  if (era && ci >= 60 && ci < 70 && cj >= -4 && cj < 6) yield* buildMetro(out, ci, cj, turned);
   if (era) gridCovers(out, ci, cj); if (country(ci, cj)) yield* buildLand(out, ci, cj, era); if (era) yield* rails(out, ci, cj);
   if (ci === -1 && cj === -1) { tank(out); yield; }
   if (ci >= -1 && ci <= 0 && cj >= -1 && cj <= 0) { stepwell(out, ci, cj, era); yield; }
@@ -62,7 +63,7 @@ function terrain(ci, cj) {
   for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
     const k = j * w + i, x = x0 + i * CELL, z = z0 + j * CELL, h = terrainRaw(x, z), dx = terrainRaw(x + 1, z) - terrainRaw(x - 1, z), dz = terrainRaw(x, z + 1) - terrainRaw(x, z - 1), l = Math.hypot(dx, 2, dz);
     pos.set([x, h, z], k * 3); nor.set([-dx / l, 2 / l, -dz / l], k * 3); uv.set([x / 4, z / 4], k * 2); pave[k] = paving(x, z);
-    const t = 0.92 + 0.16 * hash2(i + ci * n, j + cj * n, 4), out = Math.max(Math.abs(x), Math.abs(z)) > HALF + 6; if (out) { const [r, g, b, p] = soil(x, z, h, Math.hypot(dx, dz) / 2); col.set([r, g, b], k * 3); pave[k] = p; } else col.set([0.9 * t, 0.86 * t, 0.8 * t], k * 3);
+    const t = 0.92 + 0.16 * hash2(i + ci * n, j + cj * n, 4), out = !within(x, z, HALF + 6); if (out) { const [r, g, b, p] = soil(x, z, h, Math.hypot(dx, dz) / 2); col.set([r, g, b], k * 3); pave[k] = p; } else col.set([0.9 * t, 0.86 * t, 0.8 * t], k * 3);
     if (i < n && j < n && !inPit(x + 1, z + 1)) idx.push(k, k + w, k + 1, k + 1, k + w, k + w + 1);
   }
   return { pos, nor, uv, col, pave, idx };
@@ -298,14 +299,15 @@ export function prop(out, { type, x, z, yaw, seed, y = groundHeight(x, z) }, era
 // ------------------------------------------------------------------ city wall
 function cityWall(out, ci, cj, era) {
   const x0 = ci * CHUNK, z0 = cj * CHUNK, x1 = x0 + CHUNK, z1 = z0 + CHUNK, a = HALF, t = 5, H = 11, S = out.shell;
+  /* a stretch of wall, on the plan, set down along the curve it follows */
   const seg = (sx0, sz0, sx1, sz1, horiz) => {
-    const X0 = Math.max(x0, sx0), X1 = Math.min(x1, sx1), Z0 = Math.max(z0, sz0), Z1 = Math.min(z1, sz1); if (X1 - X0 < 0.01 || Z1 - Z0 < 0.01) return;
-    const [lo, hi] = lowest(X0, X1, Z0, Z1); S.box('stone', X0, lo - 2, Z0, X1, hi + H, Z1, SAND, { ao: 0.6 }); solid(out, X0, lo - 4, Z0, X1, hi + H + 1.4, Z1); out.boxes.at(-1).sheer = true;
-    for (let u = (horiz ? X0 : Z0) + 0.5; u < (horiz ? X1 : Z1); u += 2) for (const e of horiz ? [Z0, Z1 - 0.6] : [X0, X1 - 0.6]) horiz ? S.box('stone', u, hi + H, e, u + 1.2, hi + H + 1.2, e + 0.6, SAND) : S.box('stone', e, hi + H, u, e + 0.6, hi + H + 1.2, u + 1.2, SAND);
+    const u0 = horiz ? sx0 : sz0, u1 = horiz ? sx1 : sz1, mid = horiz ? (sz0 + sz1) / 2 : (sx0 + sx1) / 2, n = Math.max(1, Math.round((u1 - u0) / 5)), at = (u) => (horiz ? bend(u, mid) : bend(mid, u));
+    for (let i = 0; i < n; i++) { const p = at(u0 + ((u1 - u0) * i) / n), q = at(u0 + ((u1 - u0) * (i + 1)) / n), x = (p.x + q.x) / 2, z = (p.z + q.z) / 2; if (x < x0 || x >= x1 || z < z0 || z >= z1) continue; const l = Math.hypot(q.x - p.x, q.z - p.z) / 2, e = i && i < n - 1 ? l + 0.35 : l + 0.02;
+      turned(out, { x, y: 0, z, yaw: Math.atan2(q.x - p.x, q.z - p.z), low: -99 }, () => { const [lo, hi] = lowest(-2.5, 2.5, -l, l); S.box('stone', -2.5, lo - 2, -e, 2.5, hi + H, e, SAND, { ao: 0.6 }); solid(out, -2.5, lo - 4, -e, 2.5, hi + H + 1.4, e); out.boxes.at(-1).sheer = true; for (let u = -l + 0.4; u < l - 0.4; u += 2) for (const f of [-2.5, 1.9]) S.box('stone', f, hi + H, u, f + 0.6, hi + H + 1.2, u + 1.2, SAND); }); }
   };
   const m = era ? 9 : 0; for (const z of [-a - t, a]) { seg(-a - t, z, -m, z + t, true); seg(m, z, a + t, z + t, true); } seg(-a - t, -a, -a, era ? -GATE.z1 : a, false); if (era) seg(-a - t, -GATE.z0, -a, a, false); seg(a, -a, a + t, GATE.z0, false); seg(a, GATE.z1, a + t, a, false); if (ci === 4 && cj === 0) eastGate(out, era); if (era && ci === -5 && cj === -1) turned(out, { x: 0, y: lieOf(-179, -GATE.z) - lieOf(179, GATE.z), z: 0, yaw: Math.PI, low: -9 }, () => eastGate(out, era, lieOf(179, GATE.z)));
   for (const s of [-1, 1]) for (let k = -4; k <= 4; k++) for (const horiz of [true, false]) {
-    const c = k * 44 + (k ? 0 : 0), bx = horiz ? c : s * (a + 1), bz = horiz ? s * (a + 1) : c;
+    const c = k * 44, { x: bx, z: bz } = bend(horiz ? c : s * (a + 1), horiz ? s * (a + 1) : c);
     if (horiz && k === 0) { if (bx >= x0 && bx < x1 && bz >= z0 && bz < z1) (era ? open : gate)(out, s, a); continue; } if (!horiz && s < 0 && era && Math.abs(c + GATE.z) < 8) continue;
     if (bx < x0 || bx >= x1 || bz < z0 || bz >= z1) continue;
     const y = groundHeight(bx, bz); S.lathe('stone', bx, y - 2, bz, [[4.4, 0], [3.8, 5], [3.6, 15], [4.1, 15.4], [4.1, 16.6], [3.6, 16.6]], mul(SAND, 0.96), 16, 0.6); S.lathe('plaster', bx, y + 14.4, bz, [[2.4, 0], [2.6, 0.6], [2.1, 1.9], [0.8, 3], [0.15, 3.5], [0, 4.4]], 0xd8b88c, 14); solid(out, bx - 3.1, y - 4, bz - 3.1, bx + 3.1, y + 15, bz + 3.1); out.boxes.at(-1).sheer = true;
@@ -409,4 +411,4 @@ function lowGate(out, { x, z, half, axis }) {
   bar(-door - 0.16, door + 0.16, sill - 0.04, sill + 0.14, 0.05, TRIM, { skip: '' }); for (const s of [-1, 1]) bar(s < 0 ? -door - 0.16 : door, s < 0 ? -door : door + 0.16, lo - 0.3, sill - 0.04, 0.05, TRIM); bar(-h, h, top, top + 0.1, 0.07, TRIM, { skip: '' });
 }
 
-MAKERS.fill = () => { MAKERS.fill = null; Object.assign(MAKERS, { groundHeight: (x, z, y) => groundHeight(x, z, y), turned, taken, turnBox, house, prop, tree, solid, facade, flats, office, lamp }); };
+MAKERS.fill = () => { MAKERS.fill = null; Object.assign(MAKERS, { groundHeight: (x, z, y) => groundHeight(x, z, y), bend, swing, turned, taken, turnBox, house, prop, tree, solid, facade, flats, office, lamp }); };

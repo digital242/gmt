@@ -1,5 +1,6 @@
 // Where the famous places stand: one plot each, cleared of the houses that would have been there. Each has a frame of its own,
 // with its front looking along +z of that frame, towards its street or its water. Pure numbers.
+import { bend, swing } from './bend.js';
 export const SITES = [
   { id: 'hotel', kind: 'hotel', name: 'The Samrat Palace Hotel', x: 2826, z: 334, yaw: Math.PI / 2, w: 58, d: 30 },
   { id: 'gate', kind: 'gate', name: 'Sagar Darwaza, the sea gate', x: 2896, z: 342, yaw: Math.PI / 2, w: 62, d: 62 },
@@ -29,7 +30,7 @@ export const SITES = [
   { id: 'works5', kind: 'works', name: 'The building site, Naya Kharghar', x: 2688, z: -3621, yaw: -3.005, w: 35.5, d: 25.5 },
   { id: 'works6', kind: 'works', name: 'The building site, Race Course', x: 2614, z: -447, yaw: 1.59, w: 27.6, d: 30.3 },
   { id: 'thermodrain', kind: 'tower', name: 'Thermodrain', x: 3189, z: -2817, yaw: 3.01, w: 36, d: 25.5 },
-].map((q) => ({ ...q, s: Math.sin(q.yaw), c: Math.cos(q.yaw) }));
+].map((q) => ({ ...q, ...bend(q.x, q.z), yaw: q.yaw + (swing(q.x, q.z, 'x') + swing(q.x, q.z, 'z')) / 2 })).map((q) => ({ ...q, s: Math.sin(q.yaw), c: Math.cos(q.yaw) }));
 export const HOLY = SITES.filter((q) => ['temple', 'mosque', 'church'].includes(q.kind));
 /** From the frame of a site to the world, and back. */
 export const out = (q, x, z) => ({ x: q.x + x * q.c + z * q.s, z: q.z - x * q.s + z * q.c });

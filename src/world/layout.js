@@ -1,5 +1,6 @@
 // The plan of Dheradhun's old city. Pure data and functions: no rendering, no DOM.
 // One continuous coordinate space in metres. x = east, z = south, y = up.
+import { bend, bent, settle, swing, unbend, within } from './bend.js';
 import { hash2, makeRng, noise2, smooth } from '../core/math.js';
 import { C, HALL, TOWER, belowGround, belowWater, ring, roofAt } from './below-plan.js';
 import { deepGround, deepRoof, deepWater, isDeep } from './deep-plan.js';
@@ -70,10 +71,10 @@ export function lie(x, z) {
 const bandDist = (bands, v) => { let m = 1e9; for (const [c, w] of bands) m = Math.min(m, Math.abs(v - c) - w / 2); return m; };
 /** 0 = bare dust, 1 = worn flagstone. */
 export function paving(x, z) {
-  if (Math.max(Math.abs(x), Math.abs(z)) > HALF + 2) return 0;
-  if (isChowk(x, z)) return 1;
-  const d = Math.min(bandDist(STREETS_X, x), bandDist(STREETS_Z, z));
-  const main = Math.abs(x) < 6 ? 0.85 : 0.55;
+  if (!within(x, z, HALF + 2)) return 0;
+  if (isChowk(x, z)) return 1; const w = unbend(x, z);
+  const d = Math.min(bandDist(STREETS_X, w.x), bandDist(STREETS_Z, w.z));
+  const main = Math.abs(w.x) < 6 ? 0.85 : 0.55;
   return main * smooth(0.6, -1.2, d + (noise2(x / 3, z / 3, 5) - 0.5) * 1.6);
 }
 
@@ -109,6 +110,16 @@ function splitBlock(b, rng, out, depth = 0) {
 
 const WALLS = [0xd9b27c, 0xcf9f68, 0xe2c397, 0xc98a5e, 0xd8a08a, 0xe8d8b8, 0x9fb3c4, 0xbf7f5a, 0xdcb98a, 0xe6c7a6];
 
+/** No house may reach into a street: whoever does is made smaller until he does not. */
+function clear(a) {
+  const s = Math.sin(a.yaw), c = Math.cos(a.yaw), out = (p) => bandDist(STREETS_X, p.x) > -0.12 && bandDist(STREETS_Z, p.z) > -0.12 && !ALLEYS.some((q) => (q.axis === 'z' ? Math.abs(p.x - q.x) < q.half - 0.1 && Math.abs(p.z - q.z) < 23 : Math.abs(p.z - q.z) < q.half - 0.1 && Math.abs(p.x - q.x) < 23));
+  for (let n = 0; n < 14; n++) { let dx = 0, dz = 0, bad = 0; for (const [i, j] of [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]]) { const u = (i * a.w) / 2, v = (j * a.d) / 2; if (!out(unbend(a.x + u * c + v * s, a.z - u * s + v * c))) { bad++; dx += i; dz += j; } } if (!bad) return; const u = dx ? a.w * 0.05 : 0, v = dz || !dx ? a.d * 0.05 : 0; a.w -= u; a.d -= v; const X = (-Math.sign(dx) * u) / 2, Z = (-Math.sign(dz) * v) / 2; a.x += X * c + Z * s; a.z += -X * s + Z * c; }
+}
+/** Which plot, if any, has something standing at this place? r: how much room it needs. but: a plot that does not count. */
+export const plotAt = (x, z, r = 0, but = null, lots = LOTS) => lots.find((l) => { if (l === but || l.kind === 'gone' || l.kind === 'gap') return false; const a = l.at; if (!a) return x > l.x0 - r && x < l.x1 + r && z > l.z0 - r && z < l.z1 + r; const X = x - a.x, Z = z - a.z, s = Math.sin(a.yaw), c = Math.cos(a.yaw); return Math.abs(X * c - Z * s) < a.w / 2 + r && Math.abs(X * s + Z * c) < a.d / 2 + r; }) ?? null;
+/** Where a flight of steps outside a house meets the street. */
+export function footOf(l, out = 1) { const a = l.at ?? { x: l.cx, z: l.cz, yaw: 0, w: l.x1 - l.x0, d: l.z1 - l.z0 }, s = Math.sin(a.yaw), c = Math.cos(a.yaw), [u, v] = { N: [a.w / 2 - 0.75, -a.d / 2 - out], S: [a.w / 2 - 0.75, a.d / 2 + out], E: [a.w / 2 + out, a.d / 2 - 0.75], W: [-a.w / 2 - out, a.d / 2 - 0.75] }[l.face]; return { x: a.x + u * c + v * s, z: a.z - u * s + v * c }; }
+
 function buildLots() {
   const lots = [];
   for (let i = 0; i < STREETS_X.length - 1; i++) for (let j = 0; j < STREETS_Z.length - 1; j++) {
@@ -143,6 +154,8 @@ function buildLots() {
   grand.reduce((a, b) => (Math.hypot(a.cx + 60, a.cz - 16) < Math.hypot(b.cx + 60, b.cz - 16) ? a : b)).kind = 'haveli';
   // Its garage: six plots across the lane, in the same way.
   const long = lots.filter((l) => l.cx > SHED.x0 && l.cx < SHED.x1 && l.cz > SHED.z0 && l.cz < SHED.z1); for (const l of long) Object.assign(l, { kind: 'gone', stairs: false, shop: false }); long[0].kind = 'hall';
+  for (const l of lots) { const rng = makeRng(l.id, 7, 41); l.at = settle(l, [rng(), rng(), rng()]); if (l.at) clear(l.at); if (l.at && l.kind !== 'gone' && Math.min(l.at.w, l.at.d) < 4.2) Object.assign(l, { kind: 'gap', stairs: false, shop: false }); else if (l.at && Math.min(l.at.w, l.at.d) < 6.4) l.stairs = false; } // and now nothing is square any more
+  for (const l of lots) if (l.stairs && l.at && [2, 1.2, 0.5, -0.5, -2, -3.5, -5, -7].some((d) => { const p = footOf(l, d); return plotAt(p.x, p.z, 0.5, l, lots); })) l.stairs = false;
   return lots;
 }
 export const LOTS = buildLots();
@@ -151,7 +164,7 @@ export const chunkKey = (i, j) => `${i},${j}`;
 export const chunkOf = (v) => Math.floor(v / CHUNK);
 const lotsByChunk = new Map();
 for (const l of LOTS) {
-  const k = chunkKey(chunkOf(l.cx), chunkOf(l.cz));
+  const k = chunkKey(chunkOf(l.at?.x ?? l.cx), chunkOf(l.at?.z ?? l.cz));
   if (!lotsByChunk.has(k)) lotsByChunk.set(k, []);
   lotsByChunk.get(k).push(l);
 }
@@ -162,11 +175,16 @@ export const lotsIn = (i, j) => lotsByChunk.get(chunkKey(i, j)) ?? [];
 const STAIR_FEET = LOTS.filter((l) => l.stairs).map((l) => ({ N: [l.x1 - 0.75, l.z0 - 1], S: [l.x1 - 0.75, l.z1 + 1], E: [l.x1 + 1, l.z1 - 0.75], W: [l.x0 - 1, l.z1 - 0.75] })[l.face]);
 const REACH = { stall: 2.6, cart: 3, rickshaw: 3, wagon: 3.4, van: 3.4 };
 
+/** Half the width and half the length of what needs room, and whether a house is in its way. */
+const BULK = { stall: [1.1, 1.3], cart: [0.9, 1.5], rickshaw: [0.75, 1.5], wagon: [0.95, 2.2], van: [0.95, 2.2], sacks: [0.7, 0.7], pots: [0.6, 0.6], brazier: [0.3, 0.3] }, tight = new Map();
+function crowded(type, x, z, yaw) {
+  if (!bent(x, z)) return false; if (Math.max(Math.abs(x), Math.abs(z)) > 176.5) return true; /* too near the wall, where it leans in */ const k = `${type}${x},${z}`; let v = tight.get(k); if (v !== undefined) return v; const o = bend(x, z), t = yaw + swing(x, z), s = Math.sin(t), c = Math.cos(t), [w, l] = BULK[type]; v = [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0], [0, 1], [0, -1]].some(([i, j]) => plotAt(o.x + i * w * c + j * l * s, o.z - i * w * s + j * l * c, type === 'stall' || type === 'sacks' || type === 'pots' ? 0.1 : 0.8)); tight.set(k, v); return v;
+}
 /** Everything standing in the street. The mix depends on the era: carts and pots first, bulbs and vehicles later. */
 export function propsIn(ci, cj, era) {
   const out = [], x0 = ci * CHUNK, z0 = cj * CHUNK;
   const here = (x, z) => x >= x0 && x < x0 + CHUNK && z >= z0 && z < z0 + CHUNK;
-  const add = (type, x, z, yaw, seed) => { if (here(x, z) && (type === 'wires' || type === 'bunting' || !STAIR_FEET.some(([a, b]) => Math.hypot(a - x, b - z) < (REACH[type] ?? 1.7)))) out.push({ type, x, z, yaw, seed }); };
+  const add = (type, x, z, yaw, seed) => { const at = bend(x, z); if (here(at.x, at.z) && (type === 'wires' || type === 'bunting' || !STAIR_FEET.some(([a, b]) => Math.hypot(a - x, b - z) < (REACH[type] ?? 1.7))) && (!BULK[type] || !crowded(type, x, z, yaw))) { const turn = swing(x, z); out.push({ type, x: at.x, z: at.z, yaw: yaw + turn, seed, turn }); } };
   // Bazaar stalls along both sides of the main street.
   for (const s of [-1, 1]) for (let k = 0; k < 40; k++) {
     const z = -170 + k * 8.6, r = hash2(k, s, 31);
@@ -209,11 +227,15 @@ export function propsIn(ci, cj, era) {
 export const NODES = [];
 {
   const at = (i, j) => i * STREETS_Z.length + j;
-  STREETS_X.forEach(([x], i) => STREETS_Z.forEach(([z], j) => { NODES[at(i, j)] = { x, z, links: [] }; }));
+  STREETS_X.forEach(([x], i) => STREETS_Z.forEach(([z], j) => { NODES[at(i, j)] = { ...bend(x, z), px: x, pz: z, links: [] }; }));
   STREETS_X.forEach((_, i) => STREETS_Z.forEach((_, j) => {
     const n = NODES[at(i, j)];
     if (i + 1 < STREETS_X.length) { n.links.push(at(i + 1, j)); NODES[at(i + 1, j)].links.push(at(i, j)); }
     const throughWell = STREETS_X[i][0] === 0 && STREETS_Z[j][0] === -36;
     if (j + 1 < STREETS_Z.length && !throughWell) { n.links.push(at(i, j + 1)); NODES[at(i, j + 1)].links.push(at(i, j)); }
   }));
+  // Streets curve, so between two corners there is always a place to change direction.
+  for (let a = 0, n = NODES.length; a < n; a++) NODES[a].links = NODES[a].links.map((b) => { if (b < a) return NODES[b].mid[a]; const A = NODES[a], B = NODES[b], q = { ...bend((A.px + B.px) / 2, (A.pz + B.pz) / 2), px: (A.px + B.px) / 2, pz: (A.pz + B.pz) / 2, links: [a, b] }, i = NODES.push(q) - 1; (A.mid ??= {})[b] = i; return i; });
 }
+
+export { bend, unbend, swing };

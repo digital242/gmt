@@ -1,5 +1,6 @@
 // The big map: where the land ends, where the water lies, how high the ground is, and every road and plot of the town, the
 // villages, the jungle, the mountain and the city. Pure data and functions: no rendering, no DOM.
+import { bend as move, bendLine, bent, stretch, swing, within } from './bend.js';
 import { clamp, lerp, noise2, smooth } from '../core/math.js';
 import { DATA } from './atlas-data.js';
 import { HOUSES, LANES, farmAt } from './farm-plan.js';
@@ -20,8 +21,8 @@ export const inside = (P, x, z) => { let on = false; for (let i = 0, j = P.lengt
 
 // ------------------------------------------------------------------ roads
 export const NODES = [], EDGES = [];
-{ const n = nums(DATA.nodes); for (let i = 0; i < n.length; i += 2) NODES.push({ id: i / 2, x: n[i], z: n[i + 1], arms: [] });
-  for (const q of DATA.edges.split(';')) { const [a, b, c, up, ...r] = nums(q), A = NODES[a], B = NODES[b], k = up ? 3 : 2, m = r.length - (up ? 2 : 0), pts = [{ x: A.x, z: A.z, up: up ? r[m] / 10 : 0 }]; for (let i = 0; i < m; i += k) pts.push({ x: r[i] / 10, z: r[i + 1] / 10, up: up ? r[i + 2] / 10 : 0 }); pts.push({ x: B.x, z: B.z, up: up ? r[m + 1] / 10 : 0 });
+{ const n = nums(DATA.nodes); for (let i = 0; i < n.length; i += 2) NODES.push({ id: i / 2, x: n[i], z: n[i + 1], arms: [] }); const plan = NODES.map((q) => ({ x: q.x, z: q.z })); for (const q of NODES) Object.assign(q, move(q.x, q.z));
+  for (const q of DATA.edges.split(';')) { const [a, b, c, up, ...r] = nums(q), A = NODES[a], B = NODES[b], k = up ? 3 : 2, m = r.length - (up ? 2 : 0), raw = [{ ...plan[a], up: up ? r[m] / 10 : 0 }]; for (let i = 0; i < m; i += k) raw.push({ x: r[i] / 10, z: r[i + 1] / 10, up: up ? r[i + 2] / 10 : 0 }); raw.push({ ...plan[b], up: up ? r[m + 1] / 10 : 0 }); const pts = bendLine(raw);
     let s = 0; pts.forEach((p, i) => { if (i) s += Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z); p.s = s; }); const e = { id: EDGES.length, a, b, c, half: HALVES[c], path: PATHS[c], pts, len: s, up: !!up }; EDGES.push(e); A.arms.push({ e, dir: 1 }); B.arms.push({ e, dir: -1 }); }
   { const a = NODES.reduce((b, n) => (Math.hypot(n.x - WAY.from[0], n.z - WAY.from[1]) < Math.hypot(b.x - WAY.from[0], b.z - WAY.from[1]) ? n : b)), l = WAY.pts.at(-1), b = { id: NODES.length, x: l[0], z: l[1], arms: [] }; NODES.push(b); let s = 0; const pts = [{ x: a.x, z: a.z, up: 0 }, ...WAY.pts.map(([x, z]) => ({ x, z, up: 0 }))]; pts.forEach((p, i) => { if (i) s += Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z); p.s = s; }); const e = { id: EDGES.length, a: a.id, b: b.id, c: WAY.c, half: HALVES[WAY.c], path: PATHS[WAY.c], pts, len: s, up: false }; EDGES.push(e); a.arms.push({ e, dir: 1 }); b.arms.push({ e, dir: -1 }); } // and the road out to it
   /* arms in the order you would see them going round */
@@ -73,7 +74,7 @@ export const wildAt = (x, z) => (1 - cityAt(x, z)) * smooth(4, 34, -townAt(x, z)
 export const cityAt = (x, z) => smooth(1930, 2010, x) * smooth(-4200, -4120, z);
 export const inCity = (x, z, m = 0) => x > 1990 - m && x < BOUNDS.x1 && z > -4180 - m && z < BOUNDS.z1 && shore(x, z) > -20 - m;
 /** Inside the walls the plan of the old town has the last word. */
-const walled = (x, z) => Math.max(Math.abs(x), Math.abs(z)) < 188;
+const walled = (x, z) => within(x, z);
 
 // ------------------------------------------------------------------ the ground
 /** The town's own small ups and downs, and the hill its old quarter stands on. */
@@ -122,10 +123,10 @@ export const PLACES = [], PLACE_CELL = 40; const plots = new Map(), greens = new
 function cleared(q) { if (inTheWay(q)) return true; for (const t of SITES) { if (Math.hypot(q.x - t.x, q.z - t.z) > 90) continue; const p = into(t, q.x, q.z), a = q.yaw - t.yaw, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)); if (Math.abs(p.x) < (t.w + q.w * c + q.d * s) / 2 + 1 && Math.abs(p.z) < (t.d + q.w * s + q.d * c) / 2 + 1) return true; } const R = SEA_ROAD; if (q.x > R.x0 && q.x < R.x1 && q.z > R.z0 && q.z < R.z1) { const r = roadAt(q.x, q.z), d = shore(q.x, q.z); if (d < 34 || (r.e && d < shore(r.x, r.z) - 6 && d < 46)) return true; } return false; }
 export const plotsIn = (i, j) => plots.get(key(i, j)) ?? [], greensIn = (i, j) => greens.get(key(i, j)) ?? [];
 { const rnd = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
-  DATA.lots.split(';').forEach((s, id) => { const [x, z, w, d, yaw, zone, f] = nums(s), q = { id, x: x / 10, z: z / 10, w: w / 10 - 0.5, d: d / 10 - 0.5, yaw: yaw / 1000, zone: ZONES[zone], faces: ['N', 'S', 'E', 'W'].filter((_, i) => f & (1 << i)) }, r = rnd(id), big = Math.min(q.w, q.d), swell = 0.5 + 0.5 * Math.sin(q.x / 260 + 2) * Math.sin(q.z / 330);
-    q.floors = { port: 2 + Math.floor(r * 2), poor: 1 + (r > 0.55 ? 1 : 0), glass: Math.round(big > 17 ? 9 + r * r * 10 + swell * 3 : 5 + r * 4), villa: 2 + Math.floor(r * 3), mid: Math.round(big > 14 ? 5 + r * r * 7 + swell * 3 : 3 + r * 3), old: 2 + Math.floor(r * 3.4), town: r < 0.3 ? 1 : r < 0.78 ? 2 : 3, village: 1 }[q.zone]; PLACES.push(q); q.gone = cleared(q); if (!q.gone) at(plots, q.x, q.z, q); });
+  DATA.lots.split(';').forEach((s, id) => { const [x, z, w, d, yaw, zone, f] = nums(s), q = { id, x: x / 10, z: z / 10, w: w / 10 - 0.5, d: d / 10 - 0.5, yaw: yaw / 1000, zone: ZONES[zone], faces: ['N', 'S', 'E', 'W'].filter((_, i) => f & (1 << i)) }, r = rnd(id), near = bent(q.x, q.z), big = Math.min(q.w, q.d), swell = 0.5 + 0.5 * Math.sin(q.x / 260 + 2) * Math.sin(q.z / 330);
+    q.floors = { port: 2 + Math.floor(r * 2), poor: 1 + (r > 0.55 ? 1 : 0), glass: Math.round(big > 17 ? 9 + r * r * 10 + swell * 3 : 5 + r * 4), villa: 2 + Math.floor(r * 3), mid: Math.round(big > 14 ? 5 + r * r * 7 + swell * 3 : 3 + r * 3), old: 2 + Math.floor(r * 3.4), town: r < 0.3 ? 1 : r < 0.78 ? 2 : 3, village: 1 }[q.zone]; PLACES.push(q); { /* no two of them quite in line */ const k = near ? Math.min(1, stretch(q.x, q.z, 'x'), stretch(q.x, q.z, 'z')) : 1, turn = near ? (swing(q.x, q.z, 'x') + swing(q.x, q.z, 'z')) / 2 : 0, c = move(q.x, q.z), a = rnd(id + 0.31), b = rnd(id + 0.57); q.yaw += turn + (rnd(id + 0.83) - 0.5) * 0.13; q.x = c.x; q.z = c.z; q.w *= k * (0.86 + 0.13 * a); q.d *= k * (0.86 + 0.13 * b); } q.gone = cleared(q) || (near && (() => { const s = Math.sin(q.yaw), c = Math.cos(q.yaw); for (const u of [-0.5, 0, 0.5]) for (const v of [-0.5, 0, 0.5]) { const e = roadAt(q.x + u * q.w * c + v * q.d * s, q.z - u * q.w * s + v * q.d * c); if (e.e && e.gap < 0.6) return true; } return within(q.x, q.z, 200) || Math.min(q.w, q.d) < 5; })()); if (!q.gone) at(plots, q.x, q.z, q); });
   HOUSES.forEach((h) => { const q = { id: PLACES.length, ...h, zone: 'village', floors: 1 }; PLACES.push(q); at(plots, q.x, q.z, q); });
-  for (const s of DATA.greens.split(';')) { const [x, z, r] = nums(s); at(greens, x, z, { x, z, r }); } }
+  for (const s of DATA.greens.split(';')) { const [u, v, r] = nums(s), { x, z } = move(u, v); at(greens, x, z, { x, z, r }); } }
 
 /** The public buildings, each on a plot of its own: what it is, what it is called, and which plot. Its front is the plot's first face. */
 export const CIVIC = [['police', 'Dheradhun police station', 7031], ['hospital', 'Dheradhun hospital', 8356], ['fire', 'Dheradhun fire brigade', 8542], ['police', 'Purana Kharghar police station', 37], ['police', 'Teen Batti police station', 5971], ['hospital', 'Kharghar general hospital', 453], ['hospital', 'Bada Bazaar hospital', 6032], ['fire', 'Kharghar fire brigade', 5610], ['fire', 'Sagar Nagar fire brigade', 2887], ['waste', 'Garbage department', 40], ['school', 'Dheradhun school', 7853], ['school', 'Moti Nagar school', 3941], ['school', 'Mill Road school', 5163], ['dairy', 'Gwala dairy, Dheradhun', 8363], ['dairy', 'Ira Nagar dairy', 1531], ['dairy', 'South Point dairy', 5510]].map(([kind, name, id]) => { const q = PLACES[id]; q.civic = kind; q.zone = 'mid'; q.floors = kind === 'hospital' ? 5 : 3; return { kind, name, x: q.x, z: q.z, id }; });

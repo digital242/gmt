@@ -1,5 +1,6 @@
 // What stands on the horizon: plain blocks in the colour of the haze, one for every house in both towns, so that each can be
 // seen from the other. They stand just inside the real houses, and disappear behind them as those are built.
+import { bend } from './bend.js';
 import * as THREE from 'three';
 import { Batch } from './batch.js';
 import { HALF, LOTS, groundHeight } from './layout.js';
@@ -16,8 +17,8 @@ export class Skyline {
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }` });
-    const a = new Batch(), b = new Batch(); for (const p of PLOTS) { if (p.kind === 'kesari') { const T = TOWERS.kesari; block(a, T.x0, T.z0, T.x1, T.z1, -1, T.h); } else if (p.floors) block(a, p.x0, p.z0, p.x1, p.z1 - (p.kind === 'bank' ? 4 : p.kind === 'cinema' ? 6 : 0), -1, p.kind === 'cinema' ? 13 : heightOf(p), p.floors > 12 ? 3 : 1); }
-    for (const l of LOTS) if (l.kind === 'house') { const y = groundHeight(l.cx, l.cz); block(b, l.x0, l.z0, l.x1, l.z1, y - 2, y + l.floors * 3.3 - 0.4, 0.5); } const H = HALF; for (const [x0, z0, x1, z1] of [[-H - 5, -H - 5, H + 5, -H], [-H - 5, H, H + 5, H + 5], [-H - 5, -H, -H, H]]) block(b, x0, z0, x1, z1, -3, 11, 0.4); block(b, H, -H, H + 5, 32, -3, 11, 0.4); block(b, H, 40, H + 5, H, -3, 11, 0.4);
+    const a = new Batch(), b = new Batch(), set = (B, q, draw) => { const from = new Map([...B.parts].map(([m, p]) => [m, p.pos.length])), s = Math.sin(q.yaw), c = Math.cos(q.yaw); draw(q.w / 2, q.d / 2); for (const [m, p] of B.parts) for (let i = from.get(m) ?? 0; i < p.pos.length; i += 3) for (const [A, u, v] of [[p.pos, q.x, q.z], [p.nor, 0, 0]]) { const x = A[i], z = A[i + 2]; A[i] = u + x * c + z * s; A[i + 2] = v - x * s + z * c; } }; for (const p of PLOTS) { if (p.kind === 'kesari') { const T = TOWERS.kesari; block(a, T.x0, T.z0, T.x1, T.z1, -1, T.h); } else if (p.floors && p.at) set(a, p.at, (w, d) => block(a, -w, -d, w, d, -1, heightOf(p), p.floors > 12 ? 3 : 1)); else if (p.floors) block(a, p.x0, p.z0, p.x1, p.z1 - (p.kind === 'bank' ? 4 : p.kind === 'cinema' ? 6 : 0), -1, p.kind === 'cinema' ? 13 : heightOf(p), p.floors > 12 ? 3 : 1); }
+    for (const l of LOTS) if (l.kind === 'house') { const q = l.at ?? { x: l.cx, z: l.cz, yaw: 0, w: l.x1 - l.x0, d: l.z1 - l.z0 }, y = groundHeight(q.x, q.z); set(b, q, (w, d) => block(b, -w, -d, w, d, y - 2, y + l.floors * 3.3 - 0.4, 0.5)); } for (const s of [-1, 1]) for (const flat of [true, false]) for (let u = -HALF; u < HALF; u += 12) { if (!flat && Math.abs(u + 6 - s * 36) < 12) continue; const at = (k) => (flat ? bend(k, s * (HALF + 2.5)) : bend(s * (HALF + 2.5), k)), p = at(u), q = at(u + 12); set(b, { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2, yaw: Math.atan2(q.x - p.x, q.z - p.z), w: 5, d: Math.hypot(q.x - p.x, q.z - p.z) }, (w, d) => block(b, -w, -d, w, d, -3, 11, 0.4)); }
     this.city = mesh(a, mat); this.town = mesh(b, mat); scene.add(this.city, this.town);
   }
   /** The city is only there once the years have passed. */

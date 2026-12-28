@@ -1,5 +1,6 @@
 // The railway and the metro as lines on the map: where they run, how high, where they stop, and where every train is at any
 // moment. A train is not a thing that has to be remembered: ask the clock, and it says where it is. No rendering, no DOM.
+import { bend } from './bend.js';
 import { clamp, wrapAngle } from '../core/math.js';
 import { DATA } from './rail-data.js';
 
@@ -11,7 +12,7 @@ const KIND = {
 };
 export const HALF = 4.3, FLOOR = 1.12, PLAT = 1.1, EDGE = 3.66, WIDE = 7.4;
 export const LINES = Object.entries(DATA).map(([id, d]) => {
-  const P = d.pts.split(';').map((s) => { const [x, z, y] = s.split(',').map(Number); return { x, z, y }; }), L = { id, ...KIND[id], pts: P, reach: d.len / 2 + 2 }; let s = 0; P.forEach((p, i) => { if (i) s += Math.hypot(p.x - P[i - 1].x, p.z - P[i - 1].z); p.s = s; }); L.len = s;
+  const P = d.pts.split(';').map((s) => { const [x, z, y] = s.split(',').map(Number); return { ...bend(x, z), y }; }), L = { id, ...KIND[id], pts: P, reach: d.len / 2 + 2 }; let s = 0; P.forEach((p, i) => { if (i) s += Math.hypot(p.x - P[i - 1].x, p.z - P[i - 1].z); p.s = s; }); L.len = s;
   P.forEach((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1; p.dx = (b.x - a.x) / l; p.dz = (b.z - a.z) / l; p.nx = -p.dz; p.nz = p.dx; });
   L.stops = d.stops.map((q, k) => { const p = P[q.i]; return { id: q.id, k, line: L, name: q.name, i: q.i, s: p.s, x: p.x, y: p.y, z: p.z, yaw: Math.atan2(p.dx, p.dz), end: k === 0 ? -1 : k === d.stops.length - 1 ? 1 : 0 }; });
   // How fast it may go at each place: bends hold it back, and it has to come to rest wherever it stops.

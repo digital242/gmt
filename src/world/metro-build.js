@@ -3,7 +3,7 @@ import { hash2, lerp, makeRng, noise2 } from '../core/math.js';
 import { Batch, Wall } from './batch.js';
 import { TRIM, mul, prop, solid, tree } from './build.js';
 import { groundHeight, terrainRaw } from './layout.js';
-import { AVES_X, AVES_Z, FLOORS, FRONT, KERB, LIFT, PLACES, POSTS, ROAD, TOWERS, plot, span } from './metro-plan.js';
+import { AVES_X, FLOORS, FRONT, KERB, LIFT, PLACES, PLOTS, POSTS, TOWERS, span } from './metro-plan.js';
 import { METRO_STATE as NOW } from './metro-state.js';
 import { BOARDS } from './billboards.js';
 import { ROOMS } from './showroom-plan.js';
@@ -18,31 +18,14 @@ export const facade = (out, m, p, y0, y1, hex, x0 = p.x0, x1 = p.x1, z0 = p.z0, 
   q([[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], [1, 0, 0], [[0, 0], [z1 - z0, 0], [z1 - z0, y1 - y0], [0, y1 - y0]]); q([[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], [-1, 0, 0], [[0, 0], [z1 - z0, 0], [z1 - z0, y1 - y0], [0, y1 - y0]]);
 };
 
-export function* buildMetro(ci, cj, era) {
-  const out = { shell: new Batch(), detail: new Batch(), boxes: [], signs: [], terrain: null }; yield;
-  if (ci >= 60) { const p = plot(ci, cj); streets(out, ci, cj); yield; if (p) yield* build(out, p); for (const q of POSTS) if (!q.way && Math.floor(q.x / 40) === ci && Math.floor(q.z / 40) === cj) lamp(out, q); return out; }
-  return out;
+/** The blocks of the centre whose middle lies in this square, and the lamps before them. The streets are laid by whoever lays all the others. */
+export function* buildMetro(out, ci, cj, turned) {
+  for (const p of PLOTS) { const a = p.at, x = a?.x ?? p.cx, z = a?.z ?? p.cz; if (Math.floor(x / 40) !== ci || Math.floor(z / 40) !== cj) continue; if (!a) { yield* build(out, p); continue; } turned(out, { x: a.x, y: 0, z: a.z, yaw: a.yaw, low: 0 }, () => { const g = build(out, { ...p, x0: -a.w / 2, x1: a.w / 2, z0: -a.d / 2, z1: a.d / 2, cx: 0, cz: 0 }); while (!g.next().done); }); yield; }
+  for (const q of POSTS) if (Math.floor(q.x / 40) === ci && Math.floor(q.z / 40) === cj) lamp(out, q);
 }
 
 // ------------------------------------------------------------------ underfoot
 const flat = (b, m, x0, z0, x1, z1, y, hex, uv = 4) => { if (x1 - x0 > 0.01 && z1 - z0 > 0.01) b.poly(m, [[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], [0, 1, 0], hex, 1, [[x0 / uv, z1 / uv], [x1 / uv, z1 / uv], [x1 / uv, z0 / uv], [x0 / uv, z0 / uv]]); };
-/** One quarter of a crossing, half of two avenues, and the pavement round this plot. */
-function streets(out, ci, cj) {
-  const S = out.shell, D = out.detail, X0 = ci * 40, Z0 = cj * 40, X1 = X0 + 40, Z1 = Z0 + 40, ax = AVES_X.find((x) => x === X0 || x === X1), az = AVES_Z.find((z) => z === Z0 || z === Z1);
-  flat(S, 'slab', X0, Z0, X1, Z1, KERB, SLAB, 3); const road = (x0, z0, x1, z1) => { flat(S, 'tar', x0, z0, x1, z1, KERB + 0.012, TAR, 7); };
-  const cut = [], NS = ax !== undefined, EW = az !== undefined; if (NS) cut.push(ax === X0 ? [X0, Z0, X0 + ROAD, Z1] : [X1 - ROAD, Z0, X1, Z1]); if (EW) cut.push(az === Z0 ? [X0, Z0, X1, Z0 + ROAD] : [X0, Z1 - ROAD, X1, Z1]);
-  if (!NS && !EW && ax !== undefined && az !== undefined) cut.push([ax === X0 ? X0 : X1 - ROAD, az === Z0 ? Z0 : Z1 - ROAD, ax === X0 ? X0 + ROAD : X1, az === Z0 ? Z0 + ROAD : Z1]);
-  for (const c of cut) road(...c); solid(out, X0, -2, Z0, X1, KERB, Z1, true);
-  // Paint on the road: lane marks, zebras, a stop line, kerbs in black and yellow.
-  const y = KERB + 0.022, mark = (x0, z0, x1, z1, hex = LINE) => flat(D, 'paintwork', x0, z0, x1, z1, y, hex), near = 13.2, sx = ax === X0 ? 1 : -1, sz = az === Z0 ? 1 : -1;
-  if (NS) for (let z = Z0 + 1; z < Z1 - 1; z += 4) { if (az !== undefined && Math.abs(z + 1 - az) < near + 1) continue; mark(ax === X0 ? ax : ax - 0.08, z, ax === X0 ? ax + 0.08 : ax, z + 2.4, 0xe0b040); const l = ax + sx * 3.5; mark(l - 0.05, z, l + 0.05, z + 1.6); }
-  if (EW) for (let x = X0 + 1; x < X1 - 1; x += 4) { if (ax !== undefined && Math.abs(x + 1 - ax) < near + 1) continue; mark(x, az === Z0 ? az : az - 0.08, x + 2.4, az === Z0 ? az + 0.08 : az, 0xe0b040); const l = az + sz * 3.5; mark(x, l - 0.05, x + 1.6, l + 0.05); }
-  if (ax !== undefined && az !== undefined) { if (NS) for (let k = 0; k < 7; k++) { const a = ax + sx * (0.25 + k), b = az + sz * 7.9, q = az + sz * 10.9; mark(Math.min(a, a + sx * 0.55), Math.min(b, q), Math.max(a, a + sx * 0.55), Math.max(b, q)); } if (EW) for (let k = 0; k < 7; k++) { const a = az + sz * (0.25 + k), b = ax + sx * 7.9, q = ax + sx * 10.9; mark(Math.min(b, q), Math.min(a, a + sz * 0.55), Math.max(b, q), Math.max(a, a + sz * 0.55)); } }
-  // Kerbstones stand a hand's breadth over the tar.
-  const kerb = (x0, z0, x1, z1) => { const l = x1 - x0 > z1 - z0; for (let u = l ? x0 : z0, k = 0; u < (l ? x1 : z1) - 0.05; u += 2, k++) { const v = Math.min(l ? x1 : z1, u + 2); D.box('dark', l ? u : x0, KERB, l ? z0 : u, l ? v : x1, KERB + 0.13, l ? z1 : v, k % 2 ? 0x3a3a38 : 0xd0a83a, { ao: 0.7 }); } solid(out, x0, KERB - 0.1, z0, x1, KERB + 0.13, z1, true); };
-  if (NS) { const e = ax + sx * ROAD; kerb(Math.min(e, e + sx * 0.16), EW && sz > 0 ? az + ROAD : Z0, Math.max(e, e + sx * 0.16), EW && sz < 0 ? az - ROAD : Z1); }
-  if (EW) { const e = az + sz * ROAD; kerb(NS && sx > 0 ? ax + ROAD : X0, Math.min(e, e + sz * 0.16), NS && sx < 0 ? ax - ROAD : X1, Math.max(e, e + sz * 0.16)); }
-}
 export function lamp(out, q, y = KERB) {
   const D = out.detail, h = q.small ? 5.4 : 7.2; D.lathe('metal', q.x, y, q.z, [[0.16, 0], [0.1, 0.4], [0.07, 1], [0.055, h]], 0x54585c, 8); const e = [q.x + q.dx * 2.1, y + h + 0.25, q.z + q.dz * 2.1]; D.rod('metal', [q.x, y + h - 0.05, q.z], e, 0.045, 0x54585c, 6); D.rod('dark', [e[0] - q.dx * 0.35, e[1], e[2] - q.dz * 0.35], [e[0] + q.dx * 0.35, e[1] + 0.02, e[2] + q.dz * 0.35], 0.11, 0x3a3d40, 8); D.rod('beam', [e[0] - q.dx * 0.28, e[1] - 0.08, e[2] - q.dz * 0.28], [e[0] + q.dx * 0.28, e[1] - 0.06, e[2] + q.dz * 0.28], 0.075, 0xffd9a0, 8); solid(out, q.x - 0.13, y - 0.2, q.z - 0.13, q.x + 0.13, y + h, q.z + 0.13, true); out.boxes.at(-1).sheer = true;
   const gx = q.x + q.dx * 2.3, gz = q.z + q.dz * 2.3, gy = (u, v) => (q.way ? groundHeight(u, v) + 0.09 : KERB + 0.03), r = q.small ? 6.5 : 8.5; if (q.flat) { const Y = y + 0.075; out.detail.poly('pool', [[gx - r, Y, gz + r], [gx + r, Y, gz + r], [gx + r, Y, gz - r], [gx - r, Y, gz - r]], [0, 1, 0], 0xffffff, 1, [[0, 0], [1, 0], [1, 1], [0, 1]]); } if (!q.way) out.detail.poly('pool', [[gx - r, gy(gx, gz), gz + r], [gx + r, gy(gx, gz), gz + r], [gx + r, gy(gx, gz), gz - r], [gx - r, gy(gx, gz), gz - r]], [0, 1, 0], 0xffffff, 1, [[0, 0], [1, 0], [1, 1], [0, 1]]); }

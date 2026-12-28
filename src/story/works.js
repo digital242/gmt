@@ -1,5 +1,6 @@
 // Rahim & Son: the business. People bring what will not start; you listen for the fault, mend it, and are paid, or are not.
 // Whoever cannot pay leaves a note with a sum on it, and what you do with that note is up to you. Pure logic: no rendering, no DOM.
+import { bend } from '../world/bend.js';
 import { PAL } from './pal.js';
 import { clamp } from '../core/math.js';
 import { ESTATE, SHOP, WAY_IN } from '../world/estate-plan.js';
@@ -15,7 +16,7 @@ const PEOPLE = [
   { who: 'Fatima', model: 'town_f', kind: 'wagon', k: 0, fault: 1, pay: 250, end: 'home', ask: 'I have a night shift. If it lives, bring it to me. If it dies, come and tell me gently.', after: 'I heard you coming from two streets away. In a good way.' },
 ];
 /** Where people live who want their vehicle brought round: never on a corner Bhairav's men stand on. */
-export const HOMES = [{ x: -70, z: 36, name: 'in the western lanes' }, { x: 33, z: 112, name: 'on the south road' }, { x: 70, z: -36, name: 'in the eastern lanes' }, { x: -33, z: -74, name: 'behind the old quarter' }, { x: 33, z: -112, name: 'on the north road' }];
+export const HOMES = [{ x: -70, z: 36, name: 'in the western lanes' }, { x: 33, z: 112, name: 'on the south road' }, { x: 70, z: -36, name: 'in the eastern lanes' }, { x: -33, z: -74, name: 'behind the old quarter' }, { x: 33, z: -112, name: 'on the north road' }].map((h) => ({ ...h, ...bend(h.x, h.z) }));
 export const UPGRADES = {
   tools: { price: 350, at: SHOP.tools, text: 'Buy proper tools', done: 'Proper tools. They stop slipping when you mean it.' },
   bay: { price: 700, at: { x: 22.6, z: 46.4 }, text: 'Clear the second bay and hire Anwar', done: 'Anwar starts on Monday. He says it is already Monday.' },
