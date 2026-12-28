@@ -2,11 +2,12 @@
 // its shape arrives a moment later, from its own file. Several of a kind share one shape.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { BIKES } from './bike-data.js';
 import { RIDES } from './machines.js';
 import { SEATS, lettering, place, vehicleMaterials } from './models.js';
 
-const loader = new GLTFLoader(), files = new Map(), done = new Map();
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), files = new Map(), done = new Map();
 const LINEAR = Uint16Array.from({ length: 256 }, (_, i) => Math.round(((i / 255) ** 2.2) * 65535));
 /** The parts of one machine: for each place on it, what is made of what. */
 function open(gltf) {

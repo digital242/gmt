@@ -1,6 +1,7 @@
 // Loads people in the background and hands out copies. The game never waits for one: whoever has arrived can appear.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { lamplit } from '../world/lamplight.js';
 import { sew } from './badge.js';
@@ -8,7 +9,7 @@ import { Cloth, clothsFor } from './cloth.js';
 import { Rig } from './rig.js';
 
 // Embedded pictures load as ordinary images, because hosts with a strict security policy refuse to fetch blob: addresses.
-const cache = new Map(), loader = new GLTFLoader().register((parser) => { parser.textureLoader = new THREE.TextureLoader(parser.options.manager); return { name: 'plain-images' }; });
+const cache = new Map(), loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register((parser) => { parser.textureLoader = new THREE.TextureLoader(parser.options.manager); return { name: 'plain-images' }; });
 export function load(name) {
   if (!cache.has(name)) cache.set(name, loader.loadAsync(`${import.meta.env.BASE_URL}models/${name}.glb`).then((g) => {
     g.scene.traverse((o) => {

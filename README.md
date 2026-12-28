@@ -116,6 +116,7 @@ Press T to be grown, G to go to Kharghar, and Y a few times for money.
    - **Libaas.** The clothes shop opposite Rahim's garage: everyday clothes, a kurta and four suits. Stand by a stand and press E.
    - **Turning somebody down.** When Meera, Zoya or Anaya comes to him, E talks and X turns her down (on a phone, the No button). She leaves and never follows him again.
    - **Pay.** Every car he mends pays Rs 100.
+   - **Loose things.** Kick or drive into the crates and drums on the square, the pots and sacks in the lanes, the bins and boxes on the pavements of Kharghar, the tyre walls and cones of the race track. Pots and crates break. People who are hit by a car fall like a body falls, and get up again if they can. High and Medium only; on Low these things stand still. The physics is Jolt.
    - **The look of it.** Walk through the meadow at the horse farm (grass bends round his legs), stand on the beach, wait for rain in the city (the road shines), and walk under a street lamp at night. High, Medium and Low are in the settings.
 5. **The helmet camera.** Ride the Bijlee or a super bike. Press C for the four cameras. Hold W and Shift from standing: the front wheel lifts.
 6. **A fight.** Walk up to any grown-up and click. Some hit back, some run. Try it with a child: he will not.

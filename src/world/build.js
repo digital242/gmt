@@ -16,6 +16,7 @@ import { rails } from './rail-build.js';
 import { buildMetro, facade, flats, lamp, office } from './metro-build.js';
 import { plotsIn } from './atlas.js';
 import { GATE } from './metro-plan.js';
+import { UNTIED } from '../physics/loose-plan.js';
 import { ALLEYS, CELL, CHUNK, HALF, SHAFT, TANK, WELL, groundHeight as lieOf, inPit, lotsIn, paving, propsIn, terrainRaw } from './layout.js';
 
 /** Something can be drawn in a frame of its own, with its middle at nought, and be set down in the world afterwards at any angle. While that is going on, the ground is what it is under the frame. */
@@ -46,7 +47,7 @@ export function* buildChunk(ci, cj, era) {
   const out = { shell: new Batch(), detail: new Batch(), boxes: [], signs: [], terrain: terrain(ci, cj) };
   yield;
   for (const lot of lotsIn(ci, cj)) { if (lot.kind === 'gone') continue; if (lot.kind === 'haveli') yield* haveli(out, era); else if (lot.kind === 'hall') longGarage(out, era); else if (lot.kind === 'yard') yard(out, lot, era); else house(out, lot, era); yield; }
-  for (const p of propsIn(ci, cj, era)) if (!WHEELS.has(p.type)) prop(out, p, era);
+  for (const p of propsIn(ci, cj, era)) if (!WHEELS.has(p.type) && !(era && UNTIED.has(p.type))) prop(out, p, era);
   for (const a of ALLEYS) if (Math.floor(a.x / CHUNK) === ci && Math.floor(a.z / CHUNK) === cj) lowGate(out, a);
   yield;
   cityWall(out, ci, cj, era);
