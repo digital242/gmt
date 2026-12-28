@@ -30,7 +30,10 @@ export const SITES = [
   { id: 'works5', kind: 'works', name: 'The building site, Naya Kharghar', x: 2688, z: -3621, yaw: -3.005, w: 35.5, d: 25.5 },
   { id: 'works6', kind: 'works', name: 'The building site, Race Course', x: 2614, z: -447, yaw: 1.59, w: 27.6, d: 30.3 },
   { id: 'thermodrain', kind: 'tower', name: 'Thermodrain', x: 3189, z: -2817, yaw: 3.01, w: 36, d: 25.5 },
-].map((q) => ({ ...q, ...bend(q.x, q.z), yaw: q.yaw + (swing(q.x, q.z, 'x') + swing(q.x, q.z, 'z')) / 2 })).map((q) => ({ ...q, s: Math.sin(q.yaw), c: Math.cos(q.yaw) }));
+].map((q) => ({ ...q, ...bend(q.x, q.z), yaw: q.yaw + (swing(q.x, q.z, 'x') + swing(q.x, q.z, 'z')) / 2 })).concat([
+  // Found on the finished map, so nothing is bent any more.
+  ['Dheradhun, sea side', 250.8, 165.2, 1.465], ['the forest road', 654.5, 85.7, -1.846], ['downtown', 2840.5, 72.2, 1.244], ['Mill Road', 3031.3, -928.3, 2.619], ['Bada Bazaar', 3009, -2271.5, 0.29], ['Highway Colony', 4157.7, -2721.5, 1.768],
+].map(([n, x, z, yaw], i) => ({ id: `petrol${i + 1}`, kind: 'petrol', name: `Surya petrol pump, ${n}`, x, z, yaw, w: 30, d: 22 }))).map((q) => ({ ...q, s: Math.sin(q.yaw), c: Math.cos(q.yaw) }));
 export const HOLY = SITES.filter((q) => ['temple', 'mosque', 'church'].includes(q.kind));
 /** From the frame of a site to the world, and back. */
 export const out = (q, x, z) => ({ x: q.x + x * q.c + z * q.s, z: q.z - x * q.s + z * q.c });
