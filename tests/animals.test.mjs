@@ -7,7 +7,7 @@ import { SEA, shore } from '../src/world/atlas.js';
 import { groundHeight } from '../src/world/layout.js';
 import { blackbody, glow } from '../src/world/heat.js';
 
-const packs = ['land', 'sea'].map((n) => { const b = readFileSync(new URL(`../public/models/beasts/${n}.bin`, import.meta.url)), l = b.readUInt32LE(0); return { b, at: 4 + l, list: JSON.parse(b.subarray(4, 4 + l).toString()) }; });
+const packs = ['land', 'sea'].map((n) => { const b = readFileSync(new URL(`../public/models/beasts/${n}.glb`, import.meta.url)), l = b.readUInt32LE(12); return { b, at: 28 + l, list: JSON.parse(b.subarray(20, 20 + l).toString()).asset.extras.beasts }; });
 const file = (k) => { const P = packs.find((p) => p.list[k]); return P && P.b.subarray(P.at + P.list[k][0], P.at + P.list[k][0] + P.list[k][1]); };
 test('every animal has been sculpted, near and far, and hangs together', () => {
   for (const k of new Set([...Object.keys(KINDS), ...BREEDS.map((b) => `horse${b[1]}`), ...Object.keys(SWIMMERS), ...Object.keys(BEACHED)])) {

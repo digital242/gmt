@@ -7,7 +7,7 @@ import { KINDS } from './beasts.js';
 
 const FILES = new Map(), PACKS = {};
 /** All of the land, or all of the sea, in one file: its list first, then one sculpture after the other. */
-const pack = (n) => (PACKS[n] ??= fetch(`${import.meta.env?.BASE_URL ?? '/'}models/beasts/${n}.bin`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${n}: ${r.status}`)))).then((b) => { const l = new DataView(b).getUint32(0, true); return { b, at: 4 + l, list: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, l))) }; }).catch((e) => { delete PACKS[n]; throw e; }));
+const pack = (n) => (PACKS[n] ??= fetch(`${import.meta.env?.BASE_URL ?? '/'}models/beasts/${n}.glb`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${n}: ${r.status}`)))).then((b) => { const l = new DataView(b).getUint32(12, true); return { b, at: 28 + l, list: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 20, l))).asset.extras.beasts }; }).catch((e) => { delete PACKS[n]; throw e; }));
 const home = (kind) => (KINDS[kind] || kind.startsWith('horse') ? 'land' : 'sea');
 /** The sculpture itself: { size, joints, lod: [geometry near, geometry far] }. Asked for once. */
 export function sculpture(kind) {
