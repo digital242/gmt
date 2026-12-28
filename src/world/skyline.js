@@ -3,6 +3,7 @@
 import { bend } from './bend.js';
 import * as THREE from 'three';
 import { Batch } from './batch.js';
+import { formOf, sides } from './forms.js';
 import { HALF, LOTS, groundHeight } from './layout.js';
 import { PLOTS, TOWERS, heightOf } from './metro-plan.js';
 
@@ -17,7 +18,7 @@ export class Skyline {
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }` });
-    const a = new Batch(), b = new Batch(), set = (B, q, draw) => { const from = new Map([...B.parts].map(([m, p]) => [m, p.pos.length])), s = Math.sin(q.yaw), c = Math.cos(q.yaw); draw(q.w / 2, q.d / 2); for (const [m, p] of B.parts) for (let i = from.get(m) ?? 0; i < p.pos.length; i += 3) for (const [A, u, v] of [[p.pos, q.x, q.z], [p.nor, 0, 0]]) { const x = A[i], z = A[i + 2]; A[i] = u + x * c + z * s; A[i + 2] = v - x * s + z * c; } }; for (const p of PLOTS) { if (p.kind === 'kesari') { const T = TOWERS.kesari; block(a, T.x0, T.z0, T.x1, T.z1, -1, T.h); } else if (p.floors && p.at) set(a, p.at, (w, d) => block(a, -w, -d, w, d, -1, heightOf(p), p.floors > 12 ? 3 : 1)); else if (p.floors) block(a, p.x0, p.z0, p.x1, p.z1 - (p.kind === 'bank' ? 4 : p.kind === 'cinema' ? 6 : 0), -1, p.kind === 'cinema' ? 13 : heightOf(p), p.floors > 12 ? 3 : 1); }
+    const a = new Batch(), b = new Batch(), set = (B, q, draw) => { const from = new Map([...B.parts].map(([m, p]) => [m, p.pos.length])), s = Math.sin(q.yaw), c = Math.cos(q.yaw); draw(q.w / 2, q.d / 2); for (const [m, p] of B.parts) for (let i = from.get(m) ?? 0; i < p.pos.length; i += 3) for (const [A, u, v] of [[p.pos, q.x, q.z], [p.nor, 0, 0]]) { const x = A[i], z = A[i + 2]; A[i] = u + x * c + z * s; A[i + 2] = v - x * s + z * c; } }; for (const p of PLOTS) { if (p.kind === 'kesari') { const T = TOWERS.kesari; block(a, T.x0, T.z0, T.x1, T.z1, -1, T.h); } else if (p.floors && p.kind === 'office') set(a, p.at ?? { x: p.cx, z: p.cz, yaw: 0, w: p.x1 - p.x0, d: p.z1 - p.z0 }, (w, d) => { block(a, -w, -d, w, d, -1, 4.6); for (const t of formOf(p.seed, w * 2, d * 2, 4.6, heightOf(p))) { const k = 0.95; sides({ ring: t.ring.map(([x, z]) => [x * k, z * k]), up: (t.up ?? t.ring).map(([x, z]) => [x * k, z * k]), y0: t.y0, y1: t.y1 - 0.8 }, (pts, n) => a.poly('far', pts, n, 0xffffff)); } }); else if (p.floors && p.at) set(a, p.at, (w, d) => block(a, -w, -d, w, d, -1, heightOf(p), p.floors > 12 ? 3 : 1)); else if (p.floors) block(a, p.x0, p.z0, p.x1, p.z1 - (p.kind === 'bank' ? 4 : p.kind === 'cinema' ? 6 : 0), -1, p.kind === 'cinema' ? 13 : heightOf(p), p.floors > 12 ? 3 : 1); }
     for (const l of LOTS) if (l.kind === 'house') { const q = l.at ?? { x: l.cx, z: l.cz, yaw: 0, w: l.x1 - l.x0, d: l.z1 - l.z0 }, y = groundHeight(q.x, q.z); set(b, q, (w, d) => block(b, -w, -d, w, d, y - 2, y + l.floors * 3.3 - 0.4, 0.5)); } for (const s of [-1, 1]) for (const flat of [true, false]) for (let u = -HALF; u < HALF; u += 12) { if (!flat && Math.abs(u + 6 - s * 36) < 12) continue; const at = (k) => (flat ? bend(k, s * (HALF + 2.5)) : bend(s * (HALF + 2.5), k)), p = at(u), q = at(u + 12); set(b, { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2, yaw: Math.atan2(q.x - p.x, q.z - p.z), w: 5, d: Math.hypot(q.x - p.x, q.z - p.z) }, (w, d) => block(b, -w, -d, w, d, -3, 11, 0.4)); }
     this.city = mesh(a, mat); this.town = mesh(b, mat); scene.add(this.city, this.town);
   }

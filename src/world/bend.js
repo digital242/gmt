@@ -6,7 +6,7 @@ import { smooth } from '../core/math.js';
 
 /** x, z: the middle. w, d: half its size. far: how many times that size it still pulls. round: 0 a square, 1 a circle. sway: metres, over how long a wave. still: what stays. fixed: gates. */
 const PATCHES = [
-  { x: 0, z: 0, w: 182, d: 182, far: 1.52, round: 0.56, sway: 6, wave: 28, still: { x0: -70, x1: 50, z0: -42, z1: 70 }, soft: 58, fixed: [[183, 36], [-183, -36], [0, 183], [0, -183]] },
+  { x: 0, z: 0, w: 182, d: 182, far: 1.52, round: 0.56, sway: 6, wave: 28, still: { x0: -70, x1: 53, z0: -42, z1: 70 }, soft: 58, fixed: [[183, 36], [-183, -36], [0, 183], [0, -183]] },
   { x: 2600, z: 40, w: 176, d: 176, far: 1.62, round: 0.46, sway: 6.5, wave: 36, still: { x0: 2456, x1: 2716, z0: -40, z1: 156 }, soft: 88, fixed: [] },
   { x: 1176, z: -1419, w: 294, d: 225, far: 1.4, round: 0.5, sway: 14, wave: 50, still: null, soft: 1, fixed: [] },
 ];
