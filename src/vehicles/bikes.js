@@ -19,8 +19,10 @@ export const shapeOf = (id) => done.get(id), fetchBike = (id) => fetchShape(`bik
 /** The painted parts in the colour of this one. */
 const dyed = new Map();
 function dye(id, node, geo, coat) { const key = `${id} ${node} ${coat}`; if (dyed.has(key)) return dyed.get(key); const g = geo.clone(), c = g.attributes.color, k = new THREE.Color(coat), m = [k.r, k.g, k.b]; for (let i = 0; i < c.array.length; i++) c.array[i] *= m[i % 3]; dyed.set(key, g); return g; }
+/** The same, from outside: q is what a mesh remembers of where it came from. */
+export const dyedShape = (q, hex) => dye(q.id, q.node, q.geo, hex);
 const FLATS = /glass|lamp|red|led/;
-export function dress(group, id, node, list, coat, keep) { const M = vehicleMaterials(); for (const [mat, geo] of list ?? []) { const m = mat === 'coat' ? 'paint' : mat, o = new THREE.Mesh(mat === 'coat' && coat !== null ? dye(id, node, geo, coat) : geo, M[m]); o.castShadow = !FLATS.test(m); o.receiveShadow = m !== 'glass'; if (m === 'glass') o.renderOrder = 3; keep.push(o); group.add(o); } }
+export function dress(group, id, node, list, coat, keep) { const M = vehicleMaterials(); for (const [mat, geo] of list ?? []) { const m = mat === 'coat' ? 'paint' : mat, o = new THREE.Mesh(mat === 'coat' && coat !== null ? dye(id, node, geo, coat) : geo, M[m]); o.userData.part = { id, node, geo, coat: mat === 'coat' }; o.castShadow = !FLATS.test(m); o.receiveShadow = m !== 'glass'; if (m === 'glass') o.renderOrder = 3; keep.push(o); group.add(o); } }
 /** How near one must be for every bolt to be drawn. */
 const CLOSE = 15;
 /** One machine. coat: its colour, or null for bare white. lo: the light one, for a street full of them. */
@@ -33,7 +35,7 @@ export function makeMachine(id, coat, { lo = null, plate = null, name = '' } = {
   /** d: how far away the eye is. */
   model.detail = (d) => { const c = d < (model.close ? CLOSE + 3 : CLOSE); if (lo !== null || c === model.close || !model.ready) return; model.close = c; for (const o of near) o.visible = c; for (const o of far) o.visible = !c; };
   if (here(id)) fill(shapeOf(`bike_${id}`)); else fetchBike(id).then(fill).catch(() => {});
-  if (plate && D.plate) body.add(place(lettering(plate, 0.175, 0.07, '#17120c', '#e9e4d4'), 0, D.plate[0], D.plate[1] - 0.003, Math.PI, D.plate[2])); const [gx, gy, gz] = D.grip;
+  if (plate && D.plate) { const o = place(lettering(plate, 0.175, 0.07, '#17120c', '#e9e4d4'), 0, D.plate[0], D.plate[1] - 0.003, Math.PI, D.plate[2]); o.userData.plate = { w: 0.175, h: 0.07 }; body.add(o); }; const [gx, gy, gz] = D.grip;
   model.grips = { L: [gx, gy, gz], R: [-gx, gy, gz] }; return model;
 }
 /** Where a rider sits on it, and somebody behind. */

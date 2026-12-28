@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-  <meta name="claude:search" content="Varis: The Redemption of Childhood, a third-person open-world game set in the town of Dheradhun, the great city of Kharghar across the water, the jungle and the mountain behind them, and Neeche, the city of lanterns under it all. Climb, swim, drive, fight, run a garage, rebuild a haveli, go down the stepwell without a cut, live through a childhood, face Bhairav, take the bridge to the crowded city of Kharghar and the father at the top of its tower, open the river gate to the districts of Neeche, finish a song at the palace door and meet whoever has been singing it, buy scooters, super bikes, super cars and vintage cars, call a cab or backup on the phone, wear a helmet or be fined, dress in fifteen outfits, and save anywhere. Phase 10.">
-  <title>Varis: The Redemption of Childhood</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Return to Redline</title>
+  <meta name="claude:search" content="Return to Redline, a third-person open-world action game that runs in the browser, on a computer or a phone. Viraj comes home after five years, reopens the family garage, customises cars and motorbikes, buys businesses, fights Bhairav's men and builds an empire from the town of Dheradhun to the city of Kharghar. Drive, climb, swim, race, take the train, and save anywhere.">
 </head>
 <body>
   <canvas id="view" tabindex="0" aria-label="Game view"></canvas>
   <div id="ui">
-    <header id="title"><h1>VARIS</h1><p>The Redemption of Childhood</p><small id="begin">Move to begin</small><button id="roam" type="button">Free play, no story</button></header>
+    <header id="title"><small id="begin">Move to begin</small></header>
     <div id="marks" aria-hidden="true"></div>
     <div id="words"><div id="prompt" role="status"></div><div id="say" role="status"><b></b> <span></span></div><div id="caption" role="status"></div></div>
     <canvas id="mini" aria-hidden="true"></canvas>
@@ -19,13 +19,14 @@
     <div id="blink" aria-hidden="true"></div>
     <div id="vitals"></div>
     <div id="goal" role="status"><b></b><span></span><em id="purse"></em></div>
+    <div id="chapter" role="status"><b class="plate"></b><span></span></div>
     <div id="drill"><p><b></b><em></em></p><div class="beat"><i></i><u></u></div><strong></strong><p class="gain"><span>Strength</span><i><s></s></i></p><p class="gain"><span>Stamina</span><i><s></s></i></p></div>
     <div id="song"><p><b></b><em></em></p><div class="keys"><button type="button" data-h="2" aria-label="High">D</button><button type="button" data-h="1" aria-label="Middle">Space</button><button type="button" data-h="0" aria-label="Low">A</button></div><div class="staff"><u></u></div><strong></strong></div>
     <div id="bench"><p><b></b><em></em></p><div class="parts"></div><div class="wave" aria-hidden="true"></div><div class="beat"><i></i><s></s></div><strong></strong></div>
     <div id="boss"><b></b><i><span></span></i><small></small></div>
     <div id="hint"></div>
     <div id="stick"><i></i></div>
-    <nav id="touch"><button id="tRun">Run</button><button id="tJump">Jump</button><button id="tDuck">Crouch</button><button id="tHit" aria-label="Fight"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 22 V15 a4 4 0 0 1 7.6-1.6 A4 4 0 0 1 25 12.6 A4 4 0 0 1 32.4 13.4 A4 4 0 0 1 40 15.4 V27 C40 36 34 42 25.5 42 C17 42 12 37.5 9.4 31 L7.2 26.2 C5.8 22.6 9 20.4 11.6 22.4 L16 26 H25 a3.4 3.4 0 0 0 0-6.8 H17.6 V15 M25 12.8 V19 M32.4 13.6 V21.5"/></svg></button><button id="tHeavy">Heavy</button><button id="tNo" hidden></button><button id="tThrow" hidden>Star</button><button id="tGuard">Guard</button><button id="tGun" hidden>Weapon</button><button id="tUse" hidden>Get in</button><button id="tMap">Map</button><button id="tPhone">Phone</button><button id="tPause" aria-label="Pause">II</button></nav>
+    <nav id="touch"><button id="tRun">Run</button><button id="tJump">Jump</button><button id="tDuck">Crouch</button><button id="tHit" aria-label="Fight"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 22 V15 a4 4 0 0 1 7.6-1.6 A4 4 0 0 1 25 12.6 A4 4 0 0 1 32.4 13.4 A4 4 0 0 1 40 15.4 V27 C40 36 34 42 25.5 42 C17 42 12 37.5 9.4 31 L7.2 26.2 C5.8 22.6 9 20.4 11.6 22.4 L16 26 H25 a3.4 3.4 0 0 0 0-6.8 H17.6 V15 M25 12.8 V19 M32.4 13.6 V21.5"/></svg></button><button id="tHeavy">Heavy</button><button id="tNo" hidden></button><button id="tThrow" hidden>Star</button><button id="tGuard">Guard</button><button id="tLock">Lock on</button><button id="tGun" hidden>Weapon</button><button id="tUse" hidden>Get in</button><button id="tMap">Map</button><button id="tPhone">Phone</button><button id="tPause">Pause</button></nav>
     <section id="drive" aria-label="Driving">
       <button id="dLeft" type="button" aria-label="Steer left"><svg viewBox="0 0 60 40" aria-hidden="true"><path d="M6 6 L20 20 L6 34 H16 L30 20 L16 6 Z"/><path d="M30 6 L44 20 L30 34 H40 L54 20 L40 6 Z"/></svg></button><button id="dRight" type="button" aria-label="Steer right"><svg viewBox="0 0 60 40" aria-hidden="true"><path d="M6 6 L20 20 L6 34 H16 L30 20 L16 6 Z"/><path d="M30 6 L44 20 L30 34 H40 L54 20 L40 6 Z"/></svg></button>
       <button id="dCam" type="button" aria-label="Camera"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 12 h16 a4 4 0 0 1 4 4 v8 a4 4 0 0 1 -4 4 h-16 a3 3 0 0 1 -3 -3 v-10 a3 3 0 0 1 3 -3 Z M29 18 L36 13 V27 L29 22 Z"/></svg></button>
@@ -37,36 +38,60 @@
     </section>
     <pre id="debug" hidden></pre>
   </div>
-  <section id="menu" hidden aria-label="Paused">
+  <section id="front" data-phase="first" aria-label="Return to Redline">
+    <div class="shots" aria-hidden="true"><img data-shot="rain" data-src="./pictures/rain.jpg" alt=""><img data-shot="home" data-src="./pictures/home.jpg" alt=""><img data-shot="land" data-src="./pictures/land.jpg" alt=""><img data-shot="garage" data-src="./pictures/garage.jpg" alt=""></div>
+    <header><h1><img src="./pictures/logo.webp" alt="Return to Redline" width="1200" height="484"></h1></header>
+    <nav id="first" aria-label="Start">
+      <button id="newGame" type="button">New game</button>
+      <button id="goOn" type="button" disabled>Resume game</button>
+      <button id="frontSet" type="button">Settings</button>
+      <p id="about" role="status">Five years after he ran away, Viraj comes home.</p>
+    </nav>
+    <button id="hush" type="button" aria-pressed="true">Music on</button>
+    <div id="card"><h2></h2><p></p><dl></dl><footer><button id="next" class="yes" type="button">Next</button><button id="skip" type="button">Skip</button><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="far"></span></footer></div>
+    <div id="road" role="progressbar" aria-label="Getting ready" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg id="revs" viewBox="0 0 400 236" aria-hidden="true"></svg><p class="far"><b>0</b><span>x1000 r/min</span></p><p class="said"></p></div>
+  </section>
+  <section id="menu" hidden aria-label="Paused" data-page="">
+    <nav class="list" aria-label="Pause menu">
+      <h2><span class="plate" id="menuPlace">Paused</span><small id="menuNote"></small></h2>
+      <button id="resume" type="button"><b>Resume</b></button>
+      <button id="toMap" type="button"><b>Map</b></button>
+      <button data-open="saves" type="button"><b>Save and load</b></button>
+      <button data-open="options" type="button"><b>Settings</b></button>
+      <button data-open="keysheet" type="button"><b>Controls</b></button>
+    </nav>
     <div class="sheet">
-      <h2>Paused</h2>
-      <p class="go"><button id="resume">Resume</button><button id="toMap" type="button">Map</button></p>
-      <section id="saves" aria-label="Saved games"><h3>Save anywhere</h3><ul></ul>
+      <button id="menuBack" type="button">Back</button>
+      <section id="saves" aria-label="Saved games"><h3>Save and load</h3><ul></ul>
         <p class="note">Press B at any moment to save on the spot, or use one of the three places here. The game also remembers by itself, all the time.</p>
         <details><summary>Take it to another device</summary><textarea id="code" rows="3" spellcheck="false" aria-label="Save code"></textarea><p><button id="codeOut" type="button">Write my code</button><button id="codeIn" type="button">Go on from this code</button></p><p class="note" id="codeSaid"></p></details>
-        <button id="again" type="button">Start again from the first morning</button>
+        <button id="again" type="button">Start again from the beginning</button>
       </section>
-      <div class="cols">
-        <div><h3>Controls</h3><dl id="keys"></dl></div>
-        <form id="options"><h3>Settings</h3>
-          <label>Volume <input type="range" name="volume" min="0" max="1" step="0.05"></label>
-          <label>Look speed <input type="range" name="sens" min="0.3" max="2.5" step="0.1"></label>
-          <label>Invert vertical look <input type="checkbox" name="invert"></label>
-          <label>Clothes <select name="outfit"><option value="veer_cloak">Crimson cloak</option><option value="veer_guard">Stepwell guard</option><option value="veer">Black shirt</option></select></label>
-          <label>Story <select name="pace"><option value="breaks">Ten-minute breaks</option><option value="on">Straight on</option><option value="free">Free play, no story</option></select></label>
-          <label>Blur when moving fast <input type="checkbox" name="blur"></label>
-          <label>Picture <select name="quality"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
-        </form>
-      </div>
-      <p id="credit">The gym is based on “Modular Gym” by Kristen Brown (sketchfab.com/kristnbrown), used under CC BY 4.0 (creativecommons.org/licenses/by/4.0). Doors removed, simplified and relit.</p>
+      <section id="keysheet" aria-label="Controls"><h3>Controls</h3><dl id="keys"></dl></section>
+      <form id="options" aria-label="Settings"><h3>Settings</h3>
+        <label>Volume <input id="oVolume" type="range" name="volume" min="0" max="1" step="0.05"></label>
+        <label>Look speed <input id="oSens" type="range" name="sens" min="0.3" max="2.5" step="0.1"></label>
+        <label>Invert vertical look <input id="oInvert" type="checkbox" name="invert"></label>
+        <label>Picture <select id="oQuality" name="quality"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
+        <label>Blur at speed <input id="oBlur" type="checkbox" name="blur"></label>
+        <label>Story <select id="oPace" name="pace"><option value="breaks">Ten-minute breaks</option><option value="on">Straight on</option><option value="free">Free play, no story</option></select></label>
+        <label>Clothes <select id="oOutfit" name="outfit"><option value="veer_cloak">Crimson cloak</option><option value="veer_guard">Stepwell guard</option><option value="veer">Black shirt</option></select></label>
+        <p id="credit">The gym is based on “Modular Gym” by Kristen Brown (sketchfab.com/kristnbrown), used under CC BY 4.0 (creativecommons.org/licenses/by/4.0). Doors removed, simplified and relit.</p>
+      </form>
     </div>
+  </section>
+  <section id="tune" hidden aria-label="The garage">
+    <header><h2></h2><p class="note"></p></header>
+    <nav class="tabs"></nav>
+    <div class="picks"></div>
+    <footer><p><b id="tuneCost"></b><small id="tuneHave"></small></p><button id="tuneFit" class="yes" type="button">Fit it</button><button id="tuneShut" type="button">Leave</button></footer>
   </section>
   <section id="map" hidden aria-label="Map">
     <canvas id="chart" aria-label="Map of the world. Drag to move, wheel to zoom"></canvas>
     <details id="legend" open><summary>Legend</summary><div></div></details>
     <aside>
       <header><h2>Map</h2><button id="mapShut" type="button">Close</button></header>
-      <p class="turn"><button id="mapAbove" type="button">Above ground</button><button id="mapBelow" type="button">Neeche, below</button><button id="mapHere" type="button">Where I am</button></p>
+      <p class="turn"><button id="mapHere" type="button">Where I am</button><button id="mapAbove" type="button" hidden>Above ground</button><button id="mapBelow" type="button" hidden>Under the ground</button></p>
       <div id="missions"></div>
     </aside>
   </section>
@@ -81,6 +106,6 @@
       <button id="phoneBack" type="button">Put away</button>
     </div>
   </section>
-  <script type="module" src="/src/main.js"></script>
+  <script type="module" src="/src/ui/front.js"></script>
 </body>
 </html>

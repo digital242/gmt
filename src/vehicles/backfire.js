@@ -7,7 +7,7 @@ export class Blips {
   update(dt, gas) { this.t += dt; const on = gas > (this.down ? 0.3 : 0.6), hit = on && !this.down; this.down = on; if (!hit) return 0; this.at = this.at.filter((q) => this.t - q < 1.9); this.at.push(this.t); return this.at.length < 2 ? 0 : Math.min(1, 0.4 + this.at.length * 0.15); }
 }
 /** Which machines do it: every sports car, every super bike, and whatever else on two wheels is quick. */
-export const fiery = (v) => !!v.spec.sport || v.kind === 'super' || (!!v.spec.made && !v.spec.quad && v.spec.accel >= 9.4);
+export const fiery = (v) => !!v.tuned?.bang || !!v.spec.sport || v.kind === 'super' || (!!v.spec.made && !v.spec.quad && v.spec.accel >= 9.4);
 const P = new THREE.Vector3();
 /** Where the pipes of a machine end, in the space of its body: found once in the shape itself. */
 export function pipes(model) {

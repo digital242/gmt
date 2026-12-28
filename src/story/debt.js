@@ -22,7 +22,7 @@ export class Debt {
 
   /** w: { hero, car, riding, folk, camera: {fx, fz}, still } */
   update(dt, w) {
-    this.t += dt; for (const q of this.queue) q.t -= dt; while (this.queue.length && this.queue[0].t <= 0) { const q = this.queue.shift(); this.words.push([q.name, q.text]); }
+    this.t += dt; for (const q of this.queue) q.t -= dt; while (this.queue.length && this.queue[0].t <= 0) { const q = this.queue.shift(); this.words.push([q.name, q.text]); } if (this.plain) return; // the empire has a story of its own
     if (this.stage === 'wait') { if (!w.rest) this.#wait(w); } else if (this.stage === 'dash') this.#dash(dt, w); else if (this.hired) { this.#together(dt, w); this.#tea(dt, w); }
   }
   /** The two of them on the steps, before any of it began: once, and only while there is still a ledger to tear. */
@@ -63,7 +63,7 @@ export class Debt {
     const h = w.hero; if (!h.free || w.riding || !h.ctrl.grounded) return null; if (this.stage === 'stall') return w.car.near(h.pos) < 1 ? { text: 'Fix the engine', short: 'Fix', go: () => this.fix(w) } : null;
     const p = this.crew.here; if (!this.hired || !p || p.torn || this.crew.fighting.length) return null; const [x, z] = p.book; return Math.hypot(x - h.pos.x, z - h.pos.z) < 1.5 ? { text: 'Tear up the ledger', short: 'Tear', go: () => this.tear(p, h) } : null;
   }
-  tear(p, h) { h.ctrl.yaw = Math.atan2(p.book[0] - h.pos.x, p.book[1] - h.pos.z); h.ctrl.crouching = false; h.busy('mend', 1.5, () => { p.torn = true; this.cues.push(['torn', p]); const n = this.torn; this.page = PAGES[this.crew.posts.indexOf(p)]; if (n === 5) this.tell([this.tara.f.name, 'Five books. He will feel that in his teeth.']); }); }
+  tear(p, h) { h.ctrl.yaw = Math.atan2(p.book[0] - h.pos.x, p.book[1] - h.pos.z); h.ctrl.crouching = false; h.busy('mend', 1.5, () => { p.torn = true; this.cues.push(['torn', p]); const n = this.torn; this.page = (this.pages ?? PAGES)[this.crew.posts.indexOf(p)]; if (n === 5 && !this.plain) this.tell([this.tara.f.name, 'Five books. He will feel that in his teeth.']); }); }
 
   goal(w) {
     if (this.stage === 'wait' || this.stage === 'dash') { const v = w.car; return ['Dheradhun is open to you', `Someone is sitting in the car outside Rahim’s garage${v ? `, ${this.#way(v.pos, w)}` : ''}`]; } if (this.stage === 'stall') return ['Fix her engine', 'At the car']; const n = this.torn; if (this.tea && n === 0) return ['Ira has tea', `On the steps of the stepwell, ${this.#way(TEA, w)}`]; if (n === 5) return ['Five streets owe nothing', w.below ? 'Bhairav will hear of it. Until then both cities are yours' : 'The oldest debt points down. Take the anklet to the stepwell'];

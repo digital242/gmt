@@ -8,6 +8,8 @@ import { Blips, fiery } from './backfire.js';
 import { nameOf } from './names.js';
 import { SPEC, Vehicle } from './vehicle.js';
 import { MAKE, parked } from './fleet.js';
+import { dressUp } from './custom.js';
+import { PLAIN } from '../story/tune.js';
 import { FLEET, NOW, ROOMS } from '../world/showroom-plan.js';
 import { BAY, atHome, inShed } from '../world/bays.js';
 
@@ -38,11 +40,14 @@ export class Garage {
   #away(s) { const v = s.v; Object.assign(s, { x: v.pos.x, z: v.pos.z, yaw: v.yaw, v: null }); v.block(false); v.model.root.visible = false; this.spare.push([s.kind, s.k, v.model]); this.list.splice(this.list.indexOf(v), 1); }
   /** It is his from now on, and it stands outside. */
   gain(id) { let s = this.fine.find((q) => q.id === id); const q = FLEET.find((o) => o.id === id); if (!s) this.fine.push((s = { ...q, v: null, i: id })); s.stock = false; const R = ROOMS[q.from]; if (R) { if (s.v) this.#away(s); const x = R.bay.xs.find((u) => !this.list.some((v) => Math.hypot(v.pos.x - u, v.pos.z - R.bay.z) < 5)) ?? R.bay.xs[0]; Object.assign(s, { x, z: R.bay.z, yaw: R.bay.yaw }); } return this.live(s); }
+  /** What the family garage has done to his own: seen in the model, and felt in the way it goes. tuning: story/tune.js. */
+  fitted(tuning) { this.tuning = tuning; }
+  #wear(v) { const T = this.tuning, id = T && this.idOf(v); if (!id || this.trying === v) return; const look = T.get(id); if (v.model.worn !== look && !(look === PLAIN && !v.model.worn)) dressUp(v.model, look, v.spec); if (v.fit !== look) { v.fit = look; const f = T.force(id); v.plain ??= v.spec; v.tuned = look === PLAIN ? null : f; v.spec = look === PLAIN ? v.plain : { ...v.plain, accel: v.plain.accel * f.power, brake: v.plain.brake * f.brake, grip: v.plain.grip * f.grip, hold: f.grip }; } }
   mine() { return this.fine.filter((s) => !s.stock); }
   /** Quick stabs at the throttle, and how hard the exhaust has to answer for them. */
   blips = new Blips(); bang = 0;
   spare = [];
-  #model(s) { const i = this.spare.findIndex(([kind, k]) => kind === s.kind && k === s.k); if (i >= 0) return this.spare.splice(i, 1)[0][2]; const m = MAKE[s.kind](s.k); m.root.rotation.order = m.body.rotation.order = 'YXZ'; this.scene.add(m.root); return m; }
+  #model(s) { const i = this.spare.findIndex(([kind, k]) => kind === s.kind && k === s.k); if (i >= 0) { const m = this.spare.splice(i, 1)[0][2]; if (m.worn && m.worn !== PLAIN) dressUp(m, PLAIN, SPEC[s.kind]); return m; } const m = MAKE[s.kind](s.k); m.root.rotation.order = m.body.rotation.order = 'YXZ'; this.scene.add(m.root); return m; }
   /** Somebody else's vehicle, here for a while: nobody else gets in unless it is `open`. */
   guest(kind, k, x, z, yaw) { const v = new (kind === 'boat' ? Launch : Vehicle)(kind, this.col, x, z, yaw, `guest:${kind}:${this.guests++}`); v.block(false); v.guest = true; v.k = k; v.model = this.#model({ kind, k }); v.model.root.visible = this.out; this.list.push(v); return v; }
   guests = 0;
@@ -83,8 +88,8 @@ export class Garage {
   pose(dt) {
     if (!this.out) return;
     for (const v of this.list) {
-      const { root, body, wheels, helm, fork, front, rear } = v.model; if (v.home?.stock) { const near = !this.eye || Math.hypot(v.pos.x - this.eye.x, v.pos.z - this.eye.z) < 46; root.visible = near; if (!near) continue; } else { const near = v === this.ride || !this.eye || Math.hypot(v.pos.x - this.eye.x, v.pos.z - this.eye.z) < (v.spec.far ?? 150) && (this.hall || v === this.ride || !inShed(v.pos)); if (root.visible !== near) root.visible = near; if (!near && v.settled) continue; v.settled = !near; } root.position.set(v.pos.x, v.pos.y, v.pos.z); if (v.model.detail && this.eye) v.model.detail(Math.hypot(v.pos.x - this.eye.x, v.pos.z - this.eye.z)); const stand = v.spec.wheels === 2 && !v.spec.quad ? (v.stand = (v.stand ?? 0.12) + ((v === this.ride || v.moving ? (Math.abs(v.v) < 0.8 ? 0.05 : 0) : 0.16) - (v.stand ?? 0.12)) * damp(8, dt)) : 0;
-      if (wheels) { root.rotation.set(-v.pitch, v.yaw, v.roll); body.rotation.set(v.dive + v.dent * 0.02, 0, -v.lean + v.dent * 0.025); if (v.crumple !== v.dent) { v.crumple = v.dent; body.scale.z = 1 - 0.07 * v.dent; } body.position.y = Math.min(0, v.air ? 0 : v.dive * -0.05); for (const h of wheels) { h.rotation.y = h.userData.front ? -v.steer : 0; h.userData.tyre.rotation.x = v.spin * h.userData.side; } helm.rotation.z = v.steer * v.model.turnSteer; }
+      this.#wear(v); const { root, body, wheels, helm, fork, front, rear } = v.model; if (v.home?.stock) { const near = !this.eye || Math.hypot(v.pos.x - this.eye.x, v.pos.z - this.eye.z) < 46; root.visible = near; if (!near) continue; } else { const near = v === this.ride || !this.eye || Math.hypot(v.pos.x - this.eye.x, v.pos.z - this.eye.z) < (v.spec.far ?? 150) && (this.hall || v === this.ride || !inShed(v.pos)); if (root.visible !== near) root.visible = near; if (!near && v.settled) continue; v.settled = !near; } root.position.set(v.pos.x, v.pos.y, v.pos.z); if (v.model.detail && this.eye) v.model.detail(Math.hypot(v.pos.x - this.eye.x, v.pos.z - this.eye.z)); const stand = v.spec.wheels === 2 && !v.spec.quad ? (v.stand = (v.stand ?? 0.12) + ((v === this.ride || v.moving ? (Math.abs(v.v) < 0.8 ? 0.05 : 0) : 0.16) - (v.stand ?? 0.12)) * damp(8, dt)) : 0;
+      if (wheels) { root.rotation.set(-v.pitch, v.yaw, v.roll); body.rotation.set(v.dive + v.dent * 0.02, 0, -v.lean + v.dent * 0.025); if (v.crumple !== v.dent) { v.crumple = v.dent; body.scale.z = 1 - 0.07 * v.dent; } body.position.y = Math.min(0, v.air ? 0 : v.dive * -0.05) + (v.model.lift ?? 0); for (const h of wheels) { h.rotation.y = h.userData.front ? -v.steer : 0; h.userData.tyre.rotation.x = v.spin * h.userData.side; } helm.rotation.z = v.steer * v.model.turnSteer; }
       else { v.fall = (v.fall ?? 0) + ((v.tipped ?? 0) * 1.32 - (v.fall ?? 0)) * damp(7, dt); root.rotation.set(-v.pitch + v.dive * 0.7 - (v.rear ?? 0), v.yaw, -v.lean - stand + v.fall); if (v.rear) { const w = v.rear > 0 ? -0.66 : 0.7; root.position.y += Math.abs(Math.sin(v.rear) * 0.68); root.position.x -= Math.sin(v.yaw) * w * (1 - Math.cos(v.rear)); root.position.z -= Math.cos(v.yaw) * w * (1 - Math.cos(v.rear)); } if (Math.abs(v.fall) > 0.02) root.position.y += Math.abs(Math.sin(v.fall)) * 0.16; v.model.stand.rotation.x = v === this.ride || v.moving ? 1.25 : 0; fork.rotation.y = v.spec.alive ? 0 : -v.steer * 0.8 + (v === this.ride || v.moving ? 0 : 0.5); front.rotation.x = rear.rotation.x = v.spin; if (v.model.knuckles) for (const k of v.model.knuckles) { k.rotation.y = -v.steer * 0.8; k.children[0].rotation.x = v.spin; } }
       if (v.spec.alive) { v.dent = 0; v.tipped = 0; if (v.model.gallop(v.v, dt) && v === this.ride) this.hoof = true; } if (v.spec.boat && v !== this.ride && !v.moving) v.rock(dt); root.updateMatrixWorld();
     }

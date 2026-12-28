@@ -1,6 +1,6 @@
-# Varis: The Redemption of Childhood
+# Return to Redline
 
-A third-person, story-driven open world, built in phases on one persistent city. The city under the city is called Neeche.
+A third-person, story-driven open world, built in phases on one persistent map. Viraj ran away from home; five years later he comes back to his father's garage, a debt, and a man called Bhairav, and builds an empire out of a tea stall.
 
 **This is phase 11 with everything the streets were missing: real accidents, the law, weapons and wages.** The town is Dheradhun. The city across the water is Kharghar.
 
@@ -18,16 +18,19 @@ A third-person, story-driven open world, built in phases on one persistent city.
 | 10 | One big country, about 6.5 by 6 km, drawn after a street map: Kharghar in 21 districts on curved streets, with a coast, a round bay, a sea link, lakes, hills, an airport, an airfield, a port and an island; Dheradhun grown out through its four gates to a beach; jungle, a mountain with a road over the top, three villages and a dirt track; more than 9,700 houses; traffic, people and cabs on every street; a black map with white roads, a mark you can set anywhere, and a blue line to follow; Thermodrain covers, gratings and billboards |
 | 11 | A life for the city: 45 kinds of people with jobs, hours and homes; days that go by, rain; the sea gate with its pigeons and ferries, a grand hotel, a railway station, a promenade by the sea and a beach; three temples, three mosques and three churches to sit in; two clubs and three bars; ten free minutes between missions, or no story at all |
 | 11, second part | Accidents by weight and speed: skids, spins, pile-ups, damage, and people who fall and do not get up; fights with any grown-up; police on foot and in cars, stars, arrest, cells and bail; four Gabbar Weapons Shops with twenty weapons and an armed owner; recorded engines, skids, sirens, shots and streets; helmet, tank and low cameras on bikes, 250 km/h on a super bike; wages for every mission, each higher than the last, and prices to match; the scene of how he met Ira; and children whom nothing in the game can hurt |
+| 12, the new game | A new name, story and face: the first screen, one wait at the start with a rev counter, how-to-play cards, a new pause menu, map and phone layout; the story of the empire in eighteen steps; six businesses to buy, improve and collect from; the family garage where any vehicle of his can be painted and tuned; uneven streets; motion blur at speed; animals sculpted after real breeds |
 
-`docs/` holds every line of dialogue by character, with a name for each recording, and the complete prompt for the game.
+The chapters before phase 12 (childhood, the city under the stepwell, the father in the tower) are no longer in the game. Their code is still here behind `?old`, because the tests of fighting, saving and driving walk through it.
+
+`docs/` holds every line of the old chapters of dialogue by character, with a name for each recording, and the complete prompt for the game.
 
 Phase 5 also brings lamps that light streets and rooms at night, sleeping to change the time of day, and a small marker over whatever you are asked to go to. Phase 4 also brought: the opening scene and the 24 years with Rahim; Viraj as the hero, at two, as a boy and as a grown man; three sets of clothes with cloaks that move; the gym, where his body changes; Meera, Zoya and Anaya; a new fighting style; five weapons with health and stamina bars; every vehicle in town to drive; and new lighting.
 
-The story ends when Viraj forgives his father and the two of them start the empire together, at the top of the tower in Kharghar. There is no chapter after that.
+The story ends with the last fight before Kesari's tower, and dinner at home.
 
 Still to come, each only after approval:
 
-- **Phase 12:** a metro, trains, farms and animals.
+- **Rest of phase 12:** the race track with stands and pits, races against twelve rich drivers, petrol pumps and fuel.
 - **Phase 13:** fuel and a dashboard on the bikes, the rider group on the mountain, an off-road tournament, ziplining, bungee jumping and paragliding.
 - **Phase 14:** planes, helicopters, parachutes and the military base.
 - **Phase 15:** the city's services and the slum.
