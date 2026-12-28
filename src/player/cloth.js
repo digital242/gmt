@@ -8,7 +8,7 @@ const TAU = Math.PI * 2, { Vector3: V } = THREE, A = new V(), B = new V();
 export const CLOTHS = {
   veer_cloak: [
     { kind: 'cloak', color: 0x16244c, hem: 0.2, flare: [0.2, 0.22], gap: [0.1, 0.62], swept: 1.45, rest: 0 },
-    { kind: 'sash', color: 0x521420 },
+    { kind: 'sash', color: 0x2a3a6c },
   ],
   veer_guard: [{ kind: 'cloak', color: 0x5e3226, lining: 0.12, hem: 0.12, flare: [0.17, 0.24], gap: [1.0, 1.35], swept: 1.5, rest: 1, torn: 0.16 }],
 };
