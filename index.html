@@ -71,7 +71,11 @@
     </nav>
     <button id="hush" type="button" aria-pressed="true">Music on</button>
     <div id="card"><h2></h2><p></p><dl></dl><footer><button id="next" class="yes" type="button">Next</button><button id="skip" type="button">Skip</button><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="far"></span></footer></div>
-    <div id="road" role="progressbar" aria-label="Getting ready" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg id="revs" viewBox="0 0 400 236" aria-hidden="true"></svg><p class="far"><b>0</b><span>x1000 r/min</span></p><p class="said"></p></div>
+    <div id="road" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="reel"><div class="slides" aria-hidden="true"><img data-src="./pictures/slide-race.webp" alt=""><img data-src="./pictures/slide-night.webp" alt=""><img data-src="./pictures/slide-horses.webp" alt=""><img data-src="./pictures/slide-garage.webp" alt=""><img data-src="./pictures/slide-street.webp" alt=""></div>
+        <p class="wait"><span>Loading...</span><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="17"/><circle class="k" cx="22" cy="22" r="17" pathLength="100"/></svg></p>
+        <p class="tip"><i aria-hidden="true">i</i><span class="said"></span></p></div>
+    </div>
   </section>
   <section id="menu" hidden aria-label="Paused" data-page="">
     <nav class="list" aria-label="Pause menu">
