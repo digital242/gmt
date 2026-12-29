@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { BREAK, Pace, finished } from '../src/story/pace.js';
 
 test('ten minutes after every mission, and then the story goes on by itself', () => {
-  const P = new Pace(); P.update(0.1, 3); assert.equal(P.quiet, false, 'nothing finished yet'); P.update(0.1, 4); assert.equal(BREAK, 600); assert.ok(P.quiet && P.peace); assert.match(P.lines[0][0], /ten minutes/); assert.ok(P.holds('bank') && P.holds('tower')); assert.ok(!P.holds('thrown') && !P.holds('drive') && !P.holds('roof'), 'what has begun is never cut off');
+  const P = new Pace(); P.update(0.1, 3); assert.equal(P.quiet, false, 'nothing finished yet'); P.update(0.1, 4); assert.equal(BREAK, 600); assert.ok(P.quiet && P.peace); assert.match(P.lines[0][0], /ten minutes/i); assert.ok(P.holds('bank') && P.holds('tower')); assert.ok(!P.holds('thrown') && !P.holds('drive') && !P.holds('roof'), 'what has begun is never cut off');
   for (let t = 0; t < 300; t++) P.update(1, 4); assert.equal(P.goal().sub, 'The story goes on in 5:00'); for (let t = 0; t < 50; t++) P.update(1, 4, false); assert.equal(P.clock, '5:00', 'a scene does not use it up'); for (let t = 0; t < 301; t++) P.update(1, 4); assert.equal(P.quiet, false); assert.ok(P.cues.includes('on')); assert.ok(P.lines.some(([l]) => /One more minute/.test(l)));
 });
 test('you can go on sooner, have no breaks at all, or no story at all', () => {

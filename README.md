@@ -311,3 +311,7 @@ Plays the built game in Chromium, 31 checks: the story from the small child to t
 | `tests` | unit and browser tests |
 
 Licences: [CREDITS.md](CREDITS.md).
+
+## Windows setup
+
+`desktop/` holds the game as a program of its own (Electron, one window, no internet). Build the game first, then in `desktop/`: `npm install`, `npm run pack`, and compile `setup.nsi` with `makensis -DFROM=out/win-unpacked -DOUT=out/Return-to-Redline-Setup.exe setup.nsi`. It installs without administrator rights, puts a shortcut on the desktop, and can be removed from the Windows settings. F11 switches full screen, Alt+F4 leaves. The setup is not signed.

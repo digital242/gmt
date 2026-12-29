@@ -20,6 +20,8 @@ export class FollowCamera {
   snap(p, yaw) { this.y = p.y; this.yaw = yaw; this.clear = this.want.dist; }
   get dir() { return { fx: -Math.sin(this.yaw), fz: -Math.cos(this.yaw) }; }
 
+  /** How far one can see past the vehicles that stand about: hulls gives those near him, but not the one he sits in. */
+  #hull(x, y, z, dx, dy, dz, far) { const L = this.hulls?.(x, z); if (!L?.length) return far; for (let t = 0.3; t < far; t += 0.12) for (const v of L) { const px = x + dx * t - v.pos.x, pz = z + dz * t - v.pos.z, s = Math.sin(v.yaw), c = Math.cos(v.yaw), S = v.spec, h = y + dy * t - v.pos.y; if (h > -0.2 && h < (S.high ?? 1.6) + 0.15 && Math.abs(px * s + pz * c) < S.base / 2 + 0.95 && Math.abs(px * c - pz * s) < (S.wheels === 2 ? 0.4 : (S.track ?? 1.4) / 2 + 0.35)) return t > 0.45 ? t : far; } return far; }
   update(dt, p, input, speed, sprint, facing) {
     const L = input.look, k = 0.0023 * this.sens; this.yaw = wrapAngle(this.yaw - L.x * k); this.pitch = clamp(this.pitch + L.y * k * (this.invert ? -1 : 1), -0.75, 1.25);
     this.idle = L.x || L.y ? 0 : this.idle + dt;
@@ -30,7 +32,7 @@ export class FollowCamera {
     this.y += (p.y - this.y) * damp(Math.abs(p.y - this.y) > 1.5 ? 24 : 11, dt);
     const cp = Math.cos(this.pitch), sx = Math.sin(this.yaw), sz = Math.cos(this.yaw), dx = sx * cp, dy = Math.sin(this.pitch), dz = sz * cp;
     this.slip.multiplyScalar(1 - damp(7, dt)); const hx = p.x + this.slip.x, hy = this.y + this.v.head + this.slip.y, hz = p.z + this.slip.z; let side = this.v.side; if (side > 0.02) side = Math.min(side, this.col.ray(hx, hy, hz, sz, 0, -sx, side + 0.25, 0.12) - 0.2);
-    const ox = hx + sz * side, oz = hz - sx * side, want = this.v.dist * this.zoom, free = Math.max(0.35, this.col.ray(ox, hy, oz, dx, dy, dz, want + 0.2, 0.16) - 0.12), d = Math.min(want, free);
+    const ox = hx + sz * side, oz = hz - sx * side, want = this.v.dist * this.zoom, free = Math.max(0.35, Math.min(this.col.ray(ox, hy, oz, dx, dy, dz, want + 0.2, 0.16), this.#hull(ox, hy, oz, dx, dy, dz, want + 0.2)) - 0.12), d = Math.min(want, free);
     this.clear = d < this.clear ? d : this.clear + (d - this.clear) * damp(4, dt);                                     // in fast, out gently
     this.focus.set(ox, hy, oz); const c = this.cam; c.position.set(ox + dx * this.clear, hy + dy * this.clear, oz + dz * this.clear);
     if (this.film) { const f = this.film; if (f.end) { f.k = Math.max(0, f.k - dt / 1.7); if (!f.k) this.film = null; } const s = f.k * f.k * (3 - 2 * f.k), [x, y, z, u, v, w] = f.at; c.position.lerp(this.eye.set(x, y, z), s); this.focus.lerp(this.eye.set(u, v, w), s); }

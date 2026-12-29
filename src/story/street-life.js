@@ -12,7 +12,7 @@ export class StreetLife {
   /** w: { pos, quiet: no story or fight going on, riding, t } */
   update(dt, w) {
     const N = this.now; if (!N) { if (!w.quiet) return; this.next -= dt; if (this.next <= 0) { this.next = 8; if (this.turn++ % 10 === 5 ? this.#crash(w) : this.#theft(w)) this.next = 100 + this.rng() * 80; } return; } N.t += dt;
-    if (N.kind === 'theft') { const q = N.thief, v = N.victim; if (!this.crowd.list.includes(q) || (N.step === 'run' && (far(q.pos, w.pos) > 66 || N.t > 75))) { if (N.step === 'run') this.lines.push(['The bag is gone. So is he.', 3]); return this.#over(); }
+    if (N.kind === 'theft') { const q = N.thief, v = N.victim; if (!this.crowd.list.includes(q) || (N.step === 'run' && (far(q.pos, w.pos) > 66 || N.t > 75))) { return this.#over(); }
       if (N.step === 'run') { this.#flee(q, w.pos, dt); if (!w.riding && far(q.pos, w.pos) < 1.45) { N.step = 'got'; N.t = 0; q.v = 0; q.down = true; q.idle = 99; this.cues.push('grab'); this.words.push(['Thief', 'All right! All right. It is only a bag. It was light, even.']); this.crowd.look(q.pos.x, q.pos.z, 3, 7); } }
       else if (N.step === 'got' && far(w.pos, q.pos) > 30) this.#over(); else if (N.step === 'have') { if (!this.crowd.list.includes(v)) return this.#over(); v.idle = 99; if (N.t > 150) this.#over(); } if (v && N.step !== 'have') { v.idle = Math.max(v.idle, 2); } }
     else if (N.kind === 'crash') { if (N.t % 0.3 < dt) this.cues.push(['smoke', N]); if (N.t > 100 || far(N, w.pos) > 105) { this.traffic.mend(N.a); this.traffic.mend(N.b); this.#over(); } }
@@ -30,6 +30,6 @@ export class StreetLife {
     if (N.kind === 'crash' && far(N, w.pos) < 4.4) return { text: 'Get them moving again', short: 'Help', go: () => act.help(N) }; return null;
   }
   helped() { const N = this.now; if (N?.kind !== 'crash') return; this.traffic.mend(N.a); this.traffic.mend(N.b); this.done.crash++; this.words.push(['A driver', 'A mechanic. In a coat like that. Take it, take it, before he starts talking again.']); this.cues.push(['pay', FIX * 2]); this.#over(); }
-  goal() { const N = this.now; if (!N) return null; if (N.kind === 'theft') return N.step === 'run' ? { head: 'He has her bag', sub: 'Catch him', at: N.thief.pos } : N.step === 'got' ? { head: 'You have him', at: N.thief.pos } : { head: 'Take the bag back to her', at: N.victim.pos }; return far(N, this.near ?? N) < 60 ? { head: 'An accident', sub: 'You know about engines', at: { x: N.x, z: N.z } } : null; }
+  goal() { const N = this.now; if (!N) return null; if (N.kind === 'theft') return N.step === 'run' ? far(N.thief.pos, this.near ?? N.thief.pos) > 42 ? null : { head: 'He has her bag', sub: 'Catch him', at: N.thief.pos } : N.step === 'got' ? { head: 'You have him', at: N.thief.pos } : { head: 'Take the bag back to her', at: N.victim.pos }; return far(N, this.near ?? N) < 60 ? { head: 'An accident', sub: 'You know about engines', at: { x: N.x, z: N.z } } : null; }
 }
 export { KERB };

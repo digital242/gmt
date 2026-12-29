@@ -1,0 +1,41 @@
+{
+  "name": "return-to-redline",
+  "productName": "Return to Redline",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Return to Redline",
+  "author": "Return to Redline",
+  "main": "main.cjs",
+  "scripts": {
+    "pack": "electron-builder --win dir --x64 --publish never",
+    "setup": "npm run pack && makensis -DFROM=out/win-unpacked -DOUT=out/Return-to-Redline-Setup.exe setup.nsi"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "resedit": "^2.0.3"
+  },
+  "build": {
+    "appId": "game.returntoredline",
+    "asar": false,
+    "electronLanguages": [
+      "en-US"
+    ],
+    "files": [
+      "main.cjs",
+      {
+        "from": "../dist",
+        "to": "game"
+      }
+    ],
+    "afterPack": "./icon.cjs",
+    "directories": {
+      "output": "out"
+    },
+    "win": {
+      "icon": "icon.ico",
+      "signAndEditExecutable": false,
+      "target": "dir"
+    }
+  }
+}

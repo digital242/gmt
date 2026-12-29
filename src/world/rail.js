@@ -7,8 +7,8 @@ import { DATA } from './rail-data.js';
 const G = 32, key = (i, j) => (i + 512) * 1024 + j + 512;
 /** track: how far each track lies from the middle. car: how long one is, n: how many. top, acc: metres a second. gap: seconds between trains, about. */
 const KIND = {
-  rail: { name: 'The railway', short: 'train', car: 20, n: 4, track: 2.1, top: 31, acc: 0.85, dwell: 17, turn: 30, trains: 7, fare: 20, open: true, hue: 0x6a2f8a },
-  metro: { name: 'The metro', short: 'metro', car: 18, n: 3, track: 2.05, top: 21, acc: 1.05, dwell: 15, turn: 28, trains: 8, fare: 10, open: false, hue: 0x1f8f96 },
+  rail: { name: 'The railway', short: 'train', car: 20, n: 4, track: 2.1, top: 31, acc: 0.85, dwell: 17, turn: 30, trains: 7, fare: 20, open: true, hue: 0x2c4475 },
+  metro: { name: 'The metro', short: 'metro', car: 18, n: 3, track: 2.05, top: 21, acc: 1.05, dwell: 15, turn: 28, trains: 8, fare: 10, open: false, hue: 0x2c4475 },
 };
 export const HALF = 4.3, FLOOR = 1.12, PLAT = 1.1, EDGE = 3.66, WIDE = 7.4;
 export const LINES = Object.entries(DATA).map(([id, d]) => {
