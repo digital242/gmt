@@ -33,13 +33,13 @@ export const SITES = [
 ].map((q) => ({ ...q, ...bend(q.x, q.z), yaw: q.yaw + (swing(q.x, q.z, 'x') + swing(q.x, q.z, 'z')) / 2 })).concat([
   // Found on the finished map, so nothing is bent any more.
   ['Dheradhun, sea side', 250.8, 165.2, 1.465], ['the forest road', 654.5, 85.7, -1.846], ['downtown', 2840.5, 72.2, 1.244], ['Mill Road', 3031.3, -928.3, 2.619], ['Bada Bazaar', 3009, -2271.5, 0.29], ['Highway Colony', 4157.7, -2721.5, 1.768],
-].map(([n, x, z, yaw], i) => ({ id: `petrol${i + 1}`, kind: 'petrol', name: `Surya petrol pump, ${n}`, x, z, yaw, w: 30, d: 22 }))).map((q) => ({ ...q, s: Math.sin(q.yaw), c: Math.cos(q.yaw) }));
+].map(([n, x, z, yaw], i) => ({ id: `petrol${i + 1}`, kind: 'petrol', name: `Surya petrol pump, ${n}`, x, z, yaw, w: 30, d: 22 })), [{ id: 'airport', kind: 'terminal', name: 'Kharghar airport', x: 3400, z: -2584, yaw: Math.PI, w: 124, d: 42 }]).map((q) => ({ ...q, s: Math.sin(q.yaw), c: Math.cos(q.yaw) }));
 export const HOLY = SITES.filter((q) => ['temple', 'mosque', 'church'].includes(q.kind));
 /** From the frame of a site to the world, and back. */
 export const out = (q, x, z) => ({ x: q.x + x * q.c + z * q.s, z: q.z - x * q.s + z * q.c });
 export const into = (q, x, z) => { const a = x - q.x, b = z - q.z; return { x: a * q.c - b * q.s, z: a * q.s + b * q.c }; };
 /** The site under this point, if there is one. m: this much round about counts as well. */
-export function siteAt(x, z, m = 0) { for (const q of SITES) { if (Math.abs(x - q.x) > 80 || Math.abs(z - q.z) > 80) continue; const p = into(q, x, z); if (Math.abs(p.x) < q.w / 2 + m && Math.abs(p.z) < q.d / 2 + m) return q; } return null; }
+export function siteAt(x, z, m = 0) { for (const q of SITES) { if (Math.abs(x - q.x) > 90 || Math.abs(z - q.z) > 90) continue; const p = into(q, x, z); if (Math.abs(p.x) < q.w / 2 + m && Math.abs(p.z) < q.d / 2 + m) return q; } return null; }
 
 /** The sea road: the western shore of the lower city, from here to there. The houses on the water's side of it are gone. */
 export const SEA_ROAD = { x0: 2330, x1: 2530, z0: 262, z1: 668 };
@@ -48,6 +48,7 @@ export const SEA_ROAD = { x0: 2330, x1: 2530, z0: 262, z1: 668 };
 export const OPEN = { club: [20, 4], bar: [16, 2] };
 /** Lamps inside and in front of these places, in their own frames: [x, y, z, how bright, only at night]. */
 const LIT = {
+  terminal: [[-40, 9, 6, 4, false], [-14, 9, 6, 4, false], [14, 9, 6, 4, false], [40, 9, 6, 4, false], [-40, 9, -8, 4, false], [-14, 9, -8, 4, false], [14, 9, -8, 4, false], [40, 9, -8, 4, false], [-30, 6, 19, 3, true], [0, 6, 19, 3, true], [30, 6, 19, 3, true]],
   tower: [[-8, 6, 4, 3, false], [0, 6, 4, 3.4, false], [8, 6, 4, 3, false], [0, 3.4, -5, 2.4, false], [-9, 7.6, -6, 3, false], [0, 7.6, -6, 3, false], [8, 7.6, -6, 3, false], [0, 5, 11, 2.8, true]],
   temple: [[0, 4.4, 2, 2, false], [0, 3.4, -12, 2.6, false], [-9, 4.4, 18.5, 2.4, true], [9, 4.4, 18.5, 2.4, true]], mosque: [[0, 4.2, -14, 2.8, false], [-9, 4.2, -14, 2.4, false], [9, 4.2, -14, 2.4, false], [-8.5, 4.4, 17.4, 2.4, true], [8.5, 4.4, 17.4, 2.4, true]], church: [[0, 5, 2, 2.6, false], [0, 5, -7, 2.6, false], [0, 4, -16, 2.8, false], [-4.2, 4.4, 17.4, 2.2, true], [4.2, 4.4, 17.4, 2.2, true]],
   station: [[0, 8, -9, 3.6, false], [0, 8, 0, 3.6, false], [0, 8, 6, 3, false], [-20, 4.4, -18, 2.4, true], [20, 4.4, -18, 2.4, true], [-18, 5, 14.4, 2.6, true], [18, 5, 14.4, 2.6, true]], hotel: [[-4, 4.4, 13, 2.6, true], [4, 4.4, 13, 2.6, true], [-16, 4.4, 13, 2.4, true], [16, 4.4, 13, 2.4, true], [0, 4, 8, 2.6, true]], gate: [[-24, 5, -26, 2.6, true], [24, 5, -26, 2.6, true], [-24, 5, 2, 2.6, true], [24, 5, 2, 2.6, true], [0, 6, 14, 3, true], [-24, 5, 26, 2.4, true], [24, 5, 26, 2.4, true]],

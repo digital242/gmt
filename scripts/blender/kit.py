@@ -125,10 +125,11 @@ class Kit:
             L = [o for m, o in made if m == n]; bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in L]; bpy.context.view_layer.objects.active = L[0]
             if len(L) > 1: bpy.ops.object.join()
             nodes[n] = bpy.context.view_layer.objects.active
-        sc.render.engine = 'CYCLES'; sc.cycles.samples = samples; sc.cycles.device = 'CPU'; sc.world = bpy.data.worlds.new('w'); sc.world.light_settings.distance = 0.3
+        sc.render.engine = 'CYCLES'; sc.cycles.samples = samples; sc.cycles.device = 'CPU'; sc.world = bpy.data.worlds.new('w'); sc.world.light_settings.distance = getattr(s, 'reach', 0.3)
         for n, o in nodes.items():
             a = o.data.color_attributes.new('ao', 'FLOAT_COLOR', 'POINT'); i = list(o.data.color_attributes).index(a); o.data.color_attributes.active_color_index = i; o.data.color_attributes.render_color_index = i
-        for group in ([n for n in nodes if n not in ('front', 'front2', 'rear') and n[-1] != '#'], ['front', 'front2'], ['rear'], [n for n in nodes if n[-1] == '#']):
+        apart = ('front', 'front2', 'rear', 'spin')
+        for group in ([n for n in nodes if n not in apart and n[-1] != '#'], ['front', 'front2'], ['rear'], ['spin'], [n for n in nodes if n[-1] == '#']):
             for n, o in nodes.items(): o.hide_render = n not in group
             for n in group:
                 if n not in nodes: continue
@@ -148,6 +149,7 @@ class Kit:
         me = o.data; me.calc_loop_triangles(); n = len(me.vertices); L = len(me.loops); co = np.empty(n * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); P = np.stack([co[:, 0], co[:, 2], -co[:, 1]], 1); nr = np.empty(L * 3, np.float32); me.corner_normals.foreach_get('vector', nr); nr = nr.reshape(-1, 3); N = np.stack([nr[:, 0], nr[:, 2], -nr[:, 1]], 1)
         (ox, oy, oz), t = frame; P = P - np.array([ox, oy, oz], np.float32); c, d = math.cos(t), math.sin(t); M = np.array([[1, 0, 0], [0, c, -d], [0, d, c]], np.float32); P = P @ M.T; N = N @ M.T
         ink = np.empty(n * 4, np.float32); me.color_attributes['ink'].data.foreach_get('color', ink); ao = np.empty(n * 4, np.float32); me.color_attributes['ao'].data.foreach_get('color', ao); a = np.clip(ao.reshape(-1, 4)[:, 0] * 1.2, 0, 1); C = ink.reshape(-1, 4)[:, :3] * (0.3 + 0.7 * a)[:, None]
+        if hasattr(s, 'wear'): C = C * s.wear(P)
         T = len(me.loop_triangles); tl = np.empty(T * 3, np.int32); me.loop_triangles.foreach_get('loops', tl); tm = np.empty(T, np.int32); me.loop_triangles.foreach_get('material_index', tm); lv = np.empty(L, np.int32); me.loops.foreach_get('vertex_index', lv); res = {}
         for i, m in enumerate(me.materials):
             l = tl.reshape(-1, 3)[tm == i].ravel()

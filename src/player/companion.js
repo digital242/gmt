@@ -23,7 +23,7 @@ export class Companion {
   /** w: { hero, trail, crew, riding, cam: {x, z, fx, fz} } */
   update(dt, w) {
     if (!this.here) return; const f = this.f, c = this.ctrl; this.t += dt; this.cool -= dt; this.d = f.far(w.hero);
-    if (this.mode === 'ride') { if (w.riding) { this.last = w.riding; Object.assign(c.pos, w.riding.pos); c.yaw = w.riding.yaw; c.vel.x = w.riding.vel.x; c.vel.z = w.riding.vel.z; this.i = w.trail.end; return; } this.#getOut(w); }
+    if (this.leap) return; /* under a cloth of his own; he is there when you land */ if (this.mode === 'ride') { if (w.riding) { this.last = w.riding; Object.assign(c.pos, w.riding.pos); c.yaw = w.riding.yaw; c.vel.x = w.riding.vel.x; c.vel.z = w.riding.vel.z; this.i = w.trail.end; return; } this.#getOut(w); }
     if (this.mode === 'away') { this.i = w.trail.end; if (this.#move(dt, this.to, 'run') < 2.3 || (this.d > 14 && !this.#seen(this.pos, w)) || this.d > 55) this.leave(); return; }
     if (this.mode === 'replay') return this.#replay(dt, w);
     if (f.state === 'out') { this.mode = 'follow'; f.update(dt, STILL, NO); if (f.t > 6) { f.revive(f.max * 0.5); this.words.push((VOICE[f.name] ?? VOICE.Viraj).up); } return; }

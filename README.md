@@ -20,6 +20,7 @@ A third-person, story-driven open world, built in phases on one persistent map. 
 | 11, second part | Accidents by weight and speed: skids, spins, pile-ups, damage, and people who fall and do not get up; fights with any grown-up; police on foot and in cars, stars, arrest, cells and bail; four Gabbar Weapons Shops with twenty weapons and an armed owner; recorded engines, skids, sirens, shots and streets; helmet, tank and low cameras on bikes, 250 km/h on a super bike; wages for every mission, each higher than the last, and prices to match; the scene of how he met Ira; and children whom nothing in the game can hurt |
 | 12, the new game | A new name, story and face: the first screen, one wait at the start with a rev counter, how-to-play cards, a new pause menu, map and phone layout; the story of the empire in eighteen steps; six businesses to buy, improve and collect from; the family garage where any vehicle of his can be painted and tuned; uneven streets; motion blur at speed; animals sculpted after real breeds |
 | 12, the circuit and the telephone | The Kharghar Circuit with walls, pits, stands and a start bridge; races of two laps against five of twelve rich drivers, with a ranking on the screen; petrol in every tank and six pumps; and a telephone version of its own: lighter bodies, half the drawing, new buttons with pictures, push the stick further to run, two fingers to zoom, bigger or mirrored buttons, a buzz when something hits |
+| 14, first half: flying | Kharghar airport from the inside: check-in, security, a waiting hall, gates, three shops, a belt with bags, passengers and crew; taxiways and stands with airliners of invented airlines; five aeroplanes and five helicopters to fly, all in the same open world, from behind or from the pilot's seat; a real airliner on its rounds; a round flight as a passenger; a parachute |
 
 The chapters before phase 12 (childhood, the city under the stepwell, the father in the tower) are no longer in the game. Their code is still here behind `?old`, because the tests of fighting, saving and driving walk through it.
 
@@ -92,6 +93,11 @@ Open the address it prints. `npm run build` writes the finished game to `dist`, 
 | The map: the whole country, Neeche, the story and every side mission; click one to follow it, or click any place to be shown the way there | M | Back or D-pad down | Map |
 | The phone: cab, a vehicle brought to you, backup, clothes and gear, how fast the story goes | P | | Phone |
 | In a cab: hurry the driver, stop here | hold Space, E | A, X | hold Brake, the gold button |
+| In an aeroplane: power up and down, turn, climb, descend, full power | W and S, A and D, Space, C, Shift | as in a car, A, B | as in a car, the arrows up and down |
+| In a helicopter: up, down, forwards and back, turn, fast | Space, C, W and S, A and D, Shift | A, B, as in a car | the arrows up and down, as in a car |
+| In the air: camera behind or in the pilot's seat | V | | Camera |
+| In the air: jump out; then open the parachute | E, then Space | X, then A | the gold button, then the arrow up |
+| Under a parachute: turn, dive, slow down before the ground | A and D, W, S | Left stick | as in a car |
 | In a boat: go, slow, steer, cut the engine | W, S, A and D, Space | as in a car | as in a car |
 | Save on the spot | B | in the menu | in the menu |
 | Switch between Viraj and Ira, once she has hired you | V | D-pad up | |

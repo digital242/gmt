@@ -32,7 +32,7 @@ export class Input {
   /** Called once a frame. */
   read(dt) {
     let x = this.stick.x, y = this.stick.y; for (const k of this.keys) if (MOVE[k]) { x += MOVE[k][0]; y += MOVE[k][1]; }
-    const D = this.pads; if (D.l || D.r) x = (D.r ?? 0) - (D.l ?? 0); if (D.go || D.push || D.back || D.stop) y = D.back || D.stop ? -1 : 1; let sprint = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.touchFar || !!D.push, jump = this.keys.has('Space') || this.touchJump || !!D.hand, duck = this.keys.has('KeyC') || this.touchDuck, guard = this.mouseGuard || this.touchGuard || this.keys.has('KeyL'), gas = 0, padFire = false;
+    const D = this.pads; if (D.l || D.r) x = (D.r ?? 0) - (D.l ?? 0); if (this.flying) { if (D.go || D.back) y = D.back ? -1 : 1; } else if (D.go || D.push || D.back || D.stop) y = D.back || D.stop ? -1 : 1; let sprint = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.touchFar || !!D.push, jump = this.keys.has('Space') || this.touchJump || !!D.hand, duck = this.keys.has('KeyC') || this.touchDuck, guard = this.mouseGuard || this.touchGuard || this.keys.has('KeyL'), gas = 0, padFire = false;
     const pad = [...(navigator.getGamepads?.() ?? [])].find((p) => p?.connected && p.mapping === 'standard');
     if (pad) {
       const dz = (v) => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84), [ax, ay, bx, by] = pad.axes.map(dz), b = (i) => !!pad.buttons[i]?.pressed; if (ax || ay || bx || by || pad.buttons.some((q) => q.pressed)) { this.device = 'pad'; if (pad.buttons.some((q) => q.pressed)) this.any(); }
@@ -40,6 +40,6 @@ export class Input {
       for (const [i, n] of [[0, 'jump'], [9, 'pause'], [3, 'heavy'], [12, 'swap'], [5, 'lock'], [8, 'map'], [13, 'map'], [11, 'pace'], [1, 'duck'], [2, 'use'], [2, 'light'], [15, 'gun'], [14, 'hands']]) { if (b(i) && !this.padWas[n]) this.pressed.add(n); this.padWas[n] = b(i); }
     }
     const ax = Math.max(-1, Math.min(1, x)), ay = Math.max(-1, Math.min(1, y)), l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
-    const out = { stop: !!this.pads.stop, x, y, ax, ay, gas, sprint, jump, duck, guard, fire: !!(this.mouseFire || this.touchFire || padFire || this.keys.has('KeyJ')), look: { ...this.look }, zoom: this.zoom, pressed: new Set(this.pressed) }; this.look.x = this.look.y = this.zoom = 0; this.pressed.clear(); return out;
+    const out = { stop: !!this.pads.stop && !this.flying, down: duck || !!this.pads.stop, x, y, ax, ay, gas, sprint, jump, duck, guard, fire: !!(this.mouseFire || this.touchFire || padFire || this.keys.has('KeyJ')), look: { ...this.look }, zoom: this.zoom, pressed: new Set(this.pressed) }; this.look.x = this.look.y = this.zoom = 0; this.pressed.clear(); return out;
   }
 }

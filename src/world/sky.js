@@ -43,7 +43,7 @@ export class Sky {
     this.sun = new Sun(0xffffff, 3); /* its shadows come in two pieces: a fine one for what is near, a wide one for the rest of the street */ this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.035; scene.add(this.sun); this.setShadowSpan(80);
     this.hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1); scene.add(this.hemi);
     scene.fog = new THREE.FogExp2(0xffffff, 0.0072);
-    this.u = { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, sunD: { value: new THREE.Vector3() }, land: { value: new THREE.Color() }, night: { value: 0 }, cave: { value: 0 }, dark: { value: new THREE.Color(DARK) }, away: { value: 0 }, time: { value: 0 }, rain: { value: 0 }, haze: { value: 0.0072 ** 2 } }; this.away = 0; this.hor = new THREE.Color(); this.cave = 0; this.under = false; this.haze = new THREE.Color();
+    this.u = { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, sunD: { value: new THREE.Vector3() }, land: { value: new THREE.Color() }, night: { value: 0 }, cave: { value: 0 }, dark: { value: new THREE.Color(DARK) }, away: { value: 0 }, above: { value: 0 }, time: { value: 0 }, rain: { value: 0 }, haze: { value: 0.0072 ** 2 } }; this.away = 0; this.hor = new THREE.Color(); this.cave = 0; this.under = false; this.haze = new THREE.Color();
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: this.u, defines: { FINE: 1 },
       vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `varying vec3 vD; uniform vec3 top, hor, sunC, sunD, land; uniform float night, cave, away, time, rain; uniform vec3 dark; uniform samplerCube map, blue;
@@ -103,7 +103,7 @@ export class Sky {
   /** The haze belongs to wherever the camera is: warm above, the colour of old copper below, thick and green under water. It changes with the steps you take, never by itself. */
   #air(p, dt) {
     const b = p.y < -14 ? 1 : isBelow(p.x, p.z, p.y) ? smooth(-20.5, -29, p.z) : 0; this.cave += (b - this.cave) * damp(9, dt); if (Math.abs(b - this.cave) < 0.002) this.cave = b; const k = (this.u.cave.value = this.cave), fog = this.scene.fog;
-    if (this.under) { fog.density = 0.13 - 0.045 * k; fog.color.setHex(0x2b6a5e).lerp(B.setHex(0x0b4a47), k); } else { fog.density = lerp(this.thick(), 0.0098, k); fog.color.copy(this.haze).lerp(B.setHex(DARK), k); }
+    if (this.under) { fog.density = 0.13 - 0.045 * k; fog.color.setHex(0x2b6a5e).lerp(B.setHex(0x0b4a47), k); } else { fog.density = lerp(this.thick() * (1 - 0.72 * this.u.above.value), 0.0098, k); fog.color.copy(this.haze).lerp(B.setHex(DARK), k); }
     fog.color.getRGB(this.u.dark.value, THREE.SRGBColorSpace); this.dustU.col.value.copy(this.sun.color).lerp(B.setHex(0x9a6a3a), k); const open = lerp(this.indoors ? 1.14 : 0.88, 1.12, k) * (1 + 0.12 * this.night * (1 - k)); this.iris = (this.iris ?? open) + (open - (this.iris ?? open)) * damp(1.6, dt); this.renderer.toneMappingExposure = this.iris; // the eye takes a moment to get used to a dark room, and to the street again
   }
 

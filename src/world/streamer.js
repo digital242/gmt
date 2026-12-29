@@ -22,7 +22,7 @@ const SEE = { ghat: ['ghat', 'throat a'], 'throat a': ['ghat', 'throat a', 'thro
 export class Streamer {
   constructor(scene, collision, materials) {
     this.scene = scene; this.col = collision; this.mat = materials; this.era = 0; this.chunks = new Map(); this.job = null; this.signs = new Map(); this.lit = []; this.under = new Map(); this.renew = new Set(); this.open = false; this.deep = 'above';
-    this.stats = { built: 0, dropped: 0, waits: 0, worst: 0 }; this.scale = 1;
+    this.near = 1; /* less when he is high above it all */ this.stats = { built: 0, dropped: 0, waits: 0, worst: 0 }; this.scale = 1;
   }
   dist(c, x, z) { return Math.hypot(Math.max(c.x0 - x, 0, x - c.x0 - CHUNK), Math.max(c.z0 - z, 0, z - c.z0 - CHUNK)); }
 
@@ -33,7 +33,7 @@ export class Streamer {
     const out = [], R = Math.ceil(LOAD / CHUNK) + 1, ci = chunkOf(x), cj = chunkOf(z);
     for (let i = ci - R; i <= ci + R; i++) for (let j = cj - R; j <= cj + R; j++) {
       const d = this.dist({ x0: i * CHUNK, z0: j * CHUNK }, x, z), have = this.chunks.get(chunkKey(i, j));
-      if (d < LOAD * Math.max(0.62, this.scale) && (!have || have.era !== this.era || have.stale)) out.push({ i, j, d: have ? d : d - 1 });
+      if (d < LOAD * Math.max(0.62, this.scale) * this.near && (!have || have.era !== this.era || have.stale)) out.push({ i, j, d: have ? d : d - 1 });
     }
     return out.sort((a, b) => a.d - b.d);
   }

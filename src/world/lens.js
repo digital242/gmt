@@ -65,7 +65,7 @@ export class Lens {
     this.#ready(scene, camera); this.beat = ((this.beat ?? 0) + 1) % 2; const S = this.renderer.shadowMap, was = S.autoUpdate; if (was && this.calm && this.beat) S.autoUpdate = false; this.#draw(scene, camera, sky); S.autoUpdate = was; for (const o of this.hid) o.visible = true; scene.matrixWorldAutoUpdate = true;
   }
   #draw(scene, camera, sky) {
-    const r = this.renderer; if (!this.on) { r.setRenderTarget(null); r.render(scene, camera); return; }
+    const r = this.renderer; if (!this.on) { r.setRenderTarget(null); r.render(scene, camera); const gl = r.getContext(); r.state.buffers.color.setClear(0, 0, 0, 1); gl.colorMask(false, false, false, true); gl.clear(gl.COLOR_BUFFER_BIT); gl.colorMask(true, true, true, true); return; } /* water leaves a mark in the fourth channel for the mirror; without the mirror it would be a hole in the picture */
     this.#fit(); r.setRenderTarget(this.shot); r.render(scene, camera); const auto = r.shadowMap.autoUpdate, tidy = r.autoClear, info = r.info.autoReset; r.shadowMap.autoUpdate = false; r.autoClear = false; r.info.autoReset = false;
     const tall = Math.tan((camera.fov * Math.PI) / 360) / camera.zoom; this.nf.value.set(camera.near, camera.far); this.lens.value.set(tall * camera.aspect, tall);
     this.at.copy(camera.position).addScaledVector(sky.dir, 500).project(camera); camera.getWorldDirection(this.look); const facing = this.look.dot(sky.dir), out = Math.max(Math.abs(this.at.x), Math.abs(this.at.y));
