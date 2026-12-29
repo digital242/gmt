@@ -1,0 +1,59 @@
+# Builds the Windows setup and tries it once on a real Windows: install, start, remove. The file is under "Artifacts" of the finished run.
+name: Windows setup
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/stoic-faraday-zdpwyr]
+    paths: ['desktop/**', '.github/workflows/windows-setup.yml']
+permissions:
+  contents: read
+concurrency:
+  group: windows-setup
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq nsis
+      - run: npm ci && npm run setup && sha256sum out/Return-to-Redline-Setup.exe
+        working-directory: desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Return-to-Redline-Setup
+          path: desktop/out/Return-to-Redline-Setup.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+  try:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: Return-to-Redline-Setup }
+      - name: Install, start, remove
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Start-Process .\Return-to-Redline-Setup.exe -ArgumentList '/S' -Wait
+          $dir = "$env:LOCALAPPDATA\Programs\Return to Redline"; $exe = "$dir\Return to Redline.exe"
+          if (-not (Test-Path $exe)) { throw 'not installed' }
+          if (-not (Test-Path "$([Environment]::GetFolderPath('Desktop'))\Return to Redline.lnk")) { throw 'no shortcut' }
+          Start-Process $exe -ArgumentList '--window'
+          Start-Sleep 25
+          $p = Get-Process 'Return to Redline' -ErrorAction SilentlyContinue
+          if (-not $p) { throw 'the game closed by itself' }
+          $title = ($p | Where-Object MainWindowTitle | Select-Object -First 1).MainWindowTitle
+          "running: $($p.Count) processes, window: $title"
+          if ($title -ne 'Return to Redline') { throw 'no window' }
+          $p | Stop-Process -Force; Start-Sleep 3
+          Start-Process "$dir\Uninstall.exe" -ArgumentList '/S' -Wait; Start-Sleep 12
+          if (Test-Path $exe) { throw 'not removed' }
+          'removed again'

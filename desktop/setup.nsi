@@ -29,7 +29,11 @@ VIAddVersionKey "LegalCopyright" ""
 Section
   SetOutPath "$INSTDIR"
   RMDir /r "$INSTDIR\resources\app"
+!ifdef NSIS_WIN32_MAKENSIS
+  File /r "${FROM}\*"
+!else
   File /r "${FROM}/*"
+!endif
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortcut "$DESKTOP\Return to Redline.lnk" "$INSTDIR\${EXE}"
   CreateShortcut "$SMPROGRAMS\Return to Redline.lnk" "$INSTDIR\${EXE}"
