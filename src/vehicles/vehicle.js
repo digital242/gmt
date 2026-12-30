@@ -32,11 +32,14 @@ for (const q of SPORTS) SPEC[q.id] = carSpec(q.id, { sport: true, solo: !!q.solo
 for (const q of GIFTS) SPEC[q.id] = q.mud ? carSpec(q.id, { accel: q.accel, top: q.top, brake: 17, reverse: 7, grip: 9.5, mud: true, climb: 0.7 }) : { ...SPEC.kaal, ...carSpec(q.id, { sport: true, accel: q.accel, top: 42, brake: 25, reverse: 8, steer: 0.64, grip: 11.5, slide: 2 }) };
 for (const q of RIDES) { const D = BIKES[q.id], [f, r] = D.Z, base = f - r, wide = q.quad ? 0.56 : 0.35; SPEC[q.id] = { ...SPEC.bike, name: q.name, made: true, fierce: !!q.fierce, quad: !!q.quad, accel: q.accel, top: q.top, steer: q.steer, brake: q.accel > 10 ? 16 : 13, base, track: q.quad ? 0.84 : 0.1, reverse: q.quad ? 4 : 2.2, low: q.mud ? 0.4 : 0.3, grip: q.mud ? 9 : 10.5, discs: [[f, wide], [(f + r) / 2, wide + 0.02], [r, wide]], exit: [q.quad ? 1 : 0.8, base * 0.5 + 0.85], reach: [base * 0.5 + 1.2, q.quad ? 1.9 : 1.7], boxes: [[f - 0.04, wide - 0.02, 0.8], [(f + r) / 2, wide + 0.01, 0.92], [r + 0.03, wide - 0.02, 0.82]] }; }
 for (const [kind, q] of Object.entries(SPEC)) if (NAMES[kind]) q.name = NAMES[kind][0];
-export const CENTRE = 9.8;
+export const CENTRE = 9.8; const smoothstep = (s) => { const t = clamp((s - 0.06) / 0.2, 0, 1); return t * t * (3 - 2 * t); };
 /** How hard tyres can hold on sideways, dry and wet, in m/s². Ask for more and they let go. HARDER: what the right foot can still add. */
 /** Flat out, in metres a second: a sports car does about 400 km/h, a super bike 250, an ordinary bike or car 120. Nothing goes that fast unless it is pushed. */
 export const KMH = (v) => v / 3.6, FLAT = { super: KMH(250), police: KMH(190), scooter: KMH(90), rickshaw: KMH(62), wagon: KMH(95), van: KMH(95), vintage: KMH(105), bus: KMH(80), ambulance: KMH(130), damkal: KMH(105), ...Object.fromEntries([...RIDES, ...SPORTS, ...GIFTS].map((q) => [q.id, KMH(q.flat)])) };
 export const TYRES = { four: 17, two: 15.5, wet: 0.42 }, HARDER = { top: 1.38, accel: 1.18 };
+
+/** How well tyres hold on tarmac and on earth, as a share of the weight on them. The angle at which they let go is the arc tangent: 43 degrees on a dry road, 32 on grass, less in the rain. */
+export const GRIP = { road: 0.94, earth: 0.62, mud: 0.92, track: 1.1, hoof: 1.2 };
 
 export class Vehicle {
   constructor(kind, col, x, z, yaw, key = kind) {
@@ -47,31 +50,35 @@ export class Vehicle {
   /** A point given as metres ahead and metres to the left of the middle. */
   at(ahead, left = 0) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw); return { x: this.pos.x + s * ahead + c * left, z: this.pos.z + c * ahead - s * left }; }
 
-  #ground(max) { // height and tilt of the surface under the wheels
+  #ground(max) { // height and tilt of the surface under the wheels. pitch: nose down is positive. roll: left side up is positive
     const { base, track } = this.spec, r = 0.08, f = [], h = base / 2, t = track / 2; for (const [a, l] of [[h, t], [h, -t], [-h, t], [-h, -t]]) { const q = this.at(a, l); f.push(this.col.floor(q.x, q.z, r, max + Math.abs(a) * (this.spec.climb ?? 0))); }
-    return { y: (f[0] + f[1] + f[2] + f[3]) / 4, pitch: Math.atan2((f[2] + f[3] - f[0] - f[1]) / 2, base), roll: track > 0.5 ? Math.atan2((f[0] + f[2] - f[1] - f[3]) / 2, track) : 0 };
+    /* over a brow the belly would be in the ground: up it goes */ const m = track > 0.5 ? this.col.floor(this.pos.x, this.pos.z, r, max) - 0.15 : -Infinity;
+    return { y: Math.max(m, (f[0] + f[1] + f[2] + f[3]) / 4), pitch: Math.atan2((f[2] + f[3] - f[0] - f[1]) / 2, base), roll: track > 0.5 ? Math.atan2((f[0] + f[2] - f[1] - f[3]) / 2, track) : 0 };
   }
   settle(step = 1) { this.block(false); const g = this.#ground(this.pos.y + step); this.pos.y = g.y; this.pitch = g.pitch; this.roll = g.roll; this.vy = 0; this.block(true); }
   /** A parked vehicle is as solid as a wall. The one being driven is not in its own way. */
   block(on) { if (!on) return this.col.remove(this.key); this.col.add(this.key, this.spec.boxes.map(([a, r, h]) => { const q = this.at(a); return { x0: q.x - r, x1: q.x + r, z0: q.z - r, z1: q.z + r, y0: this.pos.y - 0.5, y1: this.pos.y + h, soft: true, sheer: true }; })); }
 
   /** How far a person is from the body, for the "get in" prompt. */
-  near(p) { const dx = p.x - this.pos.x, dz = p.z - this.pos.z, s = Math.sin(this.yaw), c = Math.cos(this.yaw), a = Math.abs(dx * s + dz * c), l = Math.abs(dx * c - dz * s), [ra, rl] = this.spec.reach; return a < ra && l < rl && Math.abs(p.y - this.pos.y) < 1.2 ? Math.max(a / ra, l / rl) : Infinity; }
+  near(p) { const dx = p.x - this.pos.x, dz = p.z - this.pos.z, s = Math.sin(this.yaw), c = Math.cos(this.yaw), a = Math.abs(dx * s + dz * c), l = Math.abs(dx * c - dz * s), [ra, rl] = this.spec.reach; return a < ra && l < rl && Math.abs(p.y - this.pos.y) < 1.7 ? Math.max(a / ra, l / rl) : Infinity; }
   /** A clear place to stand beside it: driver's side first, then the other side, the back and the front. `taken` is where somebody already stands. */
   exit(taken) {
     const [side, end] = this.spec.exit; for (const [a, l] of [[0.1, -side], [0.1, side], [-0.9, -side], [-0.9, side], [1.2, -side], [1.2, side], [-end, 0], [end, 0]]) for (const k of [1, 1.25]) {
-      const q = this.at(a * (l ? 1 : k), l * k), m = this.at(a * (l ? 1 : 0.86), l * 0.72), y = this.col.floor(q.x, q.z, 0.2, this.pos.y + 0.5); if (Math.abs(y - this.pos.y) < 0.6 && !(taken && Math.hypot(taken.x - q.x, taken.z - q.z) < 0.95) && !this.col.blocked(q.x, q.z, 0.32, y + 0.43, y + 1.76) && !this.col.blocked(m.x, m.z, 0.15, y + 0.5, y + 1.5)) return { ...q, y }; }
+      const q = this.at(a * (l ? 1 : k), l * k), m = this.at(a * (l ? 1 : 0.86), l * 0.72), y = this.col.floor(q.x, q.z, 0.2, this.pos.y + 0.5); const lie = this.pos.y - a * Math.tan(this.pitch) + l * k * Math.tan(this.roll); if (Math.min(Math.abs(y - this.pos.y), Math.abs(y - lie)) < 0.6 && !(taken && Math.hypot(taken.x - q.x, taken.z - q.z) < 0.95) && !this.col.blocked(q.x, q.z, 0.32, y + 0.43, y + 1.76) && !this.col.blocked(m.x, m.z, 0.15, y + 0.5, y + 1.5)) return { ...q, y }; }
     return null;
   }
 
   /** drive: {gas -1..1 (negative brakes, then reverses), steer -1..1 (positive is right), hand, limit (top speed allowed right now), push (flat out), wet 0..1} */
   update(dt, drive) {
     const S = this.spec, f = this.dir, l = { x: f.z, z: -f.x }; let v = this.vel.x * f.x + this.vel.z * f.z, side = this.vel.x * l.x + this.vel.z * l.z; const wet = drive.wet ?? 0, dead = this.dent >= 1, top = (drive.push && !S.boat ? Math.max(S.top, FLAT[this.kind] ?? KMH(120)) : S.top) * (1 - 0.4 * this.dent * this.dent), pull = S.accel * (drive.push ? HARDER.accel : 1) * (1 - 0.45 * this.dent), hold = (S.wheels === 2 ? TYRES.two : TYRES.four) * (S.hold ?? 1) * (1 - TYRES.wet * wet); const v0 = v, g = dead ? Math.min(0, drive.gas) : drive.hand && this.air <= 0 ? Math.min(drive.gas, 0.35) : drive.gas; this.gas = Math.max(0, g); this.hit = 0;
+    // A hill: the weight pulls down it, and what engine and brakes can do about that ends where the tyres let go.
+    const sin = Math.sin(this.pitch), hill = smoothstep(Math.abs(sin)), loose = drive.loose ?? 0, mu = S.tank ? GRIP.track : S.alive ? GRIP.hoof : S.boat ? 9 : GRIP.road + ((S.mud ? GRIP.mud : GRIP.earth) - GRIP.road) * loose, bite = mu * CENTRE * Math.cos(this.pitch) * Math.cos(this.roll) * (1 - (0.22 + 0.16 * loose) * wet), cap = (a) => a + (Math.min(a, bite) - a) * hill;
     if (this.air <= 0) {
-      if (g > 0.02) v = v < -0.3 ? Math.min(0, v + S.brake * dt) : v + pull * g * Math.max(v > S.top * 1.02 && !drive.push ? -0.35 : 0, 1 - (v / top) ** 2) * dt;
-      else if (g < -0.02) v = v > 0.4 ? Math.max(0, v + S.brake * (1 - 0.45 * wet) * g * dt) : Math.max(-S.reverse, v + S.accel * 0.6 * g * dt);
-      else v -= Math.sign(v) * Math.min(Math.abs(v), (1.3 + Math.abs(v) * 0.16) * dt);
-      if (drive.hand) v -= Math.sign(v) * Math.min(Math.abs(v), 8 * dt); if (Math.abs(g) > 0.02 || Math.abs(v) > 0.6) v += Math.sin(this.pitch) * 7 * dt;
+      if (g > 0.02) v = v < -0.3 ? Math.min(0, v + cap(S.brake) * dt) : v + cap(pull * g) * Math.max(v > S.top * 1.02 && !drive.push ? -0.35 : 0, 1 - (v / top) ** 2) * dt;
+      else if (g < -0.02) v = v > 0.4 ? Math.max(0, v - cap(S.brake * (1 - 0.45 * wet) * -g) * dt) : Math.max(Math.min(v, -S.reverse), v - cap(S.accel * 0.6 * -g) * dt);
+      // The weight first, then what holds against it: on anything steeper than about seven degrees a car that is let go rolls away.
+      const stay = drive.hand ? cap(8) : 0, drag = (Math.abs(g) > 0.02 ? 0 : 1.3 + Math.abs(v) * 0.16) + stay, held = Math.abs(g) > 0.02 && !drive.hand ? 0 : drag; v += S.boat ? 0 : CENTRE * sin * dt; v -= Math.sign(v) * Math.min(Math.abs(v), held * dt);
+      const lean = Math.sin(this.roll), slip = Math.abs(lean) * CENTRE - bite; if (slip > 0) side -= Math.sign(lean) * slip * dt * 2;
       if (drive.limit !== undefined && v > drive.limit) v = Math.max(drive.limit, v - S.brake * 1.5 * dt);                        // the driver brakes for people without being asked
       side *= 1 - damp((drive.hand && Math.abs(v) > 4 ? S.slide : S.grip) * (1 - 0.55 * this.over) * (Math.abs(this.whirl) > 0.5 ? 0.3 : 1) * (1 - 0.35 * wet), dt);
     }
@@ -82,12 +89,13 @@ export class Vehicle {
     this.vel.x = f.x * v + l.x * side; this.vel.z = f.z * v + l.z * side; this.yaw = wrapAngle(this.yaw + (this.turn * (1 - Math.min(0.8, Math.abs(this.whirl) * 0.3)) + this.whirl) * dt); this.whirl *= 1 - damp(this.air > 0 ? 0.3 : 2.4, dt); if (Math.abs(this.whirl) < 0.01) this.whirl = 0;
 
     // Slices short enough that nothing can be passed through.
-    const n = Math.max(1, Math.ceil((Math.hypot(this.vel.x, this.vel.z) * dt) / 0.16)); for (let i = 0; i < n; i++) { this.pos.x += (this.vel.x * dt) / n; this.pos.z += (this.vel.z * dt) / n; this.#push(); }
+    const level = this.air > 0 ? 1 : Math.cos(this.pitch), n = Math.max(1, Math.ceil((Math.hypot(this.vel.x, this.vel.z) * dt) / 0.16)); /* so much of the way goes up or down */ for (let i = 0; i < n; i++) { this.pos.x += (this.vel.x * dt * level) / n; this.pos.z += (this.vel.z * dt * level) / n; this.#push(); }
+    if (this.air <= 0 && !S.boat) this.pos.y -= sin * (this.vel.x * f.x + this.vel.z * f.z) * dt; /* along the slope, not after it */
 
     // The sea lets nobody drive into it: it takes hold of the wheels, lifts, and carries whatever it is back to the sand.
     const w = Math.abs(this.pos.x) > 188 || Math.abs(this.pos.z) > 188 ? waterAt(this.pos.x, this.pos.z, this.pos.y) : -Infinity, deep = w - this.pos.y; this.awash = deep > 0.12 ? deep : 0; if (this.awash) { const k = 1 - damp(Math.min(3.4, deep * 4), dt); this.vel.x *= k; this.vel.z *= k; if (deep > 0.5 && w === SEA && shore(this.pos.x, this.pos.z) < 12) { const q = ashore(this.pos.x, this.pos.z), f = (deep > 1.1 ? 14 : 9) * dt; this.vel.x += q.x * f; this.vel.z += q.z * f; } if (deep > 0.95) { this.pos.y = w - 0.95; this.vy = 0; this.air = 0; } }
-    const e = this.#ground(this.pos.y + S.low + 0.03); if (this.awash > 0.9 && e.y < this.pos.y) { this.pitch *= 0.97; this.roll *= 0.97; } else if (this.pos.y > e.y + 0.06 + Math.abs(v) * 0.012) { this.air += dt; this.vy -= 17 * dt; this.pos.y = Math.max(e.y, this.pos.y + this.vy * dt); if (this.pos.y === e.y) { this.hit = Math.max(this.hit, -this.vy * 0.4); this.dive -= this.vy * 0.012; this.air = this.vy = 0; } }
-    else { this.air = this.vy = 0; this.pos.y += (e.y - this.pos.y) * damp(e.y > this.pos.y ? 26 : 20, dt); }
+    const e = this.#ground(this.pos.y + S.low + 0.03); if (this.awash > 0.9 && e.y < this.pos.y) { this.pitch *= 0.97; this.roll *= 0.97; } else if (this.pos.y > e.y + 0.06 + Math.abs(v) * 0.012) { if (this.air <= 0 && this.pitch < -0.07 && v > 4) this.vy = Math.min(6, -sin * v * 0.6); /* over the top with the speed of the climb */ this.air += dt; this.vy -= 17 * dt; this.pos.y = Math.max(e.y, this.pos.y + this.vy * dt); if (this.pos.y === e.y) { const fell = Math.max(0, -Math.sin(e.pitch) * v - this.vy); /* a slope that falls away with it takes it softly */ this.hit = Math.max(this.hit, fell * 0.4); this.dive += fell * 0.012; this.air = this.vy = 0; } }
+    else { this.air = this.vy = 0; this.pos.y = Math.max(e.y - 0.12, this.pos.y + (e.y - this.pos.y) * damp(e.y > this.pos.y ? 26 : 20, dt)); }
     const t = damp(this.air > 0 ? 1.5 : 13, dt); this.pitch += (e.pitch - this.pitch) * t; this.roll += (e.roll - this.roll) * t;
     this.v = this.vel.x * Math.sin(this.yaw) + this.vel.z * Math.cos(this.yaw); this.spin += (this.v * dt) / 0.35; const a = clamp((this.v - v0) / dt, -14, 10);
     this.dive += (-a * 0.0036 - this.dive) * damp(7, dt); const tip = clamp(Math.atan((this.v * this.turn) / CENTRE), -0.78, 0.78); this.lean += ((S.wheels === 2 && !S.quad ? tip : -tip * 0.09) - this.lean) * damp(S.wheels === 2 ? Math.max(3.6, 7.5 - Math.abs(this.v) * 0.14) : 6, dt); /* a fast bike is slower to lay over */
@@ -96,7 +104,7 @@ export class Vehicle {
 
   /** Carried along a line worked out beforehand, by somebody who knows the way: only the ground under it is felt. */
   glide(x, z, yaw, v, dt) {
-    const turn = wrapAngle(yaw - this.yaw) / Math.max(dt, 1e-3); this.vel.x = (x - this.pos.x) / Math.max(dt, 1e-3); this.vel.z = (z - this.pos.z) / Math.max(dt, 1e-3); this.pos.x = x; this.pos.z = z; this.yaw = yaw; const e = this.#ground(this.pos.y + this.spec.low + 0.03), k = damp(14, dt); this.pos.y += (e.y - this.pos.y) * k; this.pitch += (e.pitch - this.pitch) * k; this.roll += (e.roll - this.roll) * k;
+    const turn = wrapAngle(yaw - this.yaw) / Math.max(dt, 1e-3); this.vel.x = (x - this.pos.x) / Math.max(dt, 1e-3); this.vel.z = (z - this.pos.z) / Math.max(dt, 1e-3); this.pos.x = x; this.pos.z = z; this.yaw = yaw; const e = this.#ground(this.pos.y + this.spec.low + 0.03), k = damp(14, dt); this.pos.y = Math.max(e.y - 0.12, this.pos.y + (e.y - this.pos.y) * k); this.pitch += (e.pitch - this.pitch) * k; this.roll += (e.roll - this.roll) * k;
     this.dive += (clamp((this.v - v) / Math.max(dt, 1e-3), -6, 6) * 0.0036 - this.dive) * damp(7, dt); this.steer += (clamp((-turn * this.spec.base) / (Math.abs(v) < 0.6 ? 1 : v), -0.6, 0.6) - this.steer) * damp(9, dt); this.v = v; this.spin += (v * dt) / 0.35; this.gas = v > 0.3 ? 0.3 : 0; this.lean *= 1 - damp(6, dt);
   }
 

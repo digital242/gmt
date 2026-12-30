@@ -76,6 +76,9 @@ label { display: flex; justify-content: space-between; align-items: center; gap:
 @media (prefers-reduced-motion: reduce) { #stars.going .lit { animation: none; } }
 #cross { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #fff; box-shadow: 0 0 3px rgb(0 0 0 / .8); opacity: 0; } #cross.on { opacity: .95; } #cross i { position: absolute; inset: -10px; border-radius: 50%; border: 1.5px solid rgb(255 255 255 / .75); box-shadow: 0 0 2px rgb(0 0 0 / .6); } #cross.foe { background: #ff5a40; } #cross.foe i { border-color: #ff5a40; } #cross.no { background: #7ad0ff; } #cross.no i { border-color: #7ad0ff; border-style: dashed; }
 
+/* A telephone on its side is low and wide: so is this one, with two columns. */
+@media (max-height: 520px) and (min-width: 560px) { #phone { padding: 8px max(12px, env(safe-area-inset-right)) 8px 12px; } #phone .set { width: min(600px, 100%); grid-template: 'bar bar' 22px 'head back' auto 'list list' minmax(0, 1fr) / minmax(0, 1fr) auto; padding: 8px 16px 10px; border-radius: 34px; border-width: 5px; } #phone .bar { grid-area: bar; } #phone header { grid-area: head; padding: 6px 12px 6px 6px; } #phone .note { display: none; } #phone ol { grid-area: list; grid-template-columns: 1fr 1fr; } #phoneBack { grid-area: back; margin: 0 4px; padding: 8px 18px; align-self: center; } #phone .pill { top: 7px; height: 20px; } #phone .lock { padding-top: 34px; border-radius: 29px; } #phone .lock strong { font-size: 54px; } #phone li button { padding: 8px 11px; height: 100%; } #phone li b { font-size: 15px; } #phone li small { font-size: 12px; } }
+
 /* The driver's screen: a dashboard for everybody, and pads to drive with on a phone. */
 #drive { display: none; } .riding #drive { display: block; } .riding #speed { display: none; } #drive button { display: none; }
 #drive svg { width: 46%; fill: currentColor; } #tHit svg { width: 60%; fill: currentColor; stroke: none; }
