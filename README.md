@@ -162,7 +162,7 @@ Press T to be grown, or choose "Free play, no story" on the first screen.
 1. **Free time.** Finish any mission, for example fix Ira's car. The corner says how long the next ten minutes still last. Nobody ambushes you. Press P and choose "Go on with the story" to end it early, or "The story" to change it: with breaks, straight on, or free play.
 2. **The sea gate.** Press M, open "Famous places" in the legend and follow the line. Run at the pigeons. Walk out on the landing stage and watch the ferries. Stand still in front of anybody and press E to talk.
 3. **The sea road and the beach at sunset.** The hours go by themselves: a day takes about forty minutes. Couples sit on the wall in the evening, runners come in the morning.
-4. **A quiet place.** Walk into a temple, a mosque or a church. Fists stay down in there. Press E to sit. You come out healed, and stronger for ten minutes. All three give exactly the same.
+4. **A quiet place.** Walk into a temple, a mosque or a church. Fists stay down in there. Lakshmi Mata and Ganesha Ji sit in every temple; people pray as they do in life, and in the mosque they follow the imam together. Press E to pray. You come out healed, and stronger for ten minutes. All three give exactly the same.
 5. **Work and home.** Stand outside a school at eight in the morning, a dairy at five, a fire brigade, a police station or the gate of the military base. At the end of their hours they walk home along the pavement and go in at a door.
 6. **Night.** The clubs open at eight in the evening, the bars at four in the afternoon. Dance on the floor. Order a drink, then try to drive: he will not. Call a cab, or have a lime soda.
 7. **Rain.** Wait for it. Umbrellas go up, the road shines, and the beach empties.

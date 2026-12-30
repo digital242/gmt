@@ -141,6 +141,14 @@ export class Rig {
     if (c.gaze) { this.set('neck', c.gaze * 0.6, 0, 0); this.set('head', c.gaze * 0.7, 0, 0); }
     if (c.arms && c.hold > 0) for (const s of ['L', 'R']) { if (!c.arms[s]) continue; const S = s === 'L' ? 1 : -1, was = ['upperArm', 'foreArm', 'hand', 'fingers'].map((b) => this.q[b + s].clone()); this.arm(s, c.arms[s], new V(S * 0.55, -0.9, -0.5)); this.set('hand' + s, 0, 0, -S * 0.1); this.set('fingers' + s, 0, 0, -S * 0.7); ['upperArm', 'foreArm', 'hand', 'fingers'].forEach((b, i) => { const q = this.q[b + s].clone(); this.q[b + s].copy(was[i]).slerp(q, c.hold); }); }
   }
+  /** At prayer. c.pose: a row of numbers from prayers.js. Thighs and shins are turned to where they belong, and the hips come down until something of the
+   *  legs rests on the floor. */
+  pray(c) {
+    const a = c.pose, k = this.k, br = Math.sin(this.time * 1.5) * 0.012, dir = (t, o, S) => new V(S * Math.sin(o), -Math.cos(t) * Math.cos(o), Math.sin(t) * Math.cos(o)), front = (t) => new V(0, Math.sin(t), Math.cos(t)), down = new V(0, -1, 0), ahead = new V(0, 0, 1); this.hip.set(this.rest.hips.x, 0, 0); this.set('hips', a[12], 0, 0); this.set('spine', a[13] + br * 0.5, 0, 0); this.set('chest', a[14] + br, 0, 0); this.set('neck', a[15], this.look * 0.2, 0); this.set('head', a[16], this.look * 0.2, 0); let low = 1e9, z = 0; const feet = [0.13 * k, -0.045 * k];
+    for (const [j, s] of [[0, 'L'], [5, 'R']]) { const S = j ? -1 : 1, T = dir(a[j], a[j + 1], S), H = dir(a[j + 2], a[j + 3], S), f = a[j + 4]; this.aim('thigh' + s, T, front(a[j]), down, ahead); this.aim('shin' + s, H, front(a[j + 2]), down, ahead); this.q['foot' + s].setFromEuler(e.set(f, S * 0.12, 0)).premultiply(this.modelQ('shin' + s).invert()); const top = this.modelP('thigh' + s), knee = top.clone().addScaledVector(T, this.L1), ankle = knee.clone().addScaledVector(H, this.L2), c2 = Math.cos(f), s2 = Math.sin(f); low = Math.min(low, top.y - 0.1 * k, knee.y - 0.058 * k, ankle.y - 0.045 * k, ...feet.map((q) => ankle.y - this.ankle * c2 - q * s2)); z += (ankle.z + (knee.z - ankle.z) * a[11]) * 0.5; }
+    this.hip.y = -low; this.hip.z = a[10] * k - z;
+    for (const [j, s] of [[17, 'L'], [27, 'R']]) { const S = j === 17 ? 1 : -1, n = new V(a[j + 6], a[j + 7], a[j + 8]), d = new V(a[j + 3], a[j + 4], a[j + 5]).normalize(); this.arm(s, new V(a[j], a[j + 1] + br * 0.2, a[j + 2]).multiplyScalar(k), new V(S * 0.8, -0.75, -0.35)); this.aim('hand' + s, d, n.lengthSq() < 0.01 ? new V(0, -1, 0) : n, new V(S, 0, 0), new V(0, -1, 0)); this.set('fingers' + s, 0, 0, -S * a[j + 9]); }
+  }
   /** At a machine. c.kind: which one, c.d: 0 at the easy end of the movement, 1 at the hard end, c.h: height of the bench. */
   train(c) {
     const k = this.k, d = c.d, br = Math.sin(this.time * 2.2) * 0.012, S1 = this.A1 + this.A2, sh = (s) => this.modelP('upperArm' + s); this.bar = null;

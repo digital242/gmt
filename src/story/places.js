@@ -20,7 +20,7 @@ export class Places {
   /** someone: whoever is close enough to talk to. go: { sit, dance, drink, pay } */
   offer(w, someone, go) {
     const q = this.at; if (q && !w.riding) { const p = into(q, w.pos.x, w.pos.z), S = SEAT[q.kind];
-      if (S && Math.hypot(p.x - S.x, p.z - S.z) < S.r && !(someone && someone.d < 1.3)) return { text: this.calm > CALM - 30 ? 'Sit a little longer' : 'Sit quietly', short: 'Sit', go: () => { const s = out(q, S.x, S.z); go.sit({ x: s.x, z: s.z, yaw: S.yaw + q.yaw }, q.kind); } };
+      if (S && Math.hypot(p.x - S.x, p.z - S.z) < S.r && !(someone && someone.d < 1.3)) return { text: this.calm > CALM - 30 ? 'Pray again' : 'Pray', short: 'Pray', go: () => { const s = out(q, S.x, S.z); go.sit({ x: s.x, z: s.z, yaw: S.yaw + q.yaw }, q.kind); } };
       if (q.kind === 'club' && about(...OPEN.club, w.hour)) { if (p.x > FLOOR.x0 && p.x < FLOOR.x1 && p.z > FLOOR.z0 && p.z < FLOOR.z1) return { text: 'Dance', short: 'Dance', go: () => go.dance() }; if (p.x > 7.4 && p.x < 9.4 && p.z < 4.6) return this.#order(w, go); }
       if (q.kind === 'bar' && about(...OPEN.bar, w.hour) && p.z < -5.2 && Math.abs(p.x) < 6.6) return this.#order(w, go); }
     if (someone && someone.d < 1.75) { const r = ROLES[someone.q.role]; if (r && !someone.q.thief && !(someone.q.fear > 0)) return { text: `Talk to ${r.name.replace(/^(A|An|The|Somebody) /, (m) => m.toLowerCase())}`, short: 'Talk', go: () => this.talk(someone.q, w) }; } return null;
