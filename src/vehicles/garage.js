@@ -32,7 +32,7 @@ export class Garage {
     this.eye = p; if (!this.out) return; let made = 0; for (const s of [...this.street, ...this.fine]) {
       const v = s.v, d = Math.hypot((v?.pos.x ?? s.x) - p.x, (v?.pos.z ?? s.z) - p.z); if (s.near) this.#stand(s);
       if (!v && d < (s.near ?? SPEC[s.kind].far ?? (inShed({ x: s.x, y: 0, z: s.z }) ? 44 : near)) && made < (d < 30 ? 9 : 1)) { made++; this.#stand(s, true); const q = (s.v = new (KIND(s.kind))(s.kind, this.col, s.x, s.z, s.yaw, `${s.kind}:${s.i}`)); q.home = s; q.model = this.#model(s); q.model.root.visible = true; this.list.push(q); }
-      else if (v && d > (s.near ?? v.spec.far ?? near) + 25 && v !== this.ride && !v.moving && !v.airborne && !(s.near && v.broken)) { Object.assign(s, { x: v.pos.x, z: v.pos.z, yaw: v.yaw, v: null }); v.block(false); v.model.root.visible = false; this.spare.push([s.kind, s.k, v.model]); this.list.splice(this.list.indexOf(v), 1); }
+      else if (v && d > (s.near ?? v.spec.far ?? near) + 25 && v !== this.ride && !v.moving && !v.airborne && !v.fire && !(s.near && (v.broken || v.dent >= 0.85))) { Object.assign(s, { x: v.pos.x, z: v.pos.z, yaw: v.yaw, v: null }); v.block(false); v.model.root.visible = false; this.spare.push([s.kind, s.k, v.model]); this.list.splice(this.list.indexOf(v), 1); }
       else if (v && !v.driven && d < 40 && !v.set) { v.set = true; v.settle(0.45); }
     }
   }

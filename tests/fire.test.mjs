@@ -9,3 +9,6 @@ test('low on health: it catches fire, counts down, and goes up five seconds late
 test('an old wreck stays cold, a mended one goes out, and a horse never burns', () => {
   const B = new Blaze(), old = car({ dent: 1 }), v = car(), h = car({ spec: { alive: true } }); assert.equal(run(B, [old, v, h], 1).length, 0); v.dent = h.dent = 0.95; assert.equal(run(B, [old, v, h], 2).filter((q) => q[0] === 'fire').length, 1); v.dent = 0; assert.equal(run(B, [old, v, h], 9).length, 0); assert.ok(!v.broken && !old.broken);
 });
+test('one that was hit before anybody ever looked at it burns as well', () => {
+  const B = new Blaze(), v = { spec: {}, dent: 0 }; v.scar ??= v.dent ?? 0; v.dent = 1; B.update(0.1, [v]); assert.ok(v.fire > 0); for (let i = 0; i < 52; i++) B.update(0.1, [v]); assert.ok(v.broken);
+});
