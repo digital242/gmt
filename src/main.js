@@ -137,7 +137,8 @@ import { Garage } from './vehicles/garage.js';
 import { Loot, say as spoken } from './combat/loot.js';
 import { LootView } from './combat/loot-view.js';
 import { FLAT, SPEC } from './vehicles/vehicle.js';
-import { lake, regionName, shore } from './world/atlas.js';
+import { cityAt, lake, regionName, shore, townAt } from './world/atlas.js';
+import { STREET } from './vehicles/finish.js';
 import { Calls, PLACES as STOPS } from './vehicles/calls.js';
 import { nearest, route } from './vehicles/ways.js';
 import { Corner, prepare } from './ui/sheet.js';
@@ -607,6 +608,7 @@ function simulate(dt, inp) {
   } else if (heist) robbing(dt); else if (perch) perching(dt, inp, P); else if (drill) sweat(dt, P, inp); else if (transit.on) aboard(dt, wish, inp, P); else if (era || youth.age === 'teen') { if (era) gunplay(dt, inp, P); quarrel(dt, wish, inp, P); } else { hero.update(dt, wish, { sprint: inp.sprint, walk: walking, jump: inp.jump, jumpPressed: P.has('jump'), duck: inp.duck, duckPressed: P.has('duck') }); }
   if (!ride && !chute.on) { if (hero.mode === 'ground') { folk.push(hero.pos, hero.body.radius); if (metro.here) for (const q of metro.citizens.list) { const dx = hero.pos.x - q.pos.x, dz = hero.pos.z - q.pos.z, d = Math.hypot(dx, dz); if (d < 0.52 && d > 1e-3 && Math.abs(q.pos.y - hero.pos.y) < 1.2 && !q.path) { hero.pos.x += (dx / d) * (0.52 - d); hero.pos.z += (dz / d) * (0.52 - d); } } } for (const n of ['jump', 'duck', 'light', 'heavy', 'lock']) P.delete(n); const ev = hero.event; if (ev?.type === 'splash') { audio.splash(ev.force); wet = 1; } else if (ev) audio.scuff(ev.type === 'grab' ? 0.35 : 0.15); }
   if (era) railway(dt); grownOnly(); if (reel && !reel.onSmoke) reel.onSmoke = (x, y, z, k) => puffs.burst(x, y, z, 1, { color: 0xcfc8c0, size: 0.07 + k * 0.1, speed: 0.05, up: 0.32, life: 1.9, alpha: 0.3 + k * 0.2 });
+  STREET.built.value = Math.max(cityAt(hero.pos.x, hero.pos.z), townAt(hero.pos.x, hero.pos.z) > 0 ? 0.6 : 0); STREET.dark.value = sky.night;
   if (era && garage) { garage.around(hero.pos, QUALITY[options.quality].reach * 95); others(dt, view); if (!film) unrest(dt, view); }
   folk.update(dt, hero.pos, { ...cam.cam.position, ...f }, garage?.ride, foes().length ? hero.pos : null); garage?.pose(dt);
   const p = hero.pos, sp = hero.speed; still = sp > 0.08 || !hero.grounded || garage?.ride || !veer.free ? 0 : still + dt;

@@ -1,5 +1,6 @@
 """The body shop. A car is a lower body drawn by stations, a cabin with real windows cut into it, four wheels, and what is fixed on them."""
-import math, numpy as np
+import math, bpy, bmesh, numpy as np
+from mathutils.bvhtree import BVHTree
 from kit import Kit, TAU, mix, spline
 from bikeparts import Bike, STEEL, CHROME, ALU, BLACK, GREY, RUB, AMBER, LAMP, REDL
 WHITE = 0xffffff
@@ -17,7 +18,79 @@ class Car(Bike):
         n = len(rows[0]); V = [p for r in rows for p in r]; F = [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(len(rows) - 1) for i in range(n - 1)]
         for j in (0, len(rows) - 1):                                   # close the ends with rings of their own, so that they stay round
             r = rows[j]; c = (0, (r[0][1] + r[-1][1]) / 2, r[0][2]); base = len(V); q = [(p[0] * 0.55, mix(c[1], p[1], 0.55), mix(p[2], c[2], 0.75) + (0.012 if j else -0.012)) for p in r]; V += q; k = j * n; F += [(k + i, k + i + 1, base + i + 1, base + i) for i in range(n - 1)]; m = (n - 1) // 2; F += [tuple(dict.fromkeys((base + i, base + i + 1, base + n - 2 - i, base + n - 1 - i))) for i in range(m)]
-        s.lower = s.mesh('body', 'coat', WHITE, V, F, sub=sub, mirror=True, merge=True, angle=36); s.tree(s.lower); return s.lower
+        s.lower = s.mesh('body', 'coat', WHITE, V, F, sub=sub, mirror=True, merge=True, angle=36); s.sculpt(); return s.lower
+    def decal(s, node, mat, hexa, on, pts, axis, **k):
+        """As in the kit, but nothing painted on a side runs on over a wheel."""
+        o = Kit.decal(s, node, mat, hexa, on, pts, axis, **k)
+        if axis == 'x' and node == 'body' and on is getattr(s, 'lower', None):
+            b = bmesh.new(); b.from_mesh(o.data); gone = []; R = s.R + 0.075
+            for a in (s.Fz, s.Rz):
+                for v in b.verts:
+                    z, y = -v.co.y - a, v.co.z - s.R - 0.01; d = math.hypot(z, y)
+                    if d >= R: continue
+                    if k.get('strip'): gone.append(v)
+                    else: q = R / max(d, 1e-4); v.co.y = -(a + z * q); v.co.z = s.R + 0.01 + y * q
+            bmesh.ops.delete(b, geom=list(set(gone)), context='VERTS'); bmesh.ops.dissolve_degenerate(b, dist=1e-4, edges=b.edges); b.to_mesh(o.data); b.free()
+        return o
+    # ---- metal with muscles: what turns a smooth shell into a car
+    def solid(s, o, dense=0.05):
+        """Make a part one plain mesh, fine enough to be worked."""
+        dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); o.modifiers.clear(); o.data = me; b = bmesh.new(); b.from_mesh(me)
+        for _ in range(3):
+            E = [e for e in b.edges if e.calc_length() > dense]
+            if not E: break
+            bmesh.ops.subdivide_edges(b, edges=E, cuts=1, use_grid_fill=True); bmesh.ops.triangulate(b, faces=[f for f in b.faces if len(f.verts) > 4])
+        b.to_mesh(me); b.free(); me.update(); return me
+    def points(s, me): n = len(me.vertices); a = np.empty(n * 3); me.vertices.foreach_get('co', a); a = a.reshape(-1, 3); q = np.empty(n * 3); me.vertices.foreach_get('normal', q); q = q.reshape(-1, 3); g = lambda v: np.stack([v[:, 0], v[:, 2], -v[:, 1]], 1); return g(a), g(q)
+    def put(s, o, G):
+        o.data.vertices.foreach_set('co', np.stack([G[:, 0], -G[:, 2], G[:, 1]], 1).ravel()); o.data.update(); b = bmesh.new(); b.from_mesh(o.data); s.trees[o.name] = BVHTree.FromBMesh(b); b.free()
+    def sculpt(s):
+        """Arches that swell round the wheels, haunches, a crisp line along the doors with the metal hollow under it, a bonnet with a raised middle. P: flare, haunch, scoop, line, power, 0 for none."""
+        Q = s.P; fl, ha, sc, ln, pw = (Q.get(k, d) for k, d in (('flare', 0.03), ('haunch', 0.02), ('scoop', 0.022), ('line', 0.007), ('power', 0.014))); s.solid(s.lower); G, N = s.points(s.lower.data); x, y, z = np.abs(G[:, 0]), G[:, 1], G[:, 2]; sg = np.sign(G[:, 0]); st = s.st; zz = [q[0] for q in st]; hw = np.interp(z, zz, [q[3] for q in st]); sh = np.interp(z, zz, [q[2] for q in st]); sm = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1)); side = sm(0.35, 0.8, np.abs(N[:, 0])); up = sm(0.3, 0.75, N[:, 1]); dx, dy = np.zeros_like(x), np.zeros_like(x)
+        for i, a in enumerate((s.Fz, s.Rz)):
+            f = fl * (1.0 if i == 0 else 1.35); q = np.hypot(z - a, (y - s.R) * 1.02) / (s.R + 0.045); dx += f * (1 - sm(1.03, 1.5, q)) * side * sm(0.12, 0.3, y); w = np.exp(-((z - a) / (0.42 if i == 0 else 0.55)) ** 2); dy += (ha if i == 0 else ha * 1.25) * w * np.exp(-((x / hw - 0.82) / 0.13) ** 2) * up
+        if Q.get('flat'): dx += (hw * 0.997 - x) * Q['flat'] * side * sm(0.34, 0.46, y) * sm(sh + 0.02, sh - 0.03, y)          # a box has flat sides
+        z0, z1 = s.Rz + s.R + 0.1, s.Fz - s.R - 0.06; t = np.clip((z1 - z) / (z1 - z0), 0, 1); L = sh - 0.185 + 0.05 * t; d = L - y; win = sm(-0.02, 0.2, t) * sm(1.02, 0.8, t); dx += (ln * np.exp(-np.maximum(0, -d) / 0.05) * (d <= 0) + (ln - (sc + ln) * sm(0, 0.05, d)) * np.exp(-(np.maximum(0, d - 0.05) / 0.17) ** 2) * (d > 0)) * side * win
+        bon = sm(s.Fz - 0.75, s.Fz - 0.45, z); c = np.interp(z, [s.Fz - 0.6, zz[-1]], [0.56, 0.30]) * hw / max(q[3] for q in st); dy += pw * bon * (1 - sm(c, c + 0.035, x)) * up * sm(zz[-1] - 0.02, zz[-1] - 0.25, z) - pw * 0.5 * bon * np.exp(-((x - c - 0.05) / 0.03) ** 2) * up
+        G[:, 0] += sg * dx; G[:, 1] += dy; s.put(s.lower, G); s.lift = fl
+    def dent(s, on, P, axis='z', depth=0.045, both=True, smooth=0, wall=0.016):
+        """Push what lies inside an outline into the body: a mouth, or the hole a lamp sits in."""
+        from kit import W as G_
+        P = [np.array(p, float) for p in P]; P = np.array(spline([*P, P[0]], smooth)[:-1] if smooth else P); lo, hi = P.min(0) - 0.03, P.max(0) + 0.03; me = on.data; I, D = {'z': ((0, 1), (0, 0, -1)), '-z': ((0, 1), (0, 0, 1)), 'x': ((2, 1), (-1, 0, 0)), 'y': ((0, 2), (0, -1, 0))}[axis]; mirrored = both and axis != 'x'
+        def flat(G, m): A = G[:, I].copy(); A[:, 0] *= m if axis != 'x' else 1; return A
+        def facing(G, N): return {'z': (N[:, 2] > 0.12) & (G[:, 2] > 0.3), '-z': (N[:, 2] < -0.12) & (G[:, 2] < -0.3), 'x': np.abs(N[:, 0]) > 0.3, 'y': N[:, 1] > 0.3}[axis]
+        for _ in range(3):
+            G, N = s.points(me); ok = np.zeros(len(G), bool)
+            for m in ((1, -1) if mirrored else (1,)): A = flat(G, m); ok |= ((A > lo) & (A < hi)).all(1)
+            ok &= facing(G, N); b = bmesh.new(); b.from_mesh(me); b.verts.ensure_lookup_table(); E = [e for e in b.edges if ok[e.verts[0].index] and ok[e.verts[1].index] and e.calc_length() > 0.014]
+            if E: bmesh.ops.subdivide_edges(b, edges=E, cuts=1, use_grid_fill=True); bmesh.ops.triangulate(b, faces=[f for f in b.faces if len(f.verts) > 4])
+            b.to_mesh(me); b.free(); me.update()
+            if not E: break
+        G, N = s.points(me); f = facing(G, N); k = np.zeros(len(G))
+        for m in ((1, -1) if mirrored else (1,)):
+            A = flat(G, m); inside = np.zeros(len(A), bool); dist = np.full(len(A), 9.0)
+            for a, c in zip(P, np.roll(P, -1, 0)):
+                e = c - a; u = np.clip(((A - a) @ e) / (e @ e + 1e-12), 0, 1); dist = np.minimum(dist, np.linalg.norm(A - a - u[:, None] * e, axis=1)); cross = (a[1] > A[:, 1]) != (c[1] > A[:, 1]); inside ^= cross & (A[:, 0] < (c[0] - a[0]) * (A[:, 1] - a[1]) / ((c[1] - a[1]) or 1e-12) + a[0])
+            k = np.maximum(k, np.where(inside & f, np.clip(dist / wall, 0, 1), 0))
+        D = np.array(D, float); G = G + (k * depth)[:, None] * (np.stack([-np.sign(G[:, 0]), 0 * k, 0 * k], 1) if axis == 'x' else D); s.put(on, G)
+    def halo(s, x, y, r, z=4):
+        """A round lamp: a ring of light with a dark glass in it."""
+        from kit import W as G_
+        from mathutils import Vector
+        for m in (1, -1):
+            h = s.tree(s.lower).ray_cast(Vector(G_((m * x, y, z))), Vector(G_((0, 0, -1))))
+            if h[0] is not None: o = (m * x, y, -h[0].y + 0.006); s.turn('body', 'lamp', LAMP, o, (0, 0, 1), [(r * 0.74, 0.012), (r * 0.84, 0.024), (r, 0.018), (r * 1.02, 0)], 28, cap=False); s.turn('body', 'chrome', 0x9aa0a6, o, (0, 0, 1), [(r * 0.74, 0.012), (r * 0.5, 0.004), (0, 0.0)], 24); s.turn('body', 'lamp', LAMP, o, (0, 0, 1), [(r * 0.4, 0.004), (r * 0.26, 0.016), (0, 0.02)], 16)
+    def eyes(s, on, P, axis, n=2, col=0xaeb4ba):
+        """Projectors: a bright ring and a lens, as many as fit along the lamp."""
+        from kit import W as G_
+        from mathutils import Vector
+        A = np.array(P, float); c = A.mean(0); u, w, v = np.linalg.svd(A - c); e = v[0]; q = (A - c) @ e; half = (q.max() - q.min()) / 2; thick = np.abs((A - c) @ v[1]).max(); r = min(0.042, max(0.014, thick * 0.62)); T = s.tree(on); fwd = 1 if axis == 'z' else -1
+        for i in range(n):
+            p = c + e * (half * (0.42 if n > 1 else 0) * (2 * i / max(1, n - 1) - 1))
+            for m in (1, -1):
+                h = T.ray_cast(Vector(G_((m * p[0], p[1], 4 * fwd))), Vector(G_((0, 0, -fwd))))
+                if h[0] is None: continue
+                o = (m * p[0], p[1], -h[0].y + 0.004 * fwd); s.turn('body', 'chrome', col, o, (0, 0, fwd), [(r * 0.72, 0.004), (r, 0.016), (r * 1.06, 0.012), (r * 1.06, 0)], 18, cap=False); s.turn('body', 'lamp', LAMP, o, (0, 0, fwd), [(r * 0.72, 0.005), (r * 0.5, 0.012), (0, 0.015)], 14)
     def top(s, z): return float(np.interp(z, [q[0] for q in s.st], [q[1] for q in s.st]))
     def shoulder(s, z): return float(np.interp(z, [q[0] for q in s.st], [q[2] for q in s.st]))
     def half(s, z): return float(np.interp(z, [q[0] for q in s.st], [q[3] for q in s.st]))
@@ -91,16 +164,21 @@ class Car(Bike):
                 if h[0] is not None: s.box('body', 'coat' if handle is True else 'chrome', WHITE if handle is True else CHROME, (h[0].x + 0.008, yy, z), (0.02, 0.022, 0.14), 0.007, both=True)
     def lampset(s, P, axis='z', rim=0x070708, inner=None, mat='lamp', hexa=LAMP, smooth=2, k=0.8, on=None, bar=None, both=True):
         """A lamp let into the body: a dark glass, and light inside it."""
-        on = on or s.lower; s.decal('body', 'dark', rim, on, P, axis, lift=0.004, smooth=smooth, both=both, cuts=5); c = np.mean(np.array(P), 0)
+        on = on or s.lower; c = np.mean(np.array(P), 0); deep = on is s.lower and axis in ('z', '-z') and s.P.get('deep', 1)
+        if deep: s.decal('body', 'glass', 0x20262a, on, P, axis, lift=0.003, smooth=smooth, both=both, cuts=5); s.dent(on, P, axis, 0.032 if axis == 'z' else 0.02, both, smooth)
+        s.decal('body', 'dark', rim, on, P, axis, lift=0.002, smooth=smooth, both=both, cuts=6)
+        if deep and axis == 'z' and both and np.ptp(np.array(P)[:, 0]) > 0.12: s.eyes(on, P, axis, 1 if np.ptp(np.array(P)[:, 0]) < 0.2 else 2)
         if bar: [s.decal('body', mat, hexa, on, b, axis, lift=0.0075, both=both, cuts=4) for b in bar]
         else: s.decal('body', mat, hexa, on, [tuple(c + (np.array(p) - c) * k) for p in P], axis, lift=0.0075, smooth=smooth, both=both, cuts=4)
     def grille(s, P, axis='z', bars=0, frame=None, both=False, smooth=0, mesh=False, col=0x060607, barcol=0x1c1d20, barmat='dark', upright=False):
-        s.decal('body', 'dark', col, s.lower, P, axis, lift=0.004, both=both, smooth=smooth, cuts=5); A = np.array(P)
+        A = np.array(P); deep = s.P.get('deep', 1)
         if frame: s.seam(s.lower, [*P, P[0]], axis, 0.014, both=both, mat='chrome' if frame > 0x505050 else 'dark', hexa=frame, lift=0.0075)
+        if deep: s.dent(s.lower, P, axis, 0.055, both, smooth)
+        s.decal('body', 'dark', col, s.lower, P, axis, lift=0.002, both=both, smooth=smooth, cuts=6); up_ = 0.03 if deep else 0.0075
         for i in range(bars):
             t = (i + 1) / (bars + 1)
-            if upright: x = mix(A[:, 0].min(), A[:, 0].max(), t); s.seam(s.lower, [(x, A[:, 1].min() + 0.02), (x, A[:, 1].max() - 0.02)], axis, 0.009, both=False, mat=barmat, hexa=barcol, lift=0.0075)
-            else: y = mix(A[:, 1].min(), A[:, 1].max(), t); xs = [abs(np.interp(y, *zip(*sorted([(a[1], abs(a[0])), (b[1], abs(b[0]))])))) for a, b in zip(P, [*P[1:], P[0]]) if min(a[1], b[1]) <= y <= max(a[1], b[1])]; x = max(xs or [0.1]) - 0.015; s.seam(s.lower, [(-x, y), (0, y), (x, y)], axis, 0.008, both=False, mat=barmat, hexa=barcol, lift=0.0075)
+            if upright: x = mix(A[:, 0].min(), A[:, 0].max(), t); s.seam(s.lower, [(x, A[:, 1].min() + 0.02), (x, A[:, 1].max() - 0.02)], axis, 0.012, both=False, mat=barmat, hexa=barcol, lift=up_)
+            else: y = mix(A[:, 1].min(), A[:, 1].max(), t); xs = [abs(np.interp(y, *zip(*sorted([(a[1], abs(a[0])), (b[1], abs(b[0]))])))) for a, b in zip(P, [*P[1:], P[0]]) if min(a[1], b[1]) <= y <= max(a[1], b[1])]; x = max(xs or [0.1]) - 0.015; s.seam(s.lower, [(-x, y), (0, y), (x, y)], axis, 0.011, both=False, mat=barmat, hexa=barcol, lift=up_)
     def mirrors(s, z, y, x=None, col=('coat', WHITE)):
         x = x or s.W; s.pipe('body', 'dark', BLACK, [(x - 0.1, y - 0.03, z + 0.02), (x + 0.02, y, z), (x + 0.06, y + 0.02, z)], 0.013, 8, 3, both=True, flat=1.6); [s.loft('body', *col, [(z - 0.05, y - 0.015, y + 0.09, 0.09, 3.2), (z - 0.03, y - 0.02, y + 0.095, 0.095, 3), (z + 0.03, y - 0.005, y + 0.08, 0.08, 2.6), (z + 0.07, y + 0.02, y + 0.055, 0.04)], sub=2, at=q * (x + 0.1)) for q in (-1, 1)]; [s.box('body', 'chrome', 0x8a949c, (q * (x + 0.1), y + 0.037, z - 0.053), (0.155, 0.08, 0.004), 0.002) for q in (-1, 1)]
     def splitter(s, y=0.13, out=0.015, col=0x101112, z=None): st = s.st[-1]; z = z or st[0]; w = s.st[-3][3]; s.cage('body', 'dark', col, [[(0, y, z + out), (w * 0.45, y, z + out - 0.05), (w * 0.78, y, z - 0.2 + out), (w * 0.96, y, z - 0.46)], [(0, y + 0.01, z - 0.3), (w * 0.4, y + 0.01, z - 0.34), (w * 0.7, y + 0.01, z - 0.42), (w * 0.9, y + 0.01, z - 0.5)]], merge=True, solid=0.016)

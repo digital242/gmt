@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { clamp, lerp, smooth } from '../core/math.js';
 import { Batch } from '../world/batch.js';
 import { lamplit } from '../world/lamplight.js';
+import { asBright, asGlass, asPaint } from './finish.js';
 
 const BLACK = 0x050506, GOLD = 0xd9a441, CHROME = 0xc4c4c0, TAN = 0x9a6338, DARK = 0x14130f, RUBBER = 0x17171a, CREAM = 0xe6dcc4, RED = 0x9c1210, TAU = Math.PI * 2;
 /** Smooth curve through [x, y] points. */
@@ -39,7 +40,8 @@ export function vehicleMaterials() {
     paint: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04 }), chrome: std({ roughness: 0.13, metalness: 0.96 }), dark: std({ roughness: 0.85 }), rubber: std({ roughness: 0.92 }), leather: std({ roughness: 0.55 }),
     glass: new THREE.MeshPhysicalMaterial({ color: 0x3a4640, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false, specularIntensity: 1 }), visor: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.2, transparent: true, opacity: 0.86, side: THREE.DoubleSide, clearcoat: 1 }), lamp: std({ roughness: 0.15, metalness: 0.3, emissive: 0xffe2a8, emissiveIntensity: 0.35 }), led: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), red: std({ roughness: 0.2, emissive: 0xff2010, emissiveIntensity: 0.12 }),
   };
-  for (const [k, m] of Object.entries(mats)) { m.name = `vehicle ${k}`; m.envMapIntensity = { paint: 0.62, chrome: 0.95, glass: 1.4 }[k] ?? 0.4; lamplit(m); } return mats;
+  asPaint(mats.paint); asBright(mats.chrome); asGlass(mats.glass);
+  for (const [k, m] of Object.entries(mats)) { m.name = `vehicle ${k}`; m.envMapIntensity = { paint: 1, chrome: 1.05, glass: 1.3 }[k] ?? 0.4; lamplit(m); } return mats;
 }
 export function build(sculpt) { const g = new THREE.Group(), M = vehicleMaterials(); for (const [m, geo] of sculpt.geometries()) { const o = new THREE.Mesh(geo, M[m]); o.castShadow = !/glass|visor|lamp|red|chrome/.test(m); o.receiveShadow = m !== 'glass'; if (m === 'glass') o.renderOrder = 3; g.add(o); } return g; }
 /** Lettering in the one typeface the game uses. */
