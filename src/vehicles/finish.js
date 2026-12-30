@@ -31,7 +31,7 @@ export function asPaint(m) {
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
       #if defined(USE_ENVMAP) && defined(USE_CLEARCOAT)
       { ${LIGHT}
-      vec3 r = inverseTransformDirection(reflect(-geometryViewDir, geometryClearcoatNormal), viewMatrix); clearcoatRadiance = street(r, clearcoatRadiance * 1.25, lightHere, 0.02 + mud); vec3 r2 = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix); radiance = street(r2, radiance, lightHere, 0.4); }
+      vec3 r = inverseTransformDirection(reflect(-geometryViewDir, geometryClearcoatNormal), viewMatrix); clearcoatRadiance = street(r, clearcoatRadiance * 1.25, lightHere, 0.02 + mud); vec3 r2 = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix); radiance = street(r2, radiance, lightHere, 0.4); float by = smoothstep(0.7, 1.9, length(vViewPosition)); clearcoatRadiance *= by; radiance *= mix(0.25, 1.0, by); }
       #endif`); };
   m.customProgramCacheKey = () => 'carpaint';
 }
@@ -46,7 +46,7 @@ export function asBright(m) {
 }
 /** Tinted from outside; whoever sits inside looks out through almost nothing. */
 export function asGlass(m) {
-  Object.assign(m, { opacity: 0.74, roughness: 0.03 }); m.color.setHex(0x0b0e10); m.onBeforeCompile = (s) => { COMMON(s); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nif (!gl_FrontFacing) diffuseColor.a *= 0.2;').replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+  Object.assign(m, { opacity: 0.74, roughness: 0.03 }); m.color.setHex(0x0b0e10); m.onBeforeCompile = (s) => { COMMON(s); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a *= (gl_FrontFacing ? 1.0 : 0.3) * mix(0.1, 1.0, smoothstep(1.3, 3.0, length(vViewPosition)));').replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
       #ifdef USE_ENVMAP
       { ${LIGHT}
       radiance = street(inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix), radiance, lightHere, 0.02); }
