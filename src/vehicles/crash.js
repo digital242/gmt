@@ -6,7 +6,7 @@ import { BODY, KIDS } from '../world/roles.js';
 import { smash } from '../world/brittle.js';
 
 /** Kilograms, with whoever is in it. */
-export const MASS = { car: 1650, taxi: 1250, hatch: 1000, saloon: 1650, police: 1700, jeep: 1700, golu: 1150, mendhaki: 720, parivar: 1500, sardar: 2000, fauji: 2200, mazdoor: 1950, dibba: 2100, purani: 1550, lambi: 2700, badshahi: 2600, shahi: 2100, akash: 2300, agni: 800, wagon: 1800, van: 2100, bus: 9800, rickshaw: 480, vintage: 1500, super: 290, bike: 250, scooter: 190, boat: 900, tractor: 2400, horse: 520 };
+export const MASS = { vilayati: 1950, ambulance: 3200, damkal: 9000, car: 1650, taxi: 1250, hatch: 1000, saloon: 1650, police: 1700, jeep: 1700, golu: 1150, mendhaki: 720, parivar: 1500, sardar: 2000, fauji: 2200, mazdoor: 1950, dibba: 2100, purani: 1550, lambi: 2700, badshahi: 2600, shahi: 2100, akash: 2300, agni: 800, wagon: 1800, van: 2100, bus: 9800, rickshaw: 480, vintage: 1500, super: 290, bike: 250, scooter: 190, boat: 900, tractor: 2400, horse: 520 };
 export const massOf = (v) => MASS[v.kind] ?? (v.spec.wheels === 2 ? (v.spec.commuter ? 215 : 280) : 1400);
 /** Metres a second. above `shove` a person goes down; above `kill` they do not get up. `tumble`: a rider leaves the saddle. */
 export const HARD = { shove: 1.6, kill: 4.2, tumble: 6.5, wreck: 9.5, hurt: 6 };
@@ -56,7 +56,7 @@ export class Crash {
     for (const f of this.falls) this.#fall(f, dt); this.falls = this.falls.filter((f) => !f.gone && near(f, 95) && !(f.t > 45 && w.cam && ((f.pos.x - w.cam.x) * w.cam.fx + (f.pos.z - w.cam.z) * w.cam.fz < -3 || f.t > 150)));
   }
   #blow(a, b, hit, s, w) {
-    const mine = a === w.ride || b === w.ride, y = a.pos.y + 0.6; for (const [v, d] of [[a, s.a], [b, s.b]]) { const n = Math.max(0, d - 1.6) * 0.055 + Math.max(0, s.speed - 3) * 0.012; this.#dent(v, n); if (!v.vel && v.body) { if (v.spec.wheels === 2 && d > 2.2) this.#unseat(v, mine); else if (s.speed > HARD.wreck || (v.dent ?? 0) >= 1) v.wrecked = true; } }
+    const mine = a === w.ride || b === w.ride, y = a.pos.y + 0.6; for (const [v, d] of [[a, s.a], [b, s.b]]) { const n = Math.max(0, d - 1.6) * 0.036 + Math.max(0, s.speed - 3) * 0.012; this.#dent(v, n); if (!v.vel && v.body) { if (v.spec.wheels === 2 && d > 2.2) this.#unseat(v, mine); else if (s.speed > HARD.wreck || (v.dent ?? 0) >= 1) v.wrecked = true; } }
     this.cues.push({ type: 'crash', speed: s.speed, x: hit.x, y, z: hit.z, mine, felt: a === w.ride ? s.a : b === w.ride ? s.b : 0, other: a === w.ride ? b : a, nx: hit.nx * (a === w.ride ? -1 : 1), nz: hit.nz * (a === w.ride ? -1 : 1) });
   }
   /** Whoever was on it is not on it any more. */

@@ -11,7 +11,7 @@ import { SPEC } from './vehicle.js';
 export const lateAt = (h) => clamp(h > 12 ? h - 21 : 5.5 - h, 0, 1);
 /** Everyday cars by day. Late at night the roads are half empty, and those who own something fast come out to drive it. */
 const NIGHT = SPORTS.filter((q) => !q.solo).map((q) => q.id);
-const SUM = STREET.reduce((a, q) => a + q.often, 0); let upTo = 0.1; const MIX = [['taxi', 0.1], ...STREET.map((q) => [q.id, (upTo += (q.often / SUM) * 0.24)]), ['hatch', 0.38], ['rickshaw', 0.45], ['police', 0.472], ['saloon', 0.49], ['jeep', 0.505], ['van', 0.527], ['bus', 0.55], ...COMMUTERS.map((c, i) => [c.id, 0.55 + (i + 1) * 0.0451])], PACE = { taxi: 10.5, hatch: 9.5, rickshaw: 7.5, saloon: 10.5, police: 10, jeep: 10, van: 8.5, bus: 8 }; for (const id of NIGHT) PACE[id] = 15.5; for (const q of STREET) PACE[q.id] = Math.min(10.5, q.top * 0.56); for (const c of COMMUTERS) PACE[c.id] = c.scooter ? 9 : c.sport ? 11.5 : 10;
+const SUM = STREET.reduce((a, q) => a + q.often, 0); let upTo = 0.1; const MIX = [['taxi', 0.1], ...STREET.map((q) => [q.id, (upTo += (q.often / SUM) * 0.24)]), ['hatch', 0.38], ['rickshaw', 0.45], ['police', 0.472], ['saloon', 0.49], ['jeep', 0.505], ['van', 0.527], ['bus', 0.55], ...COMMUTERS.map((c, i) => [c.id, 0.55 + (i + 1) * 0.0451])], PACE = { taxi: 10.5, hatch: 9.5, rickshaw: 7.5, saloon: 10.5, police: 10, jeep: 10, van: 8.5, bus: 8, ambulance: 11, damkal: 9.5 }; for (const id of NIGHT) PACE[id] = 15.5; for (const q of STREET) PACE[q.id] = Math.min(10.5, q.top * 0.56); for (const c of COMMUTERS) PACE[c.id] = c.scooter ? 9 : c.sport ? 11.5 : 10;
 const PULL = [0.82, 1, 1.5, 1, 1.45]; // how fast one goes on each kind of road
 const ahead = (e, dir) => NODES[dir > 0 ? e.b : e.a], TMP = {}, GAP = 3.4;
 export class Traffic {

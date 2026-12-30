@@ -117,7 +117,7 @@ export class Garage {
   /** Three more places in a boat, for whoever is being taken across. */
   ferry(root, v, i) { this.#aboard(root, v, null, 1); return { mode: 'passenger', seat: SEATS[`boat ${i}`], speed: v.v }; }
   /** In the back of a cab. side: 1 left, -1 right. */
-  back(root, v, from, t, side = 1) { this.#aboard(root, v, from, smooth(0, 1, t / 0.45)); const S = SEATS['taxi beside']; return { mode: 'passenger', seat: { hip: [side * 0.34, 0.52, -0.98], feet: [S.feet[0], -0.38] }, speed: v.v }; }
+  back(root, v, from, t, side = 1) { this.#aboard(root, v, from, smooth(0, 1, t / 0.45)); const S = SEATS['taxi beside']; return { mode: 'passenger', seat: { hip: [side * 0.32, 0.54, -0.86], feet: [S.feet[0], -0.38] }, speed: v.v }; }
   get name() { return this.ride && nameOf(this.ride.kind, this.ride.home?.id); }
 }
 export { SPEC };

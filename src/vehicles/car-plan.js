@@ -1,3 +1,4 @@
+import './cab-data.js';
 // The cars: what each is called (after the old stories: gods, heroes, and what carried them), what it costs, its colours and how it goes. Pure data: no rendering, no DOM.
 /** Sports cars, and three to be driven slowly in. They stand in Shehzada Motors and nowhere else: nobody meets one in the traffic. flat: km/h, flat out. */
 export const SPORTS = [
@@ -18,7 +19,7 @@ export const SPORTS = [
 export const GIFTS = [{ id: 'kalki', name: 'Kalki', what: 'Stealth hyper car', coat: 0x0b0c0f, accel: 18, flat: 420 }, { id: 'jambavan', name: 'Jambavan', what: 'Desert buggy', coat: 0x0d0e10, accel: 12, top: 26, flat: 230, mud: true }];
 /** What everybody else drives. often: how often one is met. */
 export const STREET = [
-  { id: 'nagar', name: 'Vidur', what: 'Sedan', coats: [0x17181a, 0xd8d6ce, 0x8a8f94, 0x5a1a1e, 0x24364a], often: 5, accel: 7.2, top: 18.5 }, { id: 'golu', name: 'Bakasur', what: 'Hatchback', coats: [0x1c48c0, 0xc83a1c, 0xe8e6de, 0x3a3c3e], often: 4, accel: 7.8, top: 19 },
+  { id: 'vilayati', name: 'Matali', what: 'Tall cab', coats: [0x0a0b0d], often: 1.6, accel: 6.4, top: 17.5 }, { id: 'nagar', name: 'Vidur', what: 'Sedan', coats: [0x17181a, 0xd8d6ce, 0x8a8f94, 0x5a1a1e, 0x24364a], often: 5, accel: 7.2, top: 18.5 }, { id: 'golu', name: 'Bakasur', what: 'Hatchback', coats: [0x1c48c0, 0xc83a1c, 0xe8e6de, 0x3a3c3e], often: 4, accel: 7.8, top: 19 },
   { id: 'parivar', name: 'Raghukul', what: 'Family car', coats: [0x6a7884, 0x7a4a2a, 0xd8d4c8, 0x2f4a5a], often: 4, accel: 6.6, top: 17.5 }, { id: 'sardar', name: 'Bharat', what: 'SUV', coats: [0x26282c, 0xe6e4de, 0x5a1a1e, 0x3a4a34], often: 3, accel: 7.4, top: 19 },
   { id: 'fauji', name: 'Bhishma', what: 'Off-roader', coats: [0x101113, 0x4a5434, 0xb0a488], often: 1.4, accel: 8, top: 20 }, { id: 'mazdoor', name: 'Nandi', what: 'Pickup', coats: [0x1c1e20, 0xb0281e, 0x24487a, 0xb8b4a8], often: 2.4, accel: 6.6, top: 17.5 },
   { id: 'mendhaki', name: 'Mooshak', what: 'Tiny car', coats: [0xe0a020, 0x4a4c50, 0x7ab0a0, 0xc84a3a], often: 2.6, accel: 5.8, top: 15.5 }, { id: 'dibba', name: 'Airavat', what: 'Minibus', coats: [0xe8e8e4, 0x8a8f94, 0x2f5f8c], often: 2, accel: 6, top: 17 },
@@ -26,5 +27,5 @@ export const STREET = [
   { id: 'badshahi', name: 'Kuber', what: 'Luxury SUV', coats: [0x0e0f11, 0xe8e4da], often: 0.5, accel: 8, top: 20 }, { id: 'shahi', name: 'Abhimanyu', what: 'Sporty SUV', coats: [0x8a8c90, 0x17181a, 0x1c3f7a], often: 1, accel: 8.8, top: 21 }, { id: 'akash', name: 'Meghdoot', what: 'Electric SUV', coats: [0x5a6068, 0xe8eaec, 0x2a5a6a], often: 1.6, accel: 9, top: 20 },
 ];
 /** Names the rest of the game has always used, and the body each now has. */
-export const BODIES = { hatch: { car: 'chhota', coats: [0x2a4ab0, 0xb8322a, 0xd8d4c8, 0x8c8f92, 0x2f5a44, 0xc98a2a] }, taxi: { car: 'nagar', coats: [0xe8b020] }, police: { car: 'nagar', coats: [0xe6e8ea] }, saloon: { car: 'safed', coats: [0x0c0d10, 0xc8c8c4, 0x5a1a1e, 0x24364a, 0x8a8478] }, jeep: { car: 'jangli', coats: [0x3a4a34, 0x2c2e32, 0xb0a488, 0x7a2a1c] } };
+export const BODIES = { hatch: { car: 'chhota', coats: [0x2a4ab0, 0xb8322a, 0xd8d4c8, 0x8c8f92, 0x2f5a44, 0xc98a2a] }, taxi: { car: 'kaali', coats: [0xffffff] }, police: { car: 'nagar', coats: [0xffffff] }, saloon: { car: 'safed', coats: [0x0c0d10, 0xc8c8c4, 0x5a1a1e, 0x24364a, 0x8a8478] }, jeep: { car: 'jangli', coats: [0x3a4a34, 0x2c2e32, 0xb0a488, 0x7a2a1c] } };
 export const isSport = (kind) => SPORTS.some((q) => q.id === kind);

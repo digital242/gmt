@@ -35,7 +35,7 @@ for (const [kind, q] of Object.entries(SPEC)) if (NAMES[kind]) q.name = NAMES[ki
 export const CENTRE = 9.8;
 /** How hard tyres can hold on sideways, dry and wet, in m/s². Ask for more and they let go. HARDER: what the right foot can still add. */
 /** Flat out, in metres a second: a sports car does about 400 km/h, a super bike 250, an ordinary bike or car 120. Nothing goes that fast unless it is pushed. */
-export const KMH = (v) => v / 3.6, FLAT = { super: KMH(250), police: KMH(190), scooter: KMH(90), rickshaw: KMH(62), wagon: KMH(95), van: KMH(95), vintage: KMH(105), bus: KMH(80), ...Object.fromEntries([...RIDES, ...SPORTS, ...GIFTS].map((q) => [q.id, KMH(q.flat)])) };
+export const KMH = (v) => v / 3.6, FLAT = { super: KMH(250), police: KMH(190), scooter: KMH(90), rickshaw: KMH(62), wagon: KMH(95), van: KMH(95), vintage: KMH(105), bus: KMH(80), ambulance: KMH(130), damkal: KMH(105), ...Object.fromEntries([...RIDES, ...SPORTS, ...GIFTS].map((q) => [q.id, KMH(q.flat)])) };
 export const TYRES = { four: 17, two: 15.5, wet: 0.42 }, HARDER = { top: 1.38, accel: 1.18 };
 
 export class Vehicle {
