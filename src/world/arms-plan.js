@@ -28,7 +28,18 @@ export const ARMS = [
   { id: 'gadgad', type: 'rifle', name: 'Gadgad', price: 12500, what: 'Belt gun. A hundred at a time', dmg: 24, gap: 0.085, auto: true, mag: 100, box: 400, load: 3.6, range: 110, wide: 0.045, long: true, heavy: true, sound: ['rattle', 0.78, 0.75] },
   { id: 'diwali', type: 'launcher', name: 'Diwali', price: 15000, what: 'Throws one very large firework', dmg: 90, gap: 1.2, mag: 1, box: 8, load: 2.4, range: 90, wide: 0.01, long: true, heavy: true, blast: 4.6, sound: ['boom', 0.7, 0.9] },
 ];
-export const armOf = (id) => ARMS.find((a) => a.id === id) ?? null, boxPrice = (a) => Math.max(20, Math.round((a.price * 0.06) / 10) * 10);
+/** What no shop has: the soldiers of the base carry them, and the rest lies in their bunker. g: how fast it falls, speed: how fast it goes, fuse: seconds until it goes off by itself. */
+export const SPECIALS = [
+  { id: 'saaya', type: 'smg', name: 'Saaya', price: 0, army: true, what: 'Says nothing. Nobody hears it', dmg: 19, gap: 0.07, auto: true, mag: 35, box: 210, load: 1.6, range: 60, wide: 0.03, long: true, quiet: true, hush: true, sound: ['shotA', 1.7, 0.16] },
+  { id: 'prahari', type: 'rifle', name: 'Prahari', price: 0, army: true, what: 'What the army carries', dmg: 32, gap: 0.095, auto: true, mag: 40, box: 240, load: 1.9, range: 150, wide: 0.022, long: true, sound: ['rattle', 0.95, 0.72] },
+  { id: 'chakri', type: 'rifle', name: 'Chakri', price: 0, army: true, what: 'Six barrels, going round', dmg: 22, gap: 0.04, auto: true, spin: 0.45, mag: 300, box: 900, load: 4.2, range: 120, wide: 0.05, long: true, heavy: true, sound: ['rattle', 1.45, 0.62] },
+  { id: 'gaaj', type: 'sniper', name: 'Gaaj', price: 0, army: true, what: 'Lightning, through a rail', dmg: 320, gap: 1.7, mag: 4, box: 24, load: 2.8, range: 400, wide: 0.004, long: true, scope: 1, beam: 0x6ae0ff, sound: ['boom', 1.9, 0.75] },
+  { id: 'bauchhaar', type: 'launcher', name: 'Bauchhaar', price: 0, army: true, what: 'Six small bombs, one after another', dmg: 95, gap: 0.42, mag: 6, box: 24, load: 3.4, range: 90, wide: 0.012, long: true, blast: 4.2, speed: 38, g: 12, fire: true, sound: ['boom', 1.7, 0.5] },
+  { id: 'agneya', type: 'launcher', name: 'Agneya', price: 0, army: true, what: 'For whatever has wheels, tracks or wings', dmg: 170, gap: 1.4, mag: 1, box: 8, load: 2.9, range: 220, wide: 0.004, long: true, heavy: true, blast: 6.4, speed: 78, g: 1, fire: true, smoke: true, sound: ['boom', 0.8, 1] },
+  { id: 'gola', type: 'launcher', name: 'Gola', price: 0, army: true, what: 'Count to two. Then do not be there', dmg: 120, gap: 0.95, mag: 1, box: 12, load: 0.5, range: 40, wide: 0.01, thrown: true, quiet: true, blast: 5.2, speed: 16, g: 13, fuse: 2.1, fire: true, sound: ['shotA', 0.6, 0.05] },
+];
+export const ALL = [...ARMS, ...SPECIALS];
+export const armOf = (id) => ALL.find((a) => a.id === id) ?? null, boxPrice = (a) => Math.max(20, Math.round((a.price * 0.06) / 10) * 10);
 export const SHOPS = SITES.filter((q) => q.kind === 'arms').map((q) => ({ id: q.id, name: q.name, q, owner: { ...out(q, 0, -4.35), yaw: q.yaw }, counter: out(q, 0, -1.9), door: out(q, 0, 5.4), street: out(q, 0, 8.2) }));
 /** Inside which shop somebody stands, or null. */
 export const shopAt = (p) => (p.y > 14 || p.y < -4 ? null : SHOPS.find((s) => { if (Math.abs(p.x - s.q.x) > 12 || Math.abs(p.z - s.q.z) > 12) return false; const a = into(s.q, p.x, p.z); return Math.abs(a.x) < 6.2 && a.z > -5.6 && a.z < 5.4; }) ?? null);

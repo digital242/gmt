@@ -90,13 +90,14 @@ export class Streamer {
     const t = data.terrain, g = new THREE.BufferGeometry(); if (t) {
     for (const [n, a, s] of [['position', t.pos, 3], ['normal', t.nor, 3], ['uv', t.uv, 2], ['color', t.col, 3], ['pave', t.pave, 1]]) g.setAttribute(n, new THREE.BufferAttribute(a, s));
     g.setIndex(t.idx); g.computeBoundingSphere(); const ground = new THREE.Mesh(g, this.mat.ground); ground.receiveShadow = true; ground.userData.flat = true; group.add(ground); } group.matrixAutoUpdate = detail.matrixAutoUpdate = false; group.add(detail); group.userData.still = true; group.visible = !old && this.sunlit !== false; /* the old one stays until the new one is whole */ this.scene.add(group); job.group = group; yield;
-    for (const [batch, to] of [[data.shell, group], [data.detail, detail]]) for (const [m, geo] of batch.geometries()) { const mesh = new THREE.Mesh(geo, this.mat[m]); const thin = m === 'glow' || m === 'pool'; mesh.receiveShadow = !thin; mesh.userData.flat = thin || m === 'cover' || m === 'tar' || m === 'paintwork'; if (thin) mesh.renderOrder = 3; mesh.matrixAutoUpdate = false; to.add(mesh); yield; }
-    for (const s of data.signs) { (s.far ? group : detail).add(this.#sign(s)); yield; }
+    const where = { shell: new Map(), detail: new Map() }; for (const r of data.brittle ?? []) { r.where = where; r.mats = this.mat; }
+    for (const [batch, to] of [[data.shell, group], [data.detail, detail]]) for (const [m, geo] of batch.geometries()) { const mesh = new THREE.Mesh(geo, this.mat[m]); where[to === group ? 'shell' : 'detail'].set(m, mesh); const thin = m === 'glow' || m === 'pool'; mesh.receiveShadow = !thin; mesh.userData.flat = thin || m === 'cover' || m === 'tar' || m === 'paintwork'; if (thin) mesh.renderOrder = 3; mesh.matrixAutoUpdate = false; to.add(mesh); yield; }
+    for (const s of data.signs) { const o = this.#sign(s); (s.far ? group : detail).add(o); if (s.brittle) (s.brittle.plates ??= []).push(o); yield; }
     const low = data.plants?.length ? this.#plant(data.plants, group, detail) : null;
     group.traverse((o) => { o.matrixAutoUpdate = false; }); group.visible = this.sunlit !== false; group.updateMatrixWorld(true);
     if (old) this.#dispose(old);
     this.col.add(k, data.boxes);
-    this.chunks.set(k, { posts: data.posts ?? null, group, detail, low, era: this.era, x0: job.i * CHUNK, z0: job.j * CHUNK }); this.stats.built++;
+    this.chunks.set(k, { brittle: data.brittle ?? [], posts: data.posts ?? null, group, detail, low, era: this.era, x0: job.i * CHUNK, z0: job.j * CHUNK }); this.stats.built++;
   }
 
   /** What grows here: one drawing for all of a kind, however many there are. Near you they have leaves; further off they have a shape. */
@@ -121,7 +122,7 @@ export class Streamer {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), rows && !hue ? [this.blank, this.blank, this.blank, this.blank, m, this.blank] : m); mesh.position.set(...at); mesh.rotation.y = Math.atan2(n[0], n[1]); mesh.receiveShadow = true; mesh.updateMatrix(); mesh.matrixWorld.copy(mesh.matrix); return mesh;
   }
 
-  #dispose(c) { this.scene.remove(c.group); c.group.traverse((o) => { if (o.userData.shared) o.dispose(); else o.geometry?.dispose(); }); }
+  #dispose(c) { for (const r of c.brittle ?? []) if (r.gone) r.clear?.(); this.scene.remove(c.group); c.group.traverse((o) => { if (o.userData.shared) o.dispose(); else o.geometry?.dispose(); }); }
 
   /** The boards of the city light up with the lamps. */
   dusk(night) { if (this.night === night) return; this.night = night; for (const m of this.lit) m.emissiveIntensity = night * 0.85; }

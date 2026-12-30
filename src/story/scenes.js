@@ -2,6 +2,7 @@
 // the camera on the ordinary street. Pure logic: no rendering, no DOM.
 import { clamp, lerp, smooth } from '../core/math.js';
 import { along, walker } from './childhood.js';
+import { ARRIVAL } from './arrival.js';
 import { SPOT } from './youth.js';
 
 const face = (a, b) => Math.atan2(b.x - a.x, b.z - a.z), ease = (t, a, b) => smooth(a, b, t);
@@ -155,4 +156,4 @@ export const ASHA = {
       cam: along([[0, 0.4, y + 1.7, -465.6, 0, y + 1.45, -468.4], [4, 1.3, y + 1.66, -466.4, 0.55, y + 1.4, -468.4], [10, 2.3, y + 1.68, -467.3, 0.55, y + 1.42, -468.4], [17, 2.5, y + 1.72, -469.6, 0.5, y + 1.42, -468.2], [21.6, 1.7, y + 1.8, -468.9, 0.3, y + 1.4, -465], [27, 0.3, y + 1.95, -467.8, 0.3, y + 1.6, -462], [29.6, 0.3, y + 1.95, -464.4, 0.3, y + 1.4, -455], [32.4, 0.3, y + 1.6, -457.4, 0.6, y - 4, -440], [36.4, 3, y - 1.4, -443, 0.6, y - 1, -462], [41, 7, y - 6.6, -434, 0.4, y - 1, -462], [44.4, 0.6, y + 1.7, -452, 0.3, y + 1.4, -463], [46.6, 0.3, y + 1.9, -460.4, 0.3, y + 1.4, -466], [48.2, 0.3, y + 1.72, -463.6, 0.3, y + 1.5, -466], [51.4, 0.5, y + 1.6, -466.7, 0.3, y + 1.5, -464.9], [60, 0.35, y + 1.6, -466.5, 0.3, y + 1.52, -464.9], [68, 0.35, y + 1.7, -467.9, 0.3, y + 1.4, -464.9]], t) };
   },
 };
-export const SCENES = { met: MET, mother: MOTHER, asha: ASHA, price: PRICE, taken: TAKEN, broken: BROKEN, lane: LANE, father: FATHERS, humbled: HUMBLED, together: TOGETHER, verse: VERSE };
+export const SCENES = { arrival: ARRIVAL, met: MET, mother: MOTHER, asha: ASHA, price: PRICE, taken: TAKEN, broken: BROKEN, lane: LANE, father: FATHERS, humbled: HUMBLED, together: TOGETHER, verse: VERSE };

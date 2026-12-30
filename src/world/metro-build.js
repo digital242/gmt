@@ -4,6 +4,7 @@ import { Batch, Wall } from './batch.js';
 import { formOf, sides } from './forms.js';
 import { TRIM, mul, prop, solid, tree } from './build.js';
 import { groundHeight, terrainRaw } from './layout.js';
+import { brittle } from './brittle.js';
 import { AVES_X, FLOORS, FRONT, KERB, LIFT, PLACES, PLOTS, POSTS, TOWERS, span } from './metro-plan.js';
 import { METRO_STATE as NOW } from './metro-state.js';
 import { BOARDS } from './billboards.js';
@@ -27,7 +28,8 @@ export function* buildMetro(out, ci, cj, turned) {
 
 // ------------------------------------------------------------------ underfoot
 const flat = (b, m, x0, z0, x1, z1, y, hex, uv = 4) => { if (x1 - x0 > 0.01 && z1 - z0 > 0.01) b.poly(m, [[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], [0, 1, 0], hex, 1, [[x0 / uv, z1 / uv], [x1 / uv, z1 / uv], [x1 / uv, z0 / uv], [x0 / uv, z0 / uv]]); };
-export function lamp(out, q, y = KERB) {
+export function lamp(out, q, y = KERB) { brittle(out, 'lamp', { h: q.small ? 5.6 : 7.4, arm: [q.dx, q.dz] }, () => lampOf(out, q, y)); }
+function lampOf(out, q, y) {
   const D = out.detail, h = q.small ? 5.4 : 7.2; D.lathe('metal', q.x, y, q.z, [[0.16, 0], [0.1, 0.4], [0.07, 1], [0.055, h]], 0x54585c, 8); const e = [q.x + q.dx * 2.1, y + h + 0.25, q.z + q.dz * 2.1]; D.rod('metal', [q.x, y + h - 0.05, q.z], e, 0.045, 0x54585c, 6); D.rod('dark', [e[0] - q.dx * 0.35, e[1], e[2] - q.dz * 0.35], [e[0] + q.dx * 0.35, e[1] + 0.02, e[2] + q.dz * 0.35], 0.11, 0x3a3d40, 8); D.rod('beam', [e[0] - q.dx * 0.28, e[1] - 0.08, e[2] - q.dz * 0.28], [e[0] + q.dx * 0.28, e[1] - 0.06, e[2] + q.dz * 0.28], 0.075, 0xffd9a0, 8); solid(out, q.x - 0.13, y - 0.2, q.z - 0.13, q.x + 0.13, y + h, q.z + 0.13, true); out.boxes.at(-1).sheer = true;
   const gx = q.x + q.dx * 2.3, gz = q.z + q.dz * 2.3, gy = (u, v) => (q.way ? groundHeight(u, v) + 0.09 : KERB + 0.03), r = q.small ? 6.5 : 8.5; if (q.flat) { const Y = y + 0.075; out.detail.poly('pool', [[gx - r, Y, gz + r], [gx + r, Y, gz + r], [gx + r, Y, gz - r], [gx - r, Y, gz - r]], [0, 1, 0], 0xffffff, 1, [[0, 0], [1, 0], [1, 1], [0, 1]]); } if (!q.way) out.detail.poly('pool', [[gx - r, gy(gx, gz), gz + r], [gx + r, gy(gx, gz), gz + r], [gx + r, gy(gx, gz), gz - r], [gx - r, gy(gx, gz), gz - r]], [0, 1, 0], 0xffffff, 1, [[0, 0], [1, 0], [1, 1], [0, 1]]); }
 

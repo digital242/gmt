@@ -3,11 +3,11 @@
 // Pure logic: no rendering, no DOM.
 import { CIVIC, PLACES } from '../world/atlas.js';
 
-export const MINUTE = 60, MOST = 3, BAIL = [0, 50, 50, 50], TERM = [0, 30, 30, 30];
+export const MINUTE = 60, MOST = 3, WAR = 5, BAIL = [0, 50, 50, 50, 50, 50], TERM = [0, 30, 30, 30, 30, 30];
 /** what: [how many stars at least, how many more on top of what there are already]. The fourth and fifth belong to the army. */
 /** Hitting somebody, with a fist or a bumper, is between the two of them: the police do not come for it. They come for what is below. */
 const PRIVATE = new Set(['brawl', 'down', 'kill', 'ram']);
-export const CRIMES = { theft: [1, 0], officer: [2, 0], shots: [1, 0], rob: [2, 0] };
+export const CRIMES = { theft: [1, 0], officer: [2, 0], shots: [1, 0], rob: [2, 0], base: [4, 0], army: [5, 0] };
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 /** The lock-ups: a barred room against the front wall of every police station. x, z: the middle of the floor; yaw: which way its bars look; out: where one stands afterwards. */
 export const CELL = { w: 3.4, d: 2.7, h: 2.8 };
@@ -16,7 +16,7 @@ export class Law {
   constructor() { this.stars = 0; this.t = 0; this.grab = 0; this.jail = null; this.times = 0; this.killed = 0; this.words = []; this.lines = []; this.cues = []; this.seen = false; this.said = new Set(); }
   #once(id) { if (this.said.has(id)) return false; this.said.add(id); return true; }
   /** Somebody has seen you do it. */
-  crime(what) { if (this.jail) return; if (PRIVATE.has(what)) { if (what === 'kill') { this.killed++; if (this.#once('kill')) this.lines.push(['He does not get up', 4]); } return; } const [least, more] = CRIMES[what] ?? [1, 0], was = this.stars; this.stars = Math.min(MOST, Math.max(least, was + (was ? more : 0))); this.t = 0; if (this.stars > was) this.cues.push(['stars', this.stars]); if (this.#once('first')) this.lines.push(['The police are looking for you. Every star takes a minute to go out. Stay out of their hands', 5]); }
+  crime(what) { if (this.jail) return; if (PRIVATE.has(what)) { if (what === 'kill') { this.killed++; if (this.#once('kill')) this.lines.push(['He does not get up', 4]); } return; } const [least, more] = CRIMES[what] ?? [1, 0], was = this.stars; this.stars = Math.max(least, was, Math.min(MOST, was + (was ? more : 0))); this.t = 0; if (this.stars > was) this.cues.push(['stars', this.stars]); if (this.#once('first')) this.lines.push(['The police are looking for you. Every star takes a minute to go out. Stay out of their hands', 5]); }
   /** All is forgiven, or never happened. */
   clear() { this.stars = 0; this.t = 0; this.grab = 0; }
   /** Seconds until the next star goes out. */

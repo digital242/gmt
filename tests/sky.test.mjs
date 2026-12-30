@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Chute } from '../src/player/chute.js';
 import { FARE, PACK, Skies, Tour } from '../src/story/skies.js';
-import { CEILING, CRAFT, Craft } from '../src/vehicles/craft.js';
+import { CEILING, CRAFT, Craft, JETS } from '../src/vehicles/craft.js';
 import { NAMES, nameOf } from '../src/vehicles/names.js';
 import { parked } from '../src/vehicles/fleet.js';
 import { wrapAngle } from '../src/core/math.js';
@@ -15,7 +15,7 @@ import { SITES } from '../src/world/sites.js';
 
 const col = { floor: (x, z) => lie(x, z), blocked: () => false, add() {}, remove() {}, resolve: () => false }, make = (k, x = 3500, z = -2406, yaw = -Math.PI / 2) => { const c = new Craft(k, col, x, z, yaw); c.driven = true; return c; }, go = (c, s, d = {}) => { let hit = 0; for (let i = 0; i < s * 30; i++) { c.update(1 / 30, { gas: 0, steer: 0, ...d }); hit = Math.max(hit, c.crash); if (hit) break; } return hit; };
 test('five aeroplanes and five helicopters, each with a name, each leaves the ground within the runway, climbs, turns the way it is told', () => {
-  assert.equal(CRAFT.length, 10); const kinds = CRAFT.map((k) => make(k).spec.air); assert.equal(kinds.filter((q) => q === 'plane').length, 5); assert.equal(kinds.filter((q) => q === 'heli').length, 5);
+  assert.equal(CRAFT.length, 15); assert.equal(JETS.length, 6); const kinds = CRAFT.map((k) => make(k).spec.air); assert.equal(kinds.filter((q) => q === 'plane').length, 10); assert.equal(kinds.filter((q) => q === 'heli').length, 5);
   for (const k of CRAFT) { const c = make(k), heli = c.spec.air === 'heli'; assert.ok(nameOf(k), k); let t = 0; while (!c.airborne && t < 30) { go(c, 0.2, { gas: heli ? 0 : 1, up: true }); t += 0.2; } assert.ok(c.airborne && 3500 - c.pos.x < 560, `${k} needs ${3500 - c.pos.x} m`); assert.equal(go(c, 12, { gas: 1, up: true }), 0, k); assert.ok(c.height > 60, `${k} is ${c.height} m up`); const yaw = c.yaw, y = c.pos.y; go(c, 2, { gas: 0.6, steer: 1 }); assert.ok(wrapAngle(c.yaw - yaw) < -0.05, `${k} turns right`); go(c, 60, { gas: 1, up: true }); assert.ok(c.pos.y > y && c.pos.y <= CEILING + 40, `${k} ends at ${c.pos.y}`); }
 });
 test('too slow falls, straight down breaks, and a gentle touch does not', () => {
@@ -31,7 +31,7 @@ test('the round flight clears every roof and the metro, touches down on the runw
 });
 test('the airport stands clear of the roads, and what is parked stands on tar, apart', () => {
   const S = SITES.find((q) => q.id === 'airport'); for (const e of EDGES) for (const q of e.pts) { const x = q.x ?? q[0], z = q.z ?? q[1]; assert.ok(!(Math.abs(x - S.x) < S.w / 2 && Math.abs(z - S.z) < S.d / 2), `road ${x} ${z} in the hall`); }
-  const L = parked().filter((q) => CRAFT.includes(q.kind)); assert.ok(L.length >= 12); assert.equal(new Set(L.map((q) => q.kind)).size, 10); L.forEach((a, i) => L.slice(i + 1).forEach((b) => { const d = Math.hypot(a.x - b.x, a.z - b.z), r = (k) => ({ sampati: 6, pushpak: 10, vimana: 18, gajraj: 32, trishul: 9 })[k] ?? 8; assert.ok(d > r(a.kind) + r(b.kind) + 2, `${a.kind} and ${b.kind} at ${d}`); }));
+  const L = parked().filter((q) => CRAFT.includes(q.kind)); assert.ok(L.length >= 12); assert.equal(new Set(L.map((q) => q.kind)).size, 15); L.forEach((a, i) => L.slice(i + 1).forEach((b) => { const d = Math.hypot(a.x - b.x, a.z - b.z), r = (k) => ({ sampati: 6, pushpak: 10, vimana: 18, gajraj: 32, trishul: 9 })[k] ?? 8; assert.ok(d > r(a.kind) + r(b.kind) + 2, `${a.kind} and ${b.kind} at ${d}`); }));
   for (const [x0, z0, x1, z1] of TAXI) for (const r of STRIPS) assert.ok(Number.isFinite(x0 + z0 + x1 + z1 + r.len)); assert.ok(APRONS.length >= 5);
 });
 test('what he has flown and whether he owns a parachute are kept', () => {

@@ -9,6 +9,7 @@ import { groundHeight, propsIn } from './layout.js';
 import { POSTS } from './metro-plan.js';
 import { lampsIn } from './land-build.js';
 import { ROOMS } from './showroom-plan.js';
+import { BASE_LAMPS } from './base-plan.js';
 import { PLACE_LAMPS } from './sites.js';
 import { LAMPS, LANTERNS, TOWER, ring } from './below-plan.js';
 import { LAMPS2, LANTERNS2 } from './deep-plan.js';
@@ -53,12 +54,15 @@ for (const q of POSTS) posts.push([q.x + q.dx * 2.1, 5.4, q.z + q.dz * 2.1, 2.7,
 /** The tailor's shop and the showroom are lit at any hour: nobody buys black cloth in the dark, nor a white car. */
 const shop = []; { const r = ROOMS.wear; for (const x of [2483.4, 2490.6, 2498.2, 2505.2]) for (const z of [54, 59.4, 64.6]) shop.push([x, r.y + 3.7, z, 3.4, false]); for (const x of [2, 5, 8]) for (const z of [LIBAAS.z0 + 2.2, LIBAAS.z1 - 2.2]) shop.push([LIBAAS.x0 + x, LIBAAS.y + 2.75, z, 1.9, false]); const m = ROOMS.motors; for (const x of [2455.6, 2462.4, 2469, 2475.8]) for (const z of [54.4, 60.4, 66.4]) shop.push([x, m.y + 4.1, z, 3.9, false]); }
 /** The lamps of the streets round about: worked out again whenever you have gone a little way. */
-const round = { x: 1e9, z: 1e9, list: [] }; function nearby(at) { if (Math.abs(at.x - round.x) + Math.abs(at.z - round.z) > 12) { round.x = at.x; round.z = at.z; const ci = Math.floor(at.x / 40), cj = Math.floor(at.z / 40); round.list = posts.filter((q) => Math.abs(q[0] - at.x) < 48 && Math.abs(q[2] - at.z) < 48); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of lampsIn(ci + i, cj + j)) round.list.push([q.x + q.dx * 2.1, q.y + (q.small ? 3.9 : 5.4), q.z + q.dz * 2.1, q.small ? 2 : 2.7, true]); } return round.list; }
+/** Lamps that somebody has driven into. */
+export const DARK = new Set();
+const lit = (L) => (DARK.size ? L.filter((q) => { for (const d of DARK) if (Math.abs(d.x - q[0]) < 2.6 && Math.abs(d.z - q[2]) < 2.6) return false; return true; }) : L);
+const round = { x: 1e9, z: 1e9, list: [] }; function nearby(at) { if (Math.abs(at.x - round.x) + Math.abs(at.z - round.z) > 12) { round.x = at.x; round.z = at.z; const ci = Math.floor(at.x / 40), cj = Math.floor(at.z / 40); round.list = posts.filter((q) => Math.abs(q[0] - at.x) < 48 && Math.abs(q[2] - at.z) < 48); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of lampsIn(ci + i, cj + j)) round.list.push([q.x + q.dx * 2.1, q.y + (q.small ? 3.9 : 5.4), q.z + q.dz * 2.1, q.small ? 2 : 2.7, true]); } return lit(round.list); }
 /** The street lamps near here: [x, y, z, how strong, whether it goes out by day]. */
 export const lampsNear = (at) => nearby(at).filter((q) => q[4]);
 /** Choose them. night: 0..1. Indoors they burn all day; in the street they only count once the sun has gone. */
 export function burn(at, night, era) {
-  const list = [...(era ? estateLamps() : []), ...(era ? PLACE_LAMPS.filter((q) => Math.abs(q[0] - at.x) < 32 && Math.abs(q[2] - at.z) < 32 && (!q[4] || night > 0.02)).map(([x, y, z, k, street, s]) => [x, y + Math.max(0, groundHeight(s.x, s.z)), z, k, street]) : []), ...(era ? shop : []), ...(night > 0.02 ? nearby(at) : [])].map((q) => ({ q, d: Math.hypot(q[0] - at.x, (q[1] - at.y) * 2.2, q[2] - at.z) })).filter((q) => q.d < 30).sort((a, b) => a.d - b.d).slice(0, NEAR), v = LIGHT.yard.value;
+  const list = [...(era ? estateLamps() : []), ...(era ? [...PLACE_LAMPS, ...(at.x > 4900 ? BASE_LAMPS : [])].filter((q) => Math.abs(q[0] - at.x) < 32 && Math.abs(q[2] - at.z) < 32 && (!q[4] || night > 0.02)).map(([x, y, z, k, street, s]) => [x, y + Math.max(0, groundHeight(s.x, s.z)), z, k, street]) : []), ...(era ? shop : []), ...(night > 0.02 ? nearby(at) : [])].map((q) => ({ q, d: Math.hypot(q[0] - at.x, (q[1] - at.y) * 2.2, q[2] - at.z) })).filter((q) => q.d < 30).sort((a, b) => a.d - b.d).slice(0, NEAR), v = LIGHT.yard.value;
   LIGHT.yardOn.value = list.length; const edge = list.length === NEAR ? Math.max(12, list[NEAR - 1].d) : 30; v.forEach((o, i) => { const l = list[i]; if (!l) return o.set(0, -999, 0, 0); const [x, y, z, k, street] = l.q; o.set(x, y, z, k * (street ? night : 0.42 + night * 0.58) * Math.min(1, (edge - l.d) / 4 + (i < NEAR - 1 ? 0.12 : 0))); });
 }
 

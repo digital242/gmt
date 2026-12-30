@@ -14,6 +14,7 @@ import { dressUp } from './custom.js';
 import { PLAIN } from '../story/tune.js';
 import { FLEET, NOW, ROOMS } from '../world/showroom-plan.js';
 import { BAY, atHome, inShed } from '../world/bays.js';
+import { groundHeight } from '../world/layout.js';
 
 const KIND = (k) => ({ boat: Launch, makara: Yacht })[k] ?? (SPEC[k].air ? Craft : Vehicle), PARK = { car: [31.5, 43.6, Math.PI], bike: [31.1, 48.6, Math.PI - 0.5] }, GEARS = { car: [0, 5.5, 10, 15, 21, 34], bike: [0, 5.5, 10, 16, 23, 34], rickshaw: [0, 3.5, 6.5, 10, 13.5], wagon: [0, 4.5, 8, 12, 16], van: [0, 4.5, 8, 12, 15], bus: [0, 3.5, 6.5, 10, 15], boat: [0, 7, 13], super: [0, 15, 25, 36, 47, 58, 70], scooter: [0, 5, 9.5, 13.5], vintage: [0, 4.5, 8.5, 12, 15.5] }, GRIP = { L: new THREE.Vector3(0.33, 0.185, -0.215), R: new THREE.Vector3(-0.33, 0.185, -0.215) };
 
@@ -29,12 +30,18 @@ export class Garage {
   /** Bring the ones near here to life, one or two a frame, and put far ones away. A moved one is remembered. */
   around(p, near = 95) {
     this.eye = p; if (!this.out) return; let made = 0; for (const s of [...this.street, ...this.fine]) {
-      const v = s.v, d = Math.hypot((v?.pos.x ?? s.x) - p.x, (v?.pos.z ?? s.z) - p.z);
-      if (!v && d < (SPEC[s.kind].far ?? (inShed({ x: s.x, y: 0, z: s.z }) ? 44 : near)) && made < (d < 30 ? 9 : 1)) { made++; const q = (s.v = new (KIND(s.kind))(s.kind, this.col, s.x, s.z, s.yaw, `${s.kind}:${s.i}`)); q.home = s; q.model = this.#model(s); q.model.root.visible = true; this.list.push(q); }
-      else if (v && d > (v.spec.far ?? near) + 25 && v !== this.ride && !v.moving && !v.airborne) { Object.assign(s, { x: v.pos.x, z: v.pos.z, yaw: v.yaw, v: null }); v.block(false); v.model.root.visible = false; this.spare.push([s.kind, s.k, v.model]); this.list.splice(this.list.indexOf(v), 1); }
+      const v = s.v, d = Math.hypot((v?.pos.x ?? s.x) - p.x, (v?.pos.z ?? s.z) - p.z); if (s.near) this.#stand(s);
+      if (!v && d < (s.near ?? SPEC[s.kind].far ?? (inShed({ x: s.x, y: 0, z: s.z }) ? 44 : near)) && made < (d < 30 ? 9 : 1)) { made++; this.#stand(s, true); const q = (s.v = new (KIND(s.kind))(s.kind, this.col, s.x, s.z, s.yaw, `${s.kind}:${s.i}`)); q.home = s; q.model = this.#model(s); q.model.root.visible = true; this.list.push(q); }
+      else if (v && d > (s.near ?? v.spec.far ?? near) + 25 && v !== this.ride && !v.moving && !v.airborne && !(s.near && v.broken)) { Object.assign(s, { x: v.pos.x, z: v.pos.z, yaw: v.yaw, v: null }); v.block(false); v.model.root.visible = false; this.spare.push([s.kind, s.k, v.model]); this.list.splice(this.list.indexOf(v), 1); }
       else if (v && !v.driven && d < 40 && !v.set) { v.set = true; v.settle(0.45); }
     }
   }
+  /** One of a long row, too far away to be more than a picture: something solid in its place all the same. gone: it comes to life. */
+  #stand(s, gone) { const key = `row:${s.i}`; if (s.v || gone) { if (s.solid) { this.col.remove(key); s.solid = null; } return; } const o = s.solid; if (o && o.x === s.x && o.z === s.z && o.yaw === s.yaw) return; s.solid = { x: s.x, z: s.z, yaw: s.yaw }; const S = Math.sin(s.yaw), C = Math.cos(s.yaw), y = groundHeight(s.x, s.z); this.col.add(key, SPEC[s.kind].boxes.map(([a, r, h]) => ({ x0: s.x + S * a - r, x1: s.x + S * a + r, z0: s.z + C * a - r, z1: s.z + C * a + r, y0: y - 0.5, y1: y + h, soft: true, sheer: true }))); }
+  /** The rows of the base, for whoever draws them. */
+  get rows() { return this.street.filter((s) => s.near); }
+  /** Something went off here: whatever of the rows stood too close is real from now on. */
+  rouse(x, z, r) { for (const s of this.street) if (s.near && !s.v && Math.hypot(s.x - x, s.z - z) < r) { this.#stand(s, true); this.live(s); } }
   /** Bring one to life now, wherever it was left. */
   live(s) { if (s.v) return s.v; const q = (s.v = new (KIND(s.kind))(s.kind, this.col, s.x, s.z, s.yaw, `own:${s.id}`)); q.home = s; q.set = true; q.model = this.#model(s); q.model.root.visible = this.out; if (!this.out) q.block(false); this.list.push(q); return q; }
   /** Which of the fine ones are his, and which still stand where they are sold. at: where his own were left. */
@@ -57,7 +64,7 @@ export class Garage {
   /** They exist once Viraj is grown. Wherever they were left is where they stay. */
   era(e) { this.out = !!e; for (const v of this.list) { v.model.root.visible = this.out; if (this.out && !v.moving) v.settle(); else v.block(false); } }
   /** The ground they stand on may have been rebuilt or streamed back in. */
-  nearest(p) { let best = null, d = Infinity; if (this.out) for (const v of this.list) { if ((v.guest && !v.open) || v.home?.stock || v.moving) continue; const q = v.near(p) * (v.home ? 1.05 : 1); if (q < d) { d = q; best = v; } } return best; }
+  nearest(p) { let best = null, d = Infinity; if (this.out) for (const v of this.list) { if ((v.guest && !v.open) || v.home?.stock || v.moving || v.broken) continue; const q = v.near(p) * (v.home ? 1.05 : 1); if (q < d) { d = q; best = v; } } return best; }
 
   // ---- the garage of the haveli: hall is true while its shutters are up
   hall = false; roll = null; stowing = [];

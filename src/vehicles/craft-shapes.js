@@ -11,6 +11,7 @@ SEATS.pushpak = { hip: [0.36, 1.7, 5.3], helm: [0.36, 1.92, 5.9], tilt: 0.5, fee
 SEATS.vimana = { hip: [0.5, 3.5, 13.3], helm: [0.5, 3.75, 13.95], tilt: 0.5, feet: [3.2, 14] }; SEATS['vimana beside'] = { hip: [-0.5, 3.5, 13.3], feet: [3.2, 14] };
 SEATS.gajraj = { hip: [0.7, 7.7, 20], helm: [0.7, 7.95, 20.65], tilt: 0.5, feet: [7.4, 20.7] }; SEATS['gajraj beside'] = { hip: [-0.7, 7.7, 20], feet: [7.4, 20.7] };
 SEATS.trishul = { hip: [0, 1.62, 3], helm: [0, 1.86, 3.56], tilt: 0.7, feet: [1.36, 3.7] };
+for (const n of ['shyen', 'ulka', 'vetaal', 'rakshak', 'chhaya']) SEATS[n] = SEATS.trishul;
 SEATS.bhramar = { hip: [0.3, 1.02, 0.05], helm: [0.3, 1.2, 0.6], tilt: 0.7, feet: [0.72, 0.8] }; SEATS['bhramar beside'] = { hip: [-0.3, 1.02, 0.05], feet: [0.72, 0.8] };
 for (const n of ['hansa', 'sanjeevani', 'chakra']) { SEATS[n] = { hip: [0.42, 1.36, 1.9], helm: [0.42, 1.55, 2.5], tilt: 0.7, feet: [1.02, 2.66] }; SEATS[`${n} beside`] = { hip: [-0.42, 1.36, 1.9], feet: [1.02, 2.66] }; }
 SEATS.rudra = { hip: [0, 2.06, 1.3], helm: [0, 2.26, 1.86], tilt: 0.75, feet: [1.8, 2] }; SEATS['rudra beside'] = { hip: [0, 1.36, 2.75], feet: [1.1, 3.4] };
@@ -28,8 +29,8 @@ const MAKE = {
   pushpak: (k) => ({ a: [0x1c2430, 0x7a1c2a][k % 2], extra: () => titles('UDANKHATOLA', 2.2, 0.25, 0.86, 2.56, 1.2, '#1c2430', 0.5) }),
   vimana: (k) => { const q = LIVERY[k % 4]; return { a: q.a, b: q.b, extra: () => titles(q.name, 9, 1, 1.72, 4.86, 4, ink(q.a), 0.5) }; },
   gajraj: () => ({ extra: () => [1, -1].flatMap((q) => [place(logo(15, false), q * 2.99, 7.25, 5.5, (q * Math.PI) / 2), place(logo(4.6, true), q * 0.47, 11.6, -19.4, (q * Math.PI) / 2)]) }),
-  trishul: () => ({}), bhramar: (k) => ({ a: [0x8a9096, 0xd8a020, 0x2a6a5a][k % 3], spin: [0, 2.88, -0.35, 4.1, true] }),
-  hansa: (k) => (k % 2 ? copter(0x1a1c21, 0xb8923a, 'HANSA', '#d8b050') : copter(WHITE, 0x8a1c2a, 'HANSA', '#8a1c2a')), sanjeevani: () => copter(0xf6f4ee, 0xf07818, 'AMBULANCE', '#d8541a', star), chakra: () => copter(0x1c2c58, 0xf0f0ec, 'POLICE', '#ffffff'),
+  trishul: () => ({}), shyen: () => ({}), ulka: () => ({}), vetaal: () => ({}), rakshak: () => ({}), chhaya: () => ({}), bhramar: (k) => ({ a: [0x8a9096, 0xd8a020, 0x2a6a5a][k % 3], spin: [0, 2.88, -0.35, 4.1, true] }),
+  hansa: (k) => (k === 2 ? copter(0x5a6446, 0x343b28, 'ARMY', '#d8d4b8') : k % 2 ? copter(0x1a1c21, 0xb8923a, 'HANSA', '#d8b050') : copter(WHITE, 0x8a1c2a, 'HANSA', '#8a1c2a')), sanjeevani: () => copter(0xf6f4ee, 0xf07818, 'AMBULANCE', '#d8541a', star), chakra: () => copter(0x1c2c58, 0xf0f0ec, 'POLICE', '#ffffff'),
   rudra: () => ({ spin: [0, 4.24, -0.5, 6.6, true] }),
 };
 const FLAT = /glass|visor|lamp|red|led/; let blurs = null; const blur = () => (blurs ??= new THREE.MeshBasicMaterial({ color: 0x20242a, transparent: true, opacity: 0.17, depthWrite: false, side: THREE.DoubleSide }));

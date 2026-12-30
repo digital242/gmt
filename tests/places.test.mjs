@@ -1,4 +1,5 @@
 // The famous places, and the people whose lives go on in them.
+import { GUARDS } from '../src/world/base-plan.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CollisionWorld } from '../src/world/collision.js';
@@ -43,7 +44,7 @@ test('people who work somewhere: they stand at it in their hours, go home by the
   let road = 0, n = 0; for (let i = 0; i < 60 * 150; i++) { C.update(H, w(16)); if (i % 20 === 0) for (const q of C.list) if (q.step === 'leave') { n++; if (roadAt(q.pos.x, q.pos.z).gap < -0.5) road++; } } assert.ok(n > 20, 'they walked'); assert.ok(road / n < 0.5, `${road} of ${n} in the road`); assert.equal(C.list.filter((q) => KIDS.has(q.kind)).length, 0, 'nobody left at school at four'); for (let i = 0; i < 60; i++) C.update(H, w(7.5)); assert.ok(C.list.some((q) => q.step === 'come') || C.list.length > 3, 'and in the morning they are back'); assert.ok(doorsNear(pos, 70).length > 3); assert.ok(footway({ x: 2450, z: 30 }, { x: 2600, z: 120 }).length > 4);
 });
 test('the police are awake at any hour, the soldiers change guard, and everybody at the station is where they should be', () => {
-  for (const c of CIVIC.filter((q) => q.kind === 'police')) for (let h = 0.5; h < 24; h++) assert.ok((make(c.x, c.z)[1].posts ?? []).some((p) => /police/.test(p.role) && about(p.hours[0], p.hours[1], h)), `${c.name} at ${h}`); const { posts } = round({ x: 4931, z: -1000 }, 30); for (let h = 0.5; h < 24; h++) assert.equal(posts.filter(([, p]) => p.role === 'soldier' && Math.abs(p.x - 4931) < 1 && about(p.hours[0], p.hours[1], h)).length, 2, `the gate at ${h}`);
+  for (const c of CIVIC.filter((q) => q.kind === 'police')) for (let h = 0.5; h < 24; h++) assert.ok((make(c.x, c.z)[1].posts ?? []).some((p) => /police/.test(p.role) && about(p.hours[0], p.hours[1], h)), `${c.name} at ${h}`); assert.ok(GUARDS.filter((g) => Math.hypot(g.x - 4954, g.z + 1000) < 20 && !g.up).length >= 4, 'somebody at the gate of the base, always');
   for (const q of SITES) { const { col, posts: P } = round(q), C = new Citizens(col); for (const h of [6, 8.5, 12.5, 17.5, 21, 0.5]) { C.clear(); for (let i = 0; i < 100; i++) C.update(H, { pos: { x: q.x, y: 0, z: q.z }, cam: { x: q.x, z: q.z, fx: 0, fz: 1 }, hour: h, wet: 0, posts: () => P, movers: [] }); assert.ok(C.list.length > 0 || (OPEN[q.kind] && !about(...OPEN[q.kind], h)) || ((h < 4 || h > 20) && (HOLY.includes(q) || q.kind === 'hotel')), `nobody at ${q.name} at ${h}`); } for (const [, p] of P) { assert.ok(ROLES[p.role], p.role); if (siteAt(p.x, p.z) !== q || p.seat) continue; const f = Math.max(col.floor(p.x, p.z, 0.15, p.y + 0.5), groundHeight(p.x, p.z, 0, 1)); assert.ok(Math.abs(f - p.y) < 0.3, `${p.role} at ${q.name} stands ${(p.y - f).toFixed(2)} above the floor ${JSON.stringify(into(q, p.x, p.z))}`); } }
 });
 test('families keep together, and the street empties at night', () => {

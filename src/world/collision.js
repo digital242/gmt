@@ -30,6 +30,9 @@ export class CollisionWorld {
     this.owners.delete(owner);
   }
 
+  /** One box and no more. */
+  drop(b) { for (let i = Math.floor(b.x0 / G); i <= Math.floor(b.x1 / G); i++) for (let j = Math.floor(b.z0 / G); j <= Math.floor(b.z1 / G); j++) { const c = this.cells.get(i * 65536 + j), k = c?.indexOf(b) ?? -1; if (k >= 0) c.splice(k, 1); } }
+
   query(x0, x1, z0, z1, out = [], map = this.cells) {
     out.length = 0;
     for (let i = Math.floor(x0 / G); i <= Math.floor(x1 / G); i++) for (let j = Math.floor(z0 / G); j <= Math.floor(z1 / G); j++) {
@@ -133,7 +136,7 @@ export class CollisionWorld {
   }
 }
 const tmpA = [], tmpB = [], tmpC = [], tmpD = [], FACES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-const circleHits = (b, x, z, r) => { const o = b.o; if (o) { const X = (x - o.x) * o.c - (z - o.z) * o.s, Z = (x - o.x) * o.s + (z - o.z) * o.c, dx = X - Math.max(o.x0, Math.min(X, o.x1)), dz = Z - Math.max(o.z0, Math.min(Z, o.z1)); return dx * dx + dz * dz < r * r; } const dx = x - Math.max(b.x0, Math.min(x, b.x1)), dz = z - Math.max(b.z0, Math.min(z, b.z1)); return dx * dx + dz * dz < r * r; };
+export const circleHits = (b, x, z, r) => { const o = b.o; if (o) { const X = (x - o.x) * o.c - (z - o.z) * o.s, Z = (x - o.x) * o.s + (z - o.z) * o.c, dx = X - Math.max(o.x0, Math.min(X, o.x1)), dz = Z - Math.max(o.z0, Math.min(Z, o.z1)); return dx * dx + dz * dz < r * r; } const dx = x - Math.max(b.x0, Math.min(x, b.x1)), dz = z - Math.max(b.z0, Math.min(z, b.z1)); return dx * dx + dz * dz < r * r; };
 /** Out of a turned box, by the shortest way. */
 const push = { x: 0, z: 0 };
 function askew(o, p, r) {

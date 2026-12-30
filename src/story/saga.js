@@ -43,6 +43,8 @@ export class Saga {
     if (q.done(w, this)) { this.i++; this.begun = false; this.won = false; if (q.end) this.words.push(...q.end); this.cues.push('step'); if (q.after) this.cues.push(q.after); }
   }
   goal(w) { const q = this.step; if (!this.on || !q || !this.begun) return null; return { head: q.head, sub: q.sub(w), at: q.at(w) ?? null }; }
+  /** He has been seen coming home: the first step is behind him. */
+  arrived() { if (this.i > 0) return; this.i = 1; this.begun = this.won = false; this.words = []; this.cues.push(['chapter', STEPS[0].chapter]); }
   save() { return { on: this.on, i: this.i, n: this.n }; }
   /** A fight that was going on begins again: nobody is left standing half beaten in a saved game. */
   load(q) { this.on = !!q?.on; this.i = Math.max(0, Math.min(STEPS.length, Math.floor(+q?.i || 0))); this.n = +q?.n || 0; this.begun = false; this.won = false; this.words = []; this.lines = []; this.cues = []; this.woken = true; }

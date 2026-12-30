@@ -12,6 +12,7 @@ import { turnBox } from './collision.js';
 import { gridCovers } from './covers.js';
 import { buildLand, country, soil } from './land-build.js';
 import { MAKERS } from './makers.js';
+import { brittle } from './brittle.js';
 import { rails } from './rail-build.js';
 import { buildMetro, facade, flats, lamp, office } from './metro-build.js';
 import { plotsIn } from './atlas.js';
@@ -256,7 +257,9 @@ export function tree(out, x, y, z, rng, k = 1) { // neem
   }
 }
 
-export function prop(out, { type, x, z, yaw, seed, y = groundHeight(x, z) }, era) {
+const FRAIL = { lamp: { h: 3.7 }, stall: { h: 2.5 }, cart: { h: 1.5 } };
+export function prop(out, p, era) { if (era && FRAIL[p.type]) brittle(out, p.type, FRAIL[p.type], () => propOf(out, p, era)); else propOf(out, p, era); }
+function propOf(out, { type, x, z, yaw, seed, y = groundHeight(x, z) }, era) {
   const D = out.detail, rng = makeRng(seed, 3 + era, 13), C = Math.cos(yaw), Sn = Math.sin(yaw), P = (a, b, c) => [x + a * C + c * Sn, y + b, z - a * Sn + c * C];
   // Rotated box from local half-extents.
   const rb = (m, a0, b0, c0, a1, b1, c1, hex, ao = 0.75) => {

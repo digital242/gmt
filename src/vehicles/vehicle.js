@@ -1,4 +1,6 @@
 // One car and one motorbike. Forgiving arcade handling on the real collision world. Pure logic: no rendering, no DOM.
+import { smash } from '../world/brittle.js';
+import { massOf } from './crash.js';
 import { clamp, damp, wrapAngle } from '../core/math.js';
 import { BIKES } from './bike-data.js';
 import { CARS } from './car-data.js';
@@ -101,7 +103,7 @@ export class Vehicle {
   #push() {
     const S = this.spec, hi = this.pos.y + S.high;
     for (const [a, r] of S.discs) { // two wheels can take a flight of steps
-      const c = this.at(a), q = { ...c }, lo = (S.climb ? Math.max(this.pos.y, this.col.floor(c.x, c.z, 0.2, this.pos.y + S.low + Math.abs(a) * S.climb)) : this.pos.y) + S.low; if (!this.col.resolve(q, r, Math.min(lo, this.pos.y + S.low), hi, null, true)) continue; const dx = q.x - c.x, dz = q.z - c.z, d = Math.hypot(dx, dz); if (d < 1e-5) continue;
+      const c = this.at(a), q = { ...c }, lo = (S.climb ? Math.max(this.pos.y, this.col.floor(c.x, c.z, 0.2, this.pos.y + S.low + Math.abs(a) * S.climb)) : this.pos.y) + S.low; if (!S.boat && !S.alive) { const l = smash(this.col, c.x, c.z, r + 0.05, this.pos.y + S.low, hi, this.vel.x, this.vel.z, S.tank ? 40000 : massOf(this), S.wheels === 2); if (l) { const v = Math.hypot(this.vel.x, this.vel.z) || 1, k = Math.max(0.2, 1 - l / v); this.vel.x *= k; this.vel.z *= k; this.whirl = clamp(this.whirl + (Math.random() - 0.5) * l * 0.35, -3, 3); this.hit = Math.max(this.hit, S.tank ? 0.6 : 1.4 + l * 2.2); } } if (!this.col.resolve(q, r, Math.min(lo, this.pos.y + S.low), hi, null, true)) continue; const dx = q.x - c.x, dz = q.z - c.z, d = Math.hypot(dx, dz); if (d < 1e-5) continue;
       const s = Math.sin(this.yaw), k = Math.cos(this.yaw); this.pos.x += dx; this.pos.z += dz; this.yaw = wrapAngle(this.yaw + clamp(((dx * k - dz * s) * a) / (a * a + 1.4), -0.06, 0.06)); // a glancing blow turns you along the wall
       const nx = dx / d, nz = dz / d, into = this.vel.x * nx + this.vel.z * nz; if (into < 0) { this.vel.x -= nx * into * 1.12; this.vel.z -= nz * into * 1.12; if (into < -4) this.whirl = clamp(this.whirl + ((nx * k - nz * s) * a * -into) * 0.09, -4, 4); this.hit = Math.max(this.hit, -into); }
     }

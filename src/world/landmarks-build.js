@@ -1,5 +1,6 @@
 // The famous places, drawn: the temples, the mosques and the churches, the grand hotel, the stone gate by the harbour, the
 // station, the promenade along the sea road, and what stands on the beach. Each building is drawn in the frame of its own plot.
+import { brittle } from './brittle.js';
 import { hash2, makeRng } from '../core/math.js';
 import { EDGES, along, ashore, cityAt, roadAt, shore } from './atlas.js';
 import { Batch, Wall } from './batch.js';
@@ -33,7 +34,8 @@ export class Site {
   gable(x0, x1, z0, z1, y, rise, hex, wall) { const n = (x1 - x0) / 2, l = Math.hypot(n, rise), m = (x0 + x1) / 2, e = 0.5; for (const s of [-1, 1]) { const o = s < 0 ? x0 - e : x1 + e, d = y - (rise / n) * e, q = [[o, d, z1 + e], [o, d, z0 - e], [m, y + rise, z0 - e], [m, y + rise, z1 + e]]; this.S.poly('tin', s > 0 ? q : [...q].reverse(), [(s * rise) / l, n / l, 0], hex); this.S.poly('tin', s > 0 ? [...q].reverse().map((p) => [p[0], p[1] - 0.12, p[2]]) : q.map((p) => [p[0], p[1] - 0.12, p[2]]), [(-s * rise) / l, -n / l, 0], mul(hex, 0.6)); } for (const [z, s] of [[z0, -1], [z1, 1]]) { const q = [[x0, y, z], [x1, y, z], [m, y + rise, z]]; this.S.poly('plaster', s > 0 ? q : [...q].reverse(), [0, 0, s], wall); this.S.poly('plaster', s > 0 ? [...q].reverse().map((p) => [p[0], p[1], p[2] - 0.05]) : q.map((p) => [p[0], p[1], p[2] + 0.05]), [0, 0, -s], wall); } }
   sign(text, at, w, h, bg, fg, n = [0, 1]) { this.out.signs.push({ text, at, n, w, h, bg, fg, lit: true }); }
   bench(x, z, along = true) { const a = along ? [0.9, 0.24] : [0.24, 0.9]; this.block('wood', x - a[0], 0.52, z - a[1], x + a[0], 0.6, z + a[1], 0x8a5a34, { fine: true, skip: '' }); for (const s of [-0.75, 0.75]) this.D.box('slab', x + (along ? s - 0.08 : -0.2), G, z + (along ? -0.2 : s - 0.08), x + (along ? s + 0.08 : 0.2), 0.52, z + (along ? 0.2 : s + 0.08), GREY); }
-  lamp(x, z, h = 4.2) { this.D.rod('dark', [x, G, z], [x, h, z], 0.06, 0x2f3230, 7); this.D.lathe('dark', x, G, z, [[0.2, 0], [0.2, 0.2], [0.09, 0.5]], 0x2f3230, 8); this.D.lathe('beam', x, h, z, [[0.05, 0], [0.2, 0.12], [0.22, 0.34], [0.03, 0.52]], 0xffd8a0, 10); this.solid(x - 0.1, G - 1, z - 0.1, x + 0.1, h, z + 0.1, true); }
+  lamp(x, z, h = 4.2) { brittle(this.out, 'lamp', { h: h + 0.5 }, () => this.#lamp(x, z, h)); }
+  #lamp(x, z, h) { this.D.rod('dark', [x, G, z], [x, h, z], 0.06, 0x2f3230, 7); this.D.lathe('dark', x, G, z, [[0.2, 0], [0.2, 0.2], [0.09, 0.5]], 0x2f3230, 8); this.D.lathe('beam', x, h, z, [[0.05, 0], [0.2, 0.12], [0.22, 0.34], [0.03, 0.52]], 0xffd8a0, 10); this.solid(x - 0.1, G - 1, z - 0.1, x + 0.1, h, z + 0.1, true); }
   diya(x, y, z, k = 1) { this.D.lathe('clay', x, y, z, [[0.02, 0], [0.07 * k, 0.03], [0.09 * k, 0.06]], 0x9a4a26, 8); this.D.lathe('beam', x, y + 0.05 * k, z, [[0.02 * k, 0], [0.03 * k, 0.04 * k], [0.004, 0.13 * k]], 0xffa030, 6); }
   /** Somebody who belongs here. role: see roles.js. hours: from when till when. */
   post(role, x, z, yaw, hours, o = {}) { (this.out.posts ??= []).push({ role, x, z, y: o.y ?? G, yaw, hours, ...o }); }

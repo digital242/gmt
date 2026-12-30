@@ -21,6 +21,8 @@ A third-person, story-driven open world, built in phases on one persistent map. 
 | 12, the new game | A new name, story and face: the first screen, one wait at the start with a rev counter, how-to-play cards, a new pause menu, map and phone layout; the story of the empire in eighteen steps; six businesses to buy, improve and collect from; the family garage where any vehicle of his can be painted and tuned; uneven streets; motion blur at speed; animals sculpted after real breeds |
 | 12, the circuit and the telephone | The Kharghar Circuit with walls, pits, stands and a start bridge; races of two laps against five of twelve rich drivers, with a ranking on the screen; petrol in every tank and six pumps; and a telephone version of its own: lighter bodies, half the drawing, new buttons with pictures, push the stick further to run, two fingers to zoom, bigger or mirrored buttons, a buzz when something hits |
 | 14, first half: flying | Kharghar airport from the inside: check-in, security, a waiting hall, gates, three shops, a belt with bags, passengers and crew; taxiways and stands with airliners of invented airlines; five aeroplanes and five helicopters to fly, all in the same open world, from behind or from the pilot's seat; a real airliner on its rounds; a round flight as a passenger; a parachute |
+| 14, second half: the army | A military base in the desert with a wire, ten towers, a ring of round shelters, a radar, barracks and a bunker; soldiers who warn once and then shoot, take cover, throw grenades and leave their guns; seven special weapons no shop sells; fifteen jets of six kinds, six helicopters, thirty four-track tanks and thirty trucks, all of which can be taken; a machine gun and homing missiles on every jet and gunship; four and five stars, with squads and a helicopter that hunts him; ten weapons at a time, chosen from a ring; every weapon made again in Blender |
+| Opening, and things that break | The story begins in a cab: Viraj practises what to say, the driver overhears him, and Rahim pays the fare outside the boarded-up garage. Lamps, road signs, traffic lights, stalls and the army's wire shear off when a car is fast enough, fall the way a stick falls, go dark, and cost the car speed and paint |
 
 The chapters before phase 12 (childhood, the city under the stepwell, the father in the tower) are no longer in the game. Their code is still here behind `?old`, because the tests of fighting, saving and driving walk through it.
 
@@ -81,6 +83,8 @@ Open the address it prints. `npm run build` writes the finished game to `dist`, 
 | Dodge, while enemies are near | Space (hold Shift to jump instead) | A | Dodge |
 | Take a man down from behind | Crouch behind him, then E | B, then X | Crouch, then the gold button |
 | With a gun: aim, fire, load, next weapon, put it away | Right click, left click, R, Z, 1 | LB, X, RB, D-pad right, D-pad left | Guard, Hit, Weapon |
+| All his weapons: hold, lean towards one, let go | Z (a short press: the next one) | D-pad right, right stick | Weapon, then tap one |
+| In the tank, the jet, the gunship: main gun or guns; machine gun or missile (it locks on to what is in front of him, and follows it) | Left click; right click | X; LB | Hit |
 | Lock on | R, Tab or middle click | RB | |
 | Drive: go, then brake and reverse | W, S | RT, LT | Push up, pull down |
 | Drive: steer | A, D | Left stick | Push sideways |
