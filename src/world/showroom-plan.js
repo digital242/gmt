@@ -24,7 +24,7 @@ export const FLEET = [
   { id: 'shola', kind: 'super', k: 5, name: 'Shola', what: 'Super bike', price: 4200, from: 'cycles', x: 2461.5, z: 25.2, yaw: 0.4 },
   { id: 'vajra', kind: 'super', k: 4, name: 'Vajra', what: 'Super bike', price: 5500, from: 'cycles', x: 2475.3, z: 25.2, yaw: -0.4 },
   { id: 'maharaja', kind: 'vintage', k: 1, name: 'Maharaja', what: 'Vintage car', price: 7500, from: 'motors', x: 2454.1, z: 53.7, yaw: Math.PI / 2 },
-  ...SPORTS.filter((q) => q.id !== 'agni').map((q, i) => ({ id: q.id, kind: q.id, k: 0, name: q.name, what: q.what, price: q.price, from: 'motors', ...BAYS[i + 1] })), { id: 'agni', kind: 'agni', k: 0, name: 'Agni', what: 'Racing car', price: SPORTS.at(-1).price, from: 'motors', x: 2465.7, z: 60.9, yaw: Math.PI },
+  ...SPORTS.filter((q) => !q.solo).map((q, i) => ({ id: q.id, kind: q.id, k: 0, name: q.name, what: q.what, price: q.price, from: 'motors', ...BAYS[i + 1] })), ...SPORTS.filter((q) => q.solo).map((q, i) => ({ id: q.id, kind: q.id, k: 0, name: q.name, what: q.what, price: q.price, from: 'motors', x: i % 2 ? 2467.3 : 2464.1, z: i < 2 ? 61.2 : 55.3, yaw: Math.PI })),
   { id: 'titli', kind: 'scooter', k: 0, name: 'Titli', what: 'Scooter', from: 'iqbal', x: 26.8, z: 38.2, yaw: -Math.PI / 2 + 0.35 },
   { id: 'nawab', kind: 'vintage', k: 0, name: 'Nawab', what: 'Vintage car', from: 'begum', x: -35.4, z: 60, yaw: 0 },
   { id: 'naagin', kind: 'super', k: 1, name: 'Naagin', what: 'Super bike', from: 'race', x: BOOK.x + 3.4, z: BOOK.z - 1.2, yaw: Math.PI },

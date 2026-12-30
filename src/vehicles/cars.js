@@ -11,7 +11,10 @@ import { wear } from './emblem.js';
 
 /** How near one must be for every part of it to be drawn. */
 const CLOSE = lite.on ? lite.near.car : 9, file = (id) => `car_${id}`;
-export const fetchCar = (id) => fetchShape(file(id)), carHere = (id) => !!shapeOf(file(id));
+/** The four formula cars share one file. */
+const FORMULA = new Set(SPORTS.filter((q) => q.solo).map((q) => q.id)), picked = new Map();
+const shapeOfCar = (id) => { if (!FORMULA.has(id)) return shapeOf(file(id)); const F = shapeOf('formula'); if (F && !picked.has(id)) picked.set(id, Object.fromEntries(Object.entries(F).filter(([k]) => k.startsWith(`${id}-`)).map(([k, v]) => [k.slice(id.length + 1), v]))); return picked.get(id); };
+export const fetchCar = (id) => (FORMULA.has(id) ? fetchShape('formula').then(() => shapeOfCar(id)) : fetchShape(file(id))), carHere = (id) => !!shapeOfCar(id);
 /** Which body a kind of car has. */
 export const bodyOf = (kind) => BODIES[kind]?.car ?? (CARS[kind] ? kind : null);
 const steering = (R) => { const s = new Sculpt(); s.ring('dark', [0, 0, 0], R, 0.015, 0x17171a, 28); for (const a of [0.1, Math.PI - 0.1, -Math.PI / 2]) s.rod('chrome', [0, 0, 0.02], [Math.cos(a) * R, Math.sin(a) * R, 0], 0.011, 0x4a4a4e, 6); s.rod('dark', [0, 0, -0.01], [0, 0, 0.06], 0.045, 0x1a1a1c, 12); return build(s); };
@@ -34,7 +37,7 @@ export function makeCar(id, coat, { lo = null, plate = null, name = '', skin = n
   model.detail = (d) => { const c = d < (model.close ? CLOSE + 2 : CLOSE); if (lo !== null || c === model.close || !model.ready) return; model.close = c; for (const o of near) o.visible = c; for (const o of far) o.visible = !c; };
   const S = SEATS[id], col = place(new THREE.Group(), ...S.helm, 0, S.tilt); if (lo === null) { model.helm = steering(D.high < 1.05 ? 0.13 : 0.17); col.add(model.helm); body.add(col); }
   if (plate && D.plate) for (const [q, w, h, turn] of [[D.plate, 0.42, 0.1, Math.PI], [D.fplate, 0.42, 0.1, 0]]) if (q) { const o = place(lettering(plate, w, h, '#17120c', '#e9e4d4'), 0, q[0], q[1] + (turn ? -0.004 : 0.004), turn, q[2] ?? 0); o.userData.plate = { w, h }; if (!turn) front = o; body.add(o); }
-  const q = shapeOf(file(id)); if (q) fill(q); else fetchCar(id).then(fill).catch(() => {}); return model;
+  const q = shapeOfCar(id); if (q) fill(q); else fetchCar(id).then(fill).catch(() => {}); return model;
 }
 for (const [id, D] of Object.entries(CARS)) { const [x, y0, z] = D.hip, y = D.high < 1.2 && D.high > 1.05 ? y0 - 0.13 : y0; SEATS[id] = { hip: [x, y, z], helm: D.helm, tilt: D.high < 1.3 ? 0.36 : 0.5, feet: D.feet }; SEATS[`${id} beside`] = { hip: [-x, y, z], feet: D.feet }; }
 for (const [kind, { car }] of Object.entries(BODIES)) { SEATS[kind] = SEATS[car]; SEATS[`${kind} beside`] = SEATS[`${car} beside`]; }

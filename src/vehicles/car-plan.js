@@ -13,7 +13,8 @@ export const SPORTS = [
   { id: 'jugnu', name: 'Arun', what: 'Electric sports car', coat: 0xa81020, price: 7800, accel: 15.4, flat: 385 }, { id: 'samudra', name: 'Matsya', what: 'Grand tourer', coat: 0x12483a, price: 9200, accel: 13, flat: 390 },
   { id: 'raftar', name: 'Dhruv', what: 'Hyper car', coat: 0x202226, price: 14800, accel: 16, flat: 412 }, { id: 'chanchal', name: 'Narad', what: 'Sports coupe', coat: 0xeeeeea, price: 6800, accel: 12.8, flat: 380 },
   { id: 'zafar', name: 'Vijaya', what: 'Super car', coat: 0xf0c010, price: 11800, accel: 15, flat: 405 }, { id: 'laali', name: 'Usha', what: 'Roadster', coat: 0xa81420, price: 6000, accel: 12.6, flat: 380 },
-  { id: 'saikat', name: 'Apsara', what: 'Convertible', coat: 0x8ab0d0, price: 6200, accel: 12, flat: 380 }, { id: 'agni', name: 'Agni', what: 'Racing car', coat: 0xb0141c, price: 18800, accel: 18, flat: 420, solo: true },
+  { id: 'saikat', name: 'Apsara', what: 'Convertible', coat: 0x8ab0d0, price: 6200, accel: 12, flat: 380 }, { id: 'agni', name: 'Agni', what: 'Formula car', coat: 0xc01018, price: 18800, accel: 27, flat: 600, solo: true },
+  { id: 'takshak', name: 'Takshak', what: 'Formula car', coat: 0x15171b, price: 19600, accel: 28, flat: 600, solo: true }, { id: 'himavat', name: 'Himavat', what: 'Formula car, V12', coat: 0xf4f4f0, price: 17600, accel: 26, flat: 600, solo: true }, { id: 'divyastra', name: 'Divyastra', what: 'Formula car, electric', coat: 0xa8c4d8, price: 22000, accel: 30, flat: 600, solo: true, shut: true },
 ];
 /** Two that nobody sells. They come to him, with a serpent on two wheels and a ship, after his second mission (scripts/blender/stealth.py). */
 export const GIFTS = [{ id: 'kalki', name: 'Kalki', what: 'Stealth hyper car', coat: 0x0b0c0f, accel: 18, flat: 420 }, { id: 'jambavan', name: 'Jambavan', what: 'Desert buggy', coat: 0x0d0e10, accel: 12, top: 26, flat: 230, mud: true }];

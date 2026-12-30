@@ -21,7 +21,7 @@ const idOf = (kind) => bodyOf(kind) ?? (OLD[kind] ? kind : null), sizeOf = (id) 
 const ORDER = ['noir', 'cognac', 'neel', 'ivory'], OPEN = new Set(['laali', 'saikat', 'jangli']), ROOMY = { dibba: [1, 1], lambi: [0.74, 1.62] }, REST = Object.keys(CARS);
 export const dressOf = (kind) => WHO[kind] ?? ORDER[Math.max(0, REST.indexOf(bodyOf(kind))) % ORDER.length];
 /** Which cars have a cabin of this kind: all but the racing car, where there is no room for one. */
-export const hasCabin = (kind) => { const id = idOf(kind); return !!id && id !== 'agni' && id !== 'jambavan'; };
+export const hasCabin = (kind) => { const id = idOf(kind); return !!id && !['agni', 'takshak', 'himavat', 'divyastra', 'jambavan'].includes(id); };
 /** Where the driver's eyes are, in the space of the car's body. */
 export function eyeOf(kind, seat) { const id = idOf(kind), D = sizeOf(id); if (!D) return seat ? { x: seat.hip[0], y: seat.hip[1] + 0.68, z: seat.hip[2] - 0.1 } : null; const k = hasCabin(kind) ? (D.W - 0.11) / 0.8 : 1; return { x: hasCabin(kind) ? -0.37 * k : D.hip[0], y: OPEN.has(id) ? D.hip[1] + 0.68 : Math.min(D.hip[1] + 0.68, D.high - 0.15), z: D.hip[2] - 0.12, k }; }
 
