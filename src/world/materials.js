@@ -1,4 +1,5 @@
 // Every surface texture is painted in code at start-up. No image files to download or license.
+import { VAULT_GLSL } from './layout.js';
 import { ROOFS, SKYLESS } from './roofs.js';
 import * as THREE from 'three';
 import { leafy } from './foliage.js';
@@ -76,7 +77,8 @@ export function makeMaterials() {
   M.ground.onBeforeCompile = (s) => {
     s.uniforms.flagMap = { value: flag }; s.uniforms.flagN = { value: flagN }; s.uniforms.wetAll = wet; s.uniforms.roofs = ROOFS;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float pave; varying float vPave; varying vec3 vAt;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvPave = pave; vAt = position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D flagMap, flagN; uniform float wetAll; float wet; varying float vPave; varying vec3 vAt; ' + SKYLESS + NOISE).replace('#include <map_fragment>', `
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D flagMap, flagN; uniform float wetAll; float wet; varying float vPave; varying vec3 vAt; ' + VAULT_GLSL() + SKYLESS + NOISE).replace('#include <map_fragment>', `
+      if (vault(vAt.xz)) discard; /* a cellar is under here */
       wet = wetAll * openSky(vAt);
       vec3 dustC = texture2D(map, vMapUv).rgb * mix(0.86, 1.1, texture2D(map, vMapUv * 0.11).r);
       vec3 flagC = texture2D(flagMap, vMapUv * 1.55).rgb;

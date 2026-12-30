@@ -1,4 +1,5 @@
 // The famous places, and the people whose lives go on in them.
+import { SOLIDS, WALLS, pieces } from '../src/world/thana-plan.js';
 import { GUARDS } from '../src/world/base-plan.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,7 +22,7 @@ const round = (q, r = 60) => { const col = new CollisionWorld(), posts = []; for
 
 test('every famous place has a plot of its own: off the road, out of the water, and no house left standing on it', () => {
   for (const q of SITES) { for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const p = out(q, (i * q.w) / 8.2, (j * q.d) / 8.2), r = roadAt(p.x, p.z); assert.ok(!r.e || r.gap > 0, `${q.name} in the road`); assert.ok(shore(p.x, p.z) > 5, `${q.name} in the sea`); assert.equal(siteAt(p.x, p.z), q); } for (const h of PLACES) if (!h.gone) { const p = into(q, h.x, h.z); assert.ok(Math.abs(p.x) > q.w / 2 || Math.abs(p.z) > q.d / 2, `a house in ${q.name}`); } }
-  for (const k of ['temple', 'mosque', 'church']) assert.equal(SITES.filter((q) => q.kind === k).length, 3, k); assert.equal(HOLY.length, 9); assert.ok(CIVIC.every((q) => !PLACES[q.id].gone));
+  for (const k of ['temple', 'mosque', 'church']) assert.equal(SITES.filter((q) => q.kind === k).length, 3, k); assert.equal(HOLY.length, 9); assert.ok(CIVIC.every((q) => q.site || !PLACES[q.id].gone));
 });
 test('you can walk from the street into every temple, mosque, church, club and bar, and up to the place where you sit', () => {
   const WAY = { temple: [[0, 21.5], [0, 17], [0, 12], [0.9, -0.6]], mosque: [[0, 21], [0, 15.6], [6.1, 11], [6.1, -7], [5, -12], [0, -12.4]], church: [[0, 21], [0, 14], [0, 8], [0, -13]], club: [[0, 16], [0, 9], [0, -3]], bar: [[0, 10], [0, 5], [0, -5.6]], station: [[0, 20], [0, 9], [0, -13], [0, -16.6]], gate: [[0, -28], [0, 8], [0, 22], [14, 26], [14, 40], [14, 60]] };
@@ -53,4 +54,7 @@ test('families keep together, and the street empties at night', () => {
 test('the promenade follows the water, the pigeons go up when you run at them, and the rain comes and goes', () => {
   assert.ok(PROMENADE.length > 90); for (const p of PROMENADE) assert.ok(shore(p.bx, p.bz) > 4, `${shore(p.bx, p.bz).toFixed(1)} from the water`); assert.ok(PROMENADE.filter((p) => shore(p.bx, p.bz) < 14).length > PROMENADE.length * 0.85); const P = new Pigeons(), f = FLOCKS[0], e = { x: f.x + 20, z: f.z }; for (let i = 0; i < 60; i++) P.update(H, e, []); assert.equal(P.list.length, f.n); assert.ok(P.list.every((b) => b.up <= 0)); for (let i = 0; i < 180; i++) P.update(H, e, [{ x: f.x, z: f.z, r: 5 }]); assert.ok(P.list.filter((b) => b.y > b.g + 3).length > f.n * 0.5); for (let i = 0; i < 60 * 20; i++) P.update(H, e, []); assert.ok(P.list.every((b) => Math.abs(b.y - b.g) < 0.01), 'and settle again');
   const R = new Weather(); let wet = 0, dry = 0; for (let t = 0; t < 3600; t++) { R.update(1); if (R.rain > 0.9) wet++; if (R.rain === 0) dry++; } assert.ok(wet > 100 && dry > 1800, `${wet} wet, ${dry} dry`);
+});
+test('the police station: every piece of it is a proper box, and no wall stands in a doorway', () => {
+  assert.ok(SOLIDS.length > 280); assert.ok(SOLIDS.every((b) => b[0] < b[3] && b[1] < b[4] && b[2] < b[5])); for (const w of WALLS) for (const o of w.ops.filter((q) => q.kind === 'door')) { const z = w.a[0] === w.b[0], c = w.a[z ? 0 : 1]; for (const y of [o.y0 + 0.3, o.y0 + 1.7]) assert.ok(!pieces(w).some((b) => { const [x, q] = z ? [c, o.u] : [o.u, c]; return x > b[0] && x < b[3] && y > b[1] && y < b[4] && q > b[2] && q < b[5]; })); }
 });

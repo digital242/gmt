@@ -1,20 +1,23 @@
 // The hospitals, and those who come when somebody is hurt or something burns: where one is brought, what stands in front, who drives about there, and who is
 // sent to an accident. Pure logic: no rendering, no DOM.
 import { CIVIC, PLACES, roadAt } from './atlas.js';
+import { YARD } from './thana-plan.js';
+import { THANAS, out } from './sites.js';
 import { Driver, nearest, route, start } from '../vehicles/ways.js';
 
 const N = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] }, far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 /** The front of a house that belongs to everybody: a place on the pavement before its door, and the way one looks when coming out. */
 export function front(q) {
+  if (q.site) { const t = q.site, at = (d, u = 0) => out(t, u, t.d / 2 + d); return { ...at(2.6), yaw: t.yaw, at, id: q.id, name: q.name, kind: q.kind }; }
   const p = PLACES[q.id], c = Math.cos(p.yaw), s = Math.sin(p.yaw), F = p.faces.map((f) => { const [a, b] = N[f], r = (b ? p.d : p.w) / 2, at = (d, u = 0) => { const x = a * (r + d) + b * u, z = b * (r + d) + a * u; return { x: p.x + x * c + z * s, z: p.z - x * s + z * c }; }, w = [a * c + b * s, -a * s + b * c]; return { at, yaw: Math.atan2(w[0], w[1]) }; })[0]; return { ...F.at(2.6), yaw: F.yaw, at: F.at, id: q.id, name: q.name, kind: q.kind };
 }
 export const WARDS = CIVIC.filter((q) => q.kind === 'hospital').map(front), STATIONS = CIVIC.filter((q) => q.kind === 'fire').map(front), POSTS = CIVIC.filter((q) => q.kind === 'police').map(front);
 export const wardFor = (p) => WARDS.reduce((a, b) => (far(b, p) < far(a, p) ? b : a));
 /** At the kerb in front, one behind the other. */
 export const STANDBY = [...WARDS.map((q) => [q, ['ambulance', 'damkal', 'ambulance', 'police']]), ...STATIONS.map((q) => [q, ['damkal', 'damkal']])].flatMap(([q, L]) => {
-  let best = null; for (let d = 2; d < 26; d += 0.25) { const p = q.at(d), r = roadAt(p.x, p.z); if (r.e && r.gap < 0.2) { best = d; break; } } if (best === null) return []; const LEN = { ambulance: 5, damkal: 7, police: 5 }, half = Math.ceil(L.length / 2), out = []; /* the way to the door stays free */
-  for (const [side, list] of [[-1, L.slice(0, half)], [1, L.slice(half)]]) { let u = 3.4; list.forEach((kind) => { u += LEN[kind] / 2 + 0.6; const p = q.at(best - 1.35, side * u); u += LEN[kind] / 2 + 0.6; out.push({ kind, k: out.length, x: p.x, z: p.z, yaw: q.yaw + Math.PI / 2 }); }); } return out;
-});
+  let best = null; for (let d = 2; d < 26; d += 0.25) { const p = q.at(d), r = roadAt(p.x, p.z); if (r.e && r.gap < 0.2) { best = d; break; } } if (best === null) return []; const LEN = { ambulance: 5, damkal: 7, police: 5 }, half = Math.ceil(L.length / 2), cars = []; /* the way to the door stays free */
+  for (const [side, list] of [[-1, L.slice(0, half)], [1, L.slice(half)]]) { let u = 3.4; list.forEach((kind) => { u += LEN[kind] / 2 + 0.6; const p = q.at(best - 1.35, side * u); u += LEN[kind] / 2 + 0.6; cars.push({ kind, k: cars.length, x: p.x, z: p.z, yaw: q.yaw + Math.PI / 2 }); }); } return cars;
+}).concat(THANAS.flatMap((t) => YARD.slots.filter((_, i) => i !== 1 && i !== 4).map((q, k) => ({ kind: 'police', k, ...out(t, q.x, q.z), yaw: t.yaw - Math.PI / 2 })))); // in the yards of the police
 export class Rescue {
   /** e: { garage, traffic, limit(v), seen(p) } */
   constructor(e) { this.e = e; this.out = []; this.calls = []; this.wait = 2; this.cues = []; }

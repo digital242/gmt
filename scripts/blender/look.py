@@ -7,7 +7,7 @@ def shoot(k, path, coat, r=(640, 400), at=(0, 0.52, 0.02), eye=(-2.6, 1.05, 1.55
     for q in k.obs:
         key = (q['mat'], q['hex'])
         if key not in mats:
-            m = bpy.data.materials.new('x'); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; mats[key] = m; b.inputs['Base Color'].default_value = col if q['mat'] == 'coat' else [*lin(k.coat2), 1] if q['mat'] == 'coat2' else [*lin(q['hex']), 1]; t = q['mat']; b.inputs['Roughness'].default_value = {'coat': 0.25, 'coat2': 0.25, 'visor': 0.08, 'paint': 0.3, 'chrome': 0.14, 'dark': 0.6, 'rubber': 0.8, 'leather': 0.5, 'lamp': 0.1, 'red': 0.2, 'glass': 0.05, 'led': 0.1, 'cloth': 0.9, 'wood': 0.45, 'gold': 0.24, 'gem': 0.12, 'steel': 0.25}[t]; b.inputs['Metallic'].default_value = 1 if t in ('chrome', 'gold', 'steel') else 0
+            m = bpy.data.materials.new('x'); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; mats[key] = m; b.inputs['Base Color'].default_value = col if q['mat'] == 'coat' else [*lin(k.coat2), 1] if q['mat'] == 'coat2' else [*lin(q['hex']), 1]; t = q['mat']; b.inputs['Roughness'].default_value = {'coat': 0.25, 'coat2': 0.25, 'visor': 0.08, 'paint': 0.3, 'chrome': 0.14, 'dark': 0.6, 'rubber': 0.8, 'leather': 0.5, 'lamp': 0.1, 'red': 0.2, 'glass': 0.05, 'led': 0.1, 'cloth': 0.9, 'wood': 0.45, 'gold': 0.24, 'gem': 0.12, 'steel': 0.25}.get(t, 0.8); b.inputs['Metallic'].default_value = 1 if t in ('chrome', 'gold', 'steel') else 0
             if t in ('coat', 'coat2', 'paint'): b.inputs['Coat Weight'].default_value = 1
             if t == 'led': b.inputs['Emission Color'].default_value = [*lin(q['hex']), 1]; b.inputs['Emission Strength'].default_value = 5
             if t == 'glass': b.inputs['Alpha'].default_value = 0.25

@@ -6,7 +6,9 @@ import { C, HALL, TOWER, belowGround, belowWater, ring, roofAt } from './below-p
 import { deepGround, deepRoof, deepWater, isDeep } from './deep-plan.js';
 import { SHED, HAVELI } from './estate-plan.js';
 import { GATE } from './metro-plan.js';
-import { country, deck, ups, walled, wetAt } from './atlas.js';
+import { SITES } from './sites.js';
+import { HOUSE as THANA } from './thana-plan.js';
+import { cityAt, country, deck, ups, walled, wetAt } from './atlas.js';
 
 export const CHUNK = 40;          // streaming cell size
 export const CELL = 2;            // terrain lattice size
@@ -48,6 +50,13 @@ export const inTank = (x, z, y = 0) => x > TANK.x0 && x < TANK.x1 && z > TANK.z0
 /** The floor of the haveli's garage is cut level into the hill. On the lattice, like the well. */
 export const inCut = (x, z) => x > -66 && x < -38 && z > -32 && z < -4;
 export const inPit = (x, z) => inWell(x, z) || inTank(x, z) || inCut(x, z);
+/** The jails under the police stations: the ground is open there, from wall to wall of the house. y: what the station stands on. */
+export const VAULTS = SITES.filter((q) => q.kind === 'thana');
+export function vaultAt(x, z) { for (const q of VAULTS) { const a = x - q.x, b = z - q.z; if (a * a + b * b > 400) continue; const u = a * q.c - b * q.s, w = a * q.s + b * q.c; if (u > THANA.x0 && u < THANA.x1 && w > THANA.z0 && w < THANA.z1) { q.y ??= standing(q); return q; } } return null; }
+/** For a shader: is this place (world x, z) over one of those cellars? */
+export const VAULT_GLSL = () => `bool vault(vec2 p){ ${VAULTS.map((q) => { const n = (v) => v.toFixed(4), m = 0.1; return `{ vec2 a = p - vec2(${n(q.x)}, ${n(q.z)}), b = vec2(a.x * ${n(q.c)} - a.y * ${n(q.s)}, a.x * ${n(q.s)} + a.y * ${n(q.c)}); if (b.x > ${n(THANA.x0 - m)} && b.x < ${n(THANA.x1 + m)} && b.y > ${n(THANA.z0 - m)} && b.y < ${n(THANA.z1 + m)}) return true; }`; }).join(' ')} return false; }`;
+/** The height a famous place is built at: on the highest of its corners. */
+export function standing(q) { if (cityAt(q.x, q.z) >= 1) return 0.14; let hi = -1e9; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const u = (i * q.w) / 4, v = (j * q.d) / 4; hi = Math.max(hi, lie(q.x + u * q.c + v * q.s, q.z - u * q.s + v * q.c)); } return hi; }
 /** Surface of any water at this spot, or -Infinity where it is dry. */
 export const waterAt = (x, z, y = 0) => (isBelow(x, z, y) ? (isDeep(x, z) ? deepWater(x, z) : belowWater(x, z)) : inTank(x, z) ? TANK.level : walled(x, z) ? -Infinity : wetAt(x, z));
 /** The rock over your head, or Infinity under the open sky. */
@@ -58,7 +67,7 @@ const under = (x, z, y) => { const top = deck(x, z); return top > y + 0.7 ? top 
 /** Height of the exact triangles that are drawn, so feet never float or sink. y: about how high whoever asks is standing. */
 export function groundHeight(x, z, y = 0) {
   if (isBelow(x, z, y)) return isDeep(x, z) ? deepGround(x, z) : belowGround(x, z);
-  if (!walled(x, z)) { const top = deck(x, z); if (top <= y + 0.62) return Math.max(top, lie(x, z)); }
+  if (!walled(x, z)) { const v = vaultAt(x, z); if (v) return v.y + THANA.b; const top = deck(x, z); if (top <= y + 0.62) return Math.max(top, lie(x, z)); }
   if (inWell(x, z)) return -WELL.depth; if (inTank(x, z)) return -TANK.depth; if (inCut(x, z)) return SHED.F; return lie(x, z);
 }
 /** The ground itself, whatever has been built over it. */

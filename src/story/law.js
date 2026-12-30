@@ -1,7 +1,8 @@
 // What the police know about you. A stolen bike is one star, and one star is forgotten in a minute. Worse things are worse, and as
 // long as they can see you they do not forget. Whoever is caught sits behind bars for half a minute, or somebody pays.
 // Pure logic: no rendering, no DOM.
-import { CIVIC, PLACES } from '../world/atlas.js';
+import { THANAS, out } from '../world/sites.js';
+import { CELL_AT, PASS } from '../world/thana-plan.js';
 
 export const MINUTE = 60, MOST = 3, WAR = 5, BAIL = [0, 50, 50, 50, 50, 50], TERM = [0, 30, 30, 30, 30, 30];
 /** what: [how many stars at least, how many more on top of what there are already]. The fourth and fifth belong to the army. */
@@ -9,9 +10,8 @@ export const MINUTE = 60, MOST = 3, WAR = 5, BAIL = [0, 50, 50, 50, 50, 50], TER
 const PRIVATE = new Set(['brawl', 'down', 'kill', 'ram']);
 export const CRIMES = { theft: [1, 0], officer: [2, 0], shots: [1, 0], rob: [2, 0], base: [4, 0], army: [5, 0] };
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-/** The lock-ups: a barred room against the front wall of every police station. x, z: the middle of the floor; yaw: which way its bars look; out: where one stands afterwards. */
-export const CELL = { w: 3.4, d: 2.7, h: 2.8 };
-export const LOCKUPS = CIVIC.filter((c) => c.kind === 'police').map((c, i) => { const q = PLACES[c.id], f = q.faces[0], n = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] }[f], s = Math.sin(q.yaw), k = Math.cos(q.yaw), half = (n[0] ? q.w : q.d) / 2, wide = (n[0] ? q.d : q.w) / 2, at = (u, o) => { const x = n[0] * (half + o) + (n[0] ? 0 : u), z = n[1] * (half + o) + (n[0] ? u : 0); return { x: q.x + x * k + z * s, z: q.z - x * s + z * k }; }, u = Math.max(5.6, wide - CELL.w / 2 - 0.3), nx = n[0] * k + n[1] * s, nz = -n[0] * s + n[1] * k; return { i, name: c.name, ...at(u, CELL.d / 2), yaw: Math.atan2(nx, nz), out: at(u, CELL.d + 1.7) }; });
+/** The lock-ups: one barred cell in the jail under every police station. x, z: the middle of its floor (y: see lockup.js); yaw: which way its bars look; out: the passage before it. */
+export const LOCKUPS = THANAS.map((t, i) => ({ i, name: t.name, site: t, ...out(t, CELL_AT.x, CELL_AT.z), yaw: t.yaw + Math.PI / 2, out: out(t, (PASS.x0 + PASS.x1) / 2, CELL_AT.z) }));
 export class Law {
   constructor() { this.stars = 0; this.t = 0; this.grab = 0; this.jail = null; this.times = 0; this.killed = 0; this.words = []; this.lines = []; this.cues = []; this.seen = false; this.said = new Set(); }
   #once(id) { if (this.said.has(id)) return false; this.said.add(id); return true; }

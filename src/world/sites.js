@@ -1,6 +1,7 @@
 // Where the famous places stand: one plot each, cleared of the houses that would have been there. Each has a frame of its own,
 // with its front looking along +z of that frame, towards its street or its water. Pure numbers.
 import { bend, swing } from './bend.js';
+import { LAMPS } from './thana-plan.js';
 export const SITES = [
   { id: 'hotel', kind: 'hotel', name: 'The Samrat Palace Hotel', x: 2826, z: 334, yaw: Math.PI / 2, w: 58, d: 30 },
   { id: 'gate', kind: 'gate', name: 'Sagar Darwaza, the sea gate', x: 2896, z: 342, yaw: Math.PI / 2, w: 62, d: 62 },
@@ -33,7 +34,9 @@ export const SITES = [
 ].map((q) => ({ ...q, ...bend(q.x, q.z), yaw: q.yaw + (swing(q.x, q.z, 'x') + swing(q.x, q.z, 'z')) / 2 })).concat([
   // Found on the finished map, so nothing is bent any more.
   ['Dheradhun, sea side', 250.8, 165.2, 1.465], ['the forest road', 654.5, 85.7, -1.846], ['downtown', 2840.5, 72.2, 1.244], ['Mill Road', 3031.3, -928.3, 2.619], ['Bada Bazaar', 3009, -2271.5, 0.29], ['Highway Colony', 4157.7, -2721.5, 1.768],
-].map(([n, x, z, yaw], i) => ({ id: `petrol${i + 1}`, kind: 'petrol', name: `Surya petrol pump, ${n}`, x, z, yaw, w: 30, d: 22 })), [{ id: 'airport', kind: 'terminal', name: 'Kharghar airport', x: 3400, z: -2584, yaw: Math.PI, w: 124, d: 42 }]).map((q) => ({ ...q, s: Math.sin(q.yaw), c: Math.cos(q.yaw) }));
+].map(([n, x, z, yaw], i) => ({ id: `petrol${i + 1}`, kind: 'petrol', name: `Surya petrol pump, ${n}`, x, z, yaw, w: 30, d: 22 })), [['Dheradhun', 370, -36, 1.49], ['Purana Kharghar', 2900.4, -1334.8, 3.0391], ['Teen Batti', 3341.6, -2230.6, 1.5727]].map(([n, x, z, yaw], i) => ({ id: `thana${i + 1}`, kind: 'thana', name: `${n} police station`, x, z, yaw, w: 28.4, d: 27.6 })), [{ id: 'airport', kind: 'terminal', name: 'Kharghar airport', x: 3400, z: -2584, yaw: Math.PI, w: 124, d: 42 }]).map((q) => ({ ...q, s: Math.sin(q.yaw), c: Math.cos(q.yaw) }));
+/** The police stations. Each has a jail under it. */
+export const THANAS = SITES.filter((q) => q.kind === 'thana');
 export const HOLY = SITES.filter((q) => ['temple', 'mosque', 'church'].includes(q.kind));
 /** From the frame of a site to the world, and back. */
 export const out = (q, x, z) => ({ x: q.x + x * q.c + z * q.s, z: q.z - x * q.s + z * q.c });
@@ -48,6 +51,7 @@ export const SEA_ROAD = { x0: 2330, x1: 2530, z0: 262, z1: 668 };
 export const OPEN = { club: [20, 4], bar: [16, 2] };
 /** Lamps inside and in front of these places, in their own frames: [x, y, z, how bright, only at night]. */
 const LIT = {
+  thana: LAMPS.map(([x, y, z, k, night]) => [x, y + 0.14, z, k, night]),
   terminal: [[-40, 9, 6, 4, false], [-14, 9, 6, 4, false], [14, 9, 6, 4, false], [40, 9, 6, 4, false], [-40, 9, -8, 4, false], [-14, 9, -8, 4, false], [14, 9, -8, 4, false], [40, 9, -8, 4, false], [-30, 6, 19, 3, true], [0, 6, 19, 3, true], [30, 6, 19, 3, true]],
   tower: [[-8, 6, 4, 3, false], [0, 6, 4, 3.4, false], [8, 6, 4, 3, false], [0, 3.4, -5, 2.4, false], [-9, 7.6, -6, 3, false], [0, 7.6, -6, 3, false], [8, 7.6, -6, 3, false], [0, 5, 11, 2.8, true]],
   temple: [[0, 4.4, 2, 2, false], [0, 3.4, -12, 2.6, false], [-9, 4.4, 18.5, 2.4, true], [9, 4.4, 18.5, 2.4, true]], mosque: [[0, 4.2, -14, 2.8, false], [-9, 4.2, -14, 2.4, false], [9, 4.2, -14, 2.4, false], [-8.5, 4.4, 17.4, 2.4, true], [8.5, 4.4, 17.4, 2.4, true]], church: [[0, 5, 2, 2.6, false], [0, 5, -7, 2.6, false], [0, 4, -16, 2.8, false], [-4.2, 4.4, 17.4, 2.2, true], [4.2, 4.4, 17.4, 2.2, true]],
