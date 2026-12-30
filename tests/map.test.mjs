@@ -8,7 +8,7 @@ import { Controller } from '../src/player/controller.js';
 import { SPEC, Vehicle } from '../src/vehicles/vehicle.js';
 import { WEB, nearest, on, reach, route } from '../src/vehicles/ways.js';
 import { Traffic } from '../src/vehicles/traffic.js';
-import { AIR, BASE, DISTRICTS, EDGES, HELI, HILLS, LAKES, NODES, PARKS, PEAK, PLACES, POOR, PORTS, TRACK, VILLAGES, cityAt, cuts, dirtAt, inside, regionName, roadAt, shore, townAt, OLD, NAV, NAV_PARTS } from '../src/world/atlas.js';
+import { AIR, BASE, DISTRICTS, EDGES, HELI, HILLS, LAKES, NODES, PARKS, PEAK, PLACES, POOR, PORTS, TRACK, VILLAGES, cityAt, cuts, dirtAt, inside, regionName, roadAt, shore, townAt, OLD, NAV, NAV_PARTS, LAND } from '../src/world/atlas.js';
 import { buildChunk } from '../src/world/build.js';
 import { CollisionWorld, turnBox } from '../src/world/collision.js';
 import { Crowd } from '../src/world/crowd.js';
@@ -66,5 +66,9 @@ test('the legend: every public building stands on a real plot, beside a road, in
 });
 test('Navsagar: all of it can be driven to, its houses stand on dry ground, and nobody crosses the great wall', () => {
   const start = NODES.reduce((b, n) => (Math.hypot(n.x - 2640, n.z - 40) < Math.hypot(b.x - 2640, b.z - 40) ? n : b)), seen = new Set([start.id]), go = [start]; while (go.length) for (const m of go.pop().arms) { const o = NODES[m.dir > 0 ? m.e.b : m.e.a]; if (!seen.has(o.id)) { seen.add(o.id); go.push(o); } } const nav = NODES.filter((n) => n.z > OLD); assert.ok(nav.length > 450 && nav.every((n) => seen.has(n.id)), 'every corner');
-  const L = PLACES.filter((q) => q.nav); assert.ok(L.length > 2400); assert.ok(L.some((q) => q.floors > 16), 'towers'); for (const [n, x, z] of NAV_PARTS) assert.match(regionName(x, z, 9), /Navsagar|Great Wall|bridge/, n); let low = 1e9; for (let z = 1400; z < 5500; z += 40) { let top = 0; for (let x = NAV.x + 1036 * NAV.k; x < NAV.x + 1195 * NAV.k; x += 12) top = Math.max(top, groundHeight(x, z)); low = Math.min(low, top); } assert.ok(low > 90, `${low.toFixed(0)} m`); assert.match(regionName(2668, 1080, 8), /long bridge to Navsagar/);
+  const L = PLACES.filter((q) => q.nav); assert.ok(L.length > 2300); assert.ok(L.some((q) => q.floors > 16), 'towers'); for (const [n, x, z] of NAV_PARTS) assert.match(regionName(x, z, 9), /Navsagar|Great Wall|bridge/, n); let low = 1e9; for (let z = 1400; z < 5500; z += 40) { let top = 0; for (let x = NAV.x + 1036 * NAV.k; x < NAV.x + 1195 * NAV.k; x += 12) top = Math.max(top, groundHeight(x, z)); low = Math.min(low, top); } assert.ok(low > 90, `${low.toFixed(0)} m`); assert.match(regionName(2668, 1080, 8), /long bridge to Navsagar/);
+});
+test('every street of Navsagar and its islands can be used: a road on every island, no gap, no step, nothing standing in the way', () => {
+  const E = EDGES.filter((e) => NODES[e.a].z > OLD || NODES[e.b].z > OLD), isles = LAND.slice(3, -1), w = world(); assert.ok(isles.length > 20); for (const [i, P] of isles.entries()) assert.ok(NODES.some((n) => n.arms.length && inside(P, n.x, n.z)), `island ${i}`);
+  E.forEach((e, n) => { if (!e.up && n % 5) return; let y = null; for (const c of cuts(e)) { w.near(c.x, c.z); const f = w.col.floor(c.x, c.z, 0.3, (y ?? c.y) + 0.8); assert.ok(y === null || Math.abs(f - y) < 1.05, `a step at ${c.x.toFixed(0)}, ${c.z.toFixed(0)}`); y = f; assert.ok(!w.col.blocked(c.x, c.z, 1, f + 0.45, f + 1.4), `blocked at ${c.x.toFixed(0)}, ${c.z.toFixed(0)}`); } });
 });

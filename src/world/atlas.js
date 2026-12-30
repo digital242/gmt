@@ -89,7 +89,7 @@ const rolling = (x, z) => { const a = noise2(x / 190 + 7, z / 150, 9), b = noise
 const heap = (x, z, bare) => { const r = Math.hypot(x - PEAK.x, (z - PEAK.z) / 0.88); if (r > 1040) return 0; const m = 185 * smooth(1040, 30, r); if (bare) return m; const a = noise2(x / 130, z / 130, 81), b = 1 - Math.abs(noise2(x / 210, z / 190, 82) * 2 - 1); return m + smooth(8, 90, m) * (58 * (b - 0.55) + 26 * (a - 0.5) + 7 * (noise2(x / 33, z / 31, 83) - 0.5)); };
 const peaks = (x, z) => { const m = smooth(-4210, -4620, z); if (m <= 0) return 0; const r = 1 - Math.abs(noise2(x / 330, z / 280, 61) * 2 - 1), q = noise2(x / 120, z / 110, 62); return m * (28 + 150 * r * r * (0.45 + 0.55 * q) + 12 * q); };
 /** The pass through the green mountains, where the road to the mainland goes. */
-const pass = (x, z) => (z > OLD && x < NAV.x + 700 * NAV.k ? smooth(6, 90, Math.abs(z - NAV.z - 389 * NAV.k)) : 1);
+const pass = (x, z) => (z > OLD && x < NAV.x + 700 * NAV.k ? smooth(6, 90, Math.min(Math.abs(z - NAV.z - 389 * NAV.k), Math.abs(z - NAV.z - 118 * NAV.k))) : 1);
 const wooded = (x, z) => { const d = hill(x, z); if (d <= 0) return 0; const k = smooth(0, 130, d) * pass(x, z); return k * (16 + 46 * noise2(x / 150, z / 140, 71) + 7 * noise2(x / 34, z / 34, 72)) + (z > OLD ? steep(x, z, d) : 0); };
 /** The mountains of Navsagar: green ones in the north-east of the island, and the great wall behind the mainland, which nobody has ever crossed. */
 const steep = (x, z, d) => { const wall = x > NAV.x + 1035 * NAV.k, r = 1 - Math.abs(noise2(x / (wall ? 150 : 105), z / (wall ? 210 : 120), 91) * 2 - 1); return wall ? smooth(6, 120, d) * (110 + 150 * r) : pass(x, z) * smooth(14, 110, d) * (26 + 60 * r); };
