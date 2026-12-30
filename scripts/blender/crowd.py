@@ -25,7 +25,7 @@ def paint(o):
     for s in o.material_slots:
         old = s.material; img = None
         for n in old.node_tree.nodes:
-            if n.type == 'TEX_IMAGE' and n.image: img = n.image
+            if n.type == 'TEX_IMAGE' and n.image and not any(l.to_node.type in ('NORMAL_MAP', 'SEPARATE_COLOR') for l in n.outputs[0].links): img = n.image  # the colours, not the relief
         m = bpy.data.materials.new(old.name + ' flat'); m.use_nodes = True; t = m.node_tree; t.nodes.clear()
         out = t.nodes.new('ShaderNodeOutputMaterial'); em = t.nodes.new('ShaderNodeEmission'); at = t.nodes.new('ShaderNodeVertexColor'); at.layer_name = o.data.color_attributes[0].name; src = at.outputs['Color']
         if img:

@@ -1,9 +1,12 @@
 """Paints the faces of everybody in the story and of the twelve rich friends, hair by hair, on the sheet the other painted faces use. Nobody's portrait: only proportions.
-Usage: python3 scripts/faces.py [name ...]   writes assets-src/face-NAME.jpg"""
+Usage: python3 scripts/faces.py [name ...]   writes assets-src/face-NAME.jpg (its colours) and assets-src/relief-NAME.jpg (pores, creases and hairs, as a normal map)"""
 import math, random, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-W, H, U, V, S = 512, 640, (-2.2, 2.2), (-1.9, 1.0), 3
+W, H, U, V, S = 1024, 1280, (-2.2, 2.2), (-1.9, 1.0), 2
+def soft(a, r):
+    """A blur of radius r, done with waves."""
+    fy, fx = np.fft.fftfreq(a.shape[0])[:, None], np.fft.rfftfreq(a.shape[1])[None]; return np.fft.irfft2(np.fft.rfft2(a) * np.exp(-2 * (np.pi * r) ** 2 * (fx ** 2 + fy ** 2)), a.shape).astype(np.float32)
 X = lambda u: (u - U[0]) / (U[1] - U[0]) * W * S
 Y = lambda v: (V[1] - v) / (V[1] - V[0]) * H * S
 rgb = lambda h: (h >> 16 & 255, h >> 8 & 255, h & 255)
@@ -24,7 +27,26 @@ def paint(name, skin, brow, she=False, lips=0xb06a5c, beard=0., tash=0., blush=.
     top = lambda x: -.875 + full + bow(x) - .14 * np.clip((x - .12) / (wide - .12), 0, 1) ** 1.5; low = lambda x: -1.2 - full * .5 + .18 * np.clip(x / wide, 0, 1) ** 2.3; mid = lambda x: -1.022 + .008 * np.clip(x / wide, 0, 1) ** 3
     e = lambda d, w: np.clip(d / w + .5, 0, 1); inside = e(top(a) - vv, .022) * e(vv - low(a), .03) * e(wide + .01 - a, .05); up = inside * e(vv - mid(a), .02); dn = inside * (1 - e(vv - mid(a), .02)); q = .95 if she else .72
     tone(up, LP * .8, q); tone(dn, LP, q); tone(dn * G(0, -1.105, .26, .035), np.clip(LP * 1.35 + .08, 0, 1), .55 if she else .3); tone(np.exp(-((vv - mid(a)) / .012) ** 2) * e(wide - a, .05), LP * .22, .8); tone((np.sin(uu * 90 + np.sin(vv * 40) * 1.3) > .85) * inside, LP * .6, .14)
-    n = np.asarray(Image.fromarray((g.random((H // 3, W // 3)) * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC).filter(ImageFilter.GaussianBlur(1))).astype(np.float32) / 255 - .5; img *= (1 + n * (.035 if she else .07) + (g.random((H, W)) - .5) * .035)[..., None]
+    # skin is never one colour: blood under it here, less there, at every size
+    young = .35 if kid else .6 if she else 1; blot = lambda r, k: (lambda q: q / q.std() * k)(soft(g.random((H, W)) - .5, r))
+    for r, k, c in ((46, .020, (1, .35, .3)), (17, .016, (1, .2, .15)), (6, .012 * young, (1, .7, .6)), (1.6, .018 * young, (1, 1, 1))): img *= 1 + blot(r, k)[..., None] * np.array(c)
+    if not she and not kid: tone(np.clip((np.interp(a, [0, .5, .9, 1.35, 1.8, 2.1], [-1.24, -1.2, -.94, -.8, -.5, -.2]) - vv) / .22, 0, 1) + G(0, -.77, .7, .07), K * np.array([.60, .60, .66]), .12 + .2 * min(1, beard))   # the shadow of a shave
+    tone(G(1.0, -.17, .42, .07), K * np.array([.66, .52, .56]), .3 if not kid else .12); tone(G(0, -.52, .2, .1), red, .16 + blush * .3)
+    # relief: how high each point stands. Pores, crossed lines finer than a hair, creases of the lids, the brow, the smile and the lips
+    zone = np.clip(.45 + G(0, -.42, .5, .3) + .8 * G(.85, -.45, .5, .3) + .45 * G(0, .5, .8, .2) + .4 * G(0, -1.42, .4, .15), 0, 1.4) * (1 - inside) * young; pit = soft((g.random((H, W)) < .035 * np.clip(zone, 0, 1)).astype(np.float32), 1.15); pit = pit / pit.max(); up2 = soft((g.random((H, W)) < .012 * zone).astype(np.float32), 1.9); up2 = up2 / (up2.max() + 1e-6)
+    wave = blot(2.2, 1.) - blot(4.5, .6); R = -1.5 * pit * zone - .8 * up2 * zone + .13 * wave * (.35 + .65 * young) + .5 * blot(9, .35) * young; img *= (1 - .11 * pit * np.clip(zone, 0, 1))[..., None]
+    def crease(v0, u0, u1, k, w=.012, bend=0., c=.5):
+        """A fold that runs from u0 to u1 at height v0."""
+        nonlocal R, img; t = np.clip((a - u0) / (u1 - u0), 0, 1); d = vv - (v0(t) if callable(v0) else v0 + bend * np.sin(np.pi * t)); e2 = np.clip((a - u0) / .09, 0, 1) * np.clip((u1 - a) / .14, 0, 1) if u0 > 0 else np.clip((u1 - a) / .3, 0, 1); m = np.exp(-(d / w) ** 2) * e2; R -= k * 5 * m; R += k * 2 * np.exp(-((d - w * 2.1) / (w * 1.3)) ** 2) * e2; img = img * (1 - (m * k * c)[..., None] * (1 - dark / K))
+    crease(lambda t: .125 + .075 * np.sin(np.pi * np.clip(t * 1.02, 0, 1)) - .018 + .01 * t, .5, 1.62, 1.1 if she else .9, .014)                                   # the fold over the lid
+    crease(lambda t: -.17 - .085 * np.clip(np.sin(np.pi * t), 0, 1) ** .8, .56, 1.42, .34 * (1 + old) * (.4 if kid else 1), .02)                                              # under the eye
+    if not kid:
+        fine = .3 if she else .55
+        for v0, w0 in ((.46, .95), (.57, 1.1), (.67, .8)): crease(v0 + .014 * np.sin(uu * 5 + v0 * 40), 0, w0, fine * (.35 + 1.5 * old), .011)
+        for k in (-.3, -.02, .26): crease(lambda t, k=k: .01 + k * (.35 * t), 1.6, 1.98, fine * (.5 + 1.3 * old), .009)
+        fold = .56 + .42 * np.clip((-.56 - vv) / .5, 0, 1) ** .8; m = np.exp(-((a - fold) / .05) ** 2) * np.clip((-.55 - vv) / .1, 0, 1) * np.clip((vv + 1.12) / .2, 0, 1); R -= m * (1. if she else 1.7) * (1 + 1.2 * old); tone(m, dark, (.10 if she else .2) * (1 + old))
+        if not she: tone(np.exp(-((a - .13 - .05 * (vv - .25)) / .025) ** 2) * G(0, .3, 9, .1), dark, .28 + .3 * old); R -= 2 * np.exp(-((a - .13 - .05 * (vv - .25)) / .025) ** 2) * G(0, .3, 9, .1) * (.6 + old)
+    R += inside * (1.5 * np.minimum(0, np.sin(uu * 84 + 2.2 * np.sin(uu * 9 + vv * 16) + .4 * wave)) * (.6 + .4 * np.sin(uu * 23)) + .25 * wave); img *= (1 - .1 * inside * np.clip(-np.sin(uu * 84 + 2.2 * np.sin(uu * 9 + vv * 16)), 0, 1) ** 2)[..., None]; bare = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8))
     if beard: jaw = np.clip((np.interp(a, [0, .5, .9, 1.35, 1.8, 2.1], [-1.4, -1.36, -1.2, -1.0, -.7, -.36]) - vv) / .2, 0, 1); tone(np.maximum(jaw, G(0, -.8, .75, .06)) * (.55 + (g.random((H, W)) > .5) * .45), np.array(rgb(brow)) / 255 * .8, .42 * beard + (.34 if beard > .7 else 0))
     if she: tone(G(1.08, .1, .5, .075), dark * .8, .34 * liner)
     big = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).resize((W * S, H * S), Image.BICUBIC); d = ImageDraw.Draw(big, 'RGBA'); BR = rgb(brow)
@@ -33,18 +55,29 @@ def paint(name, skin, brow, she=False, lips=0xb06a5c, beard=0., tash=0., blush=.
         for i in range(5): t = i / 4; p.append((X(u + math.cos(ang + b * t) * L * t), Y(v + math.sin(ang + b * t) * L * t * .52)))
         for i in range(4): d.line([p[i], p[i + 1]], fill=(*c, int(alpha * (1 - i * .17))), width=max(1, round(w * S * (1 - i * .2))))
     for sd in (1, -1):
-        for i in range(560 if kid else 1000 if she else 1500):         # brows: full, brushed up at the start, a soft arch, a clean tail
-            t = rnd.random() ** .9; u = .42 + t * 1.36; c = .235 + arch * math.sin(min(1, t * 1.15) * 2.0) + .03 * t - (.075 * max(0, t - .66) / .34); th = (.03 if kid else .038 if she else .056) * (.7 + .5 * math.sin(math.pi * min(1, .25 + t * .7))) * (1 - max(0, t - .55) * 1.6); v = c + (rnd.random() - .5) * 2 * th; an = math.radians(64 - 70 * min(1, t * 1.6) + rnd.gauss(0, 10)); hair(sd * u, v, an if sd > 0 else math.pi - an, rnd.uniform(.08, .14), .85, 165)
+        for i in range(900 if kid else 1500 if she else 2300):         # brows: full, brushed up at the start, a soft arch, a clean tail
+            t = rnd.random() ** .9; u = .42 + t * 1.36; c = .235 + arch * math.sin(min(1, t * 1.15) * 2.0) + .03 * t - (.075 * max(0, t - .66) / .34); th = (.03 if kid else .034 if she else .048) * (.7 + .5 * math.sin(math.pi * min(1, .25 + t * .7))) * (1 - max(0, t - .55) * 1.6); v = c + (rnd.random() - .5) * 2 * th; an = math.radians(64 - 70 * min(1, t * 1.6) + rnd.gauss(0, 10)); hair(sd * u, v, an if sd > 0 else math.pi - an, rnd.uniform(.08, .15), 1.15, 150)
         if she:                       # a line of liner, drawn out a little past the corner
-            P = [(.56 + t / 14 * 1.02, .02 + .085 * math.sin(math.pi * min(1, t / 14 * .96))) for t in range(15)] + [(1.7, .085)]; [d.line([(X(sd * P[i][0]), Y(P[i][1])), (X(sd * P[i + 1][0]), Y(P[i + 1][1]))], fill=(24, 14, 12, int(215 * liner + 30)), width=int(S * (1.2 + 1.7 * i / 15))) for i in range(15)]
-        for i in range(80): t = i / 79; u = .56 + t * .98; hair(sd * u, .012 + .08 * math.sin(math.pi * min(1, t * 1.05)), math.radians(62 - 84 * t if sd > 0 else 118 + 84 * t), .07 if she else .045, .8, 170 if she else 130, (22, 14, 12))
-    if tash or beard > .3:
-        for i in range(int(900 * max(tash, beard))): u = rnd.uniform(-1, 1) * .8; t = abs(u); hair(u, -.8 - .16 * t ** 2 + rnd.gauss(0, .024), (lambda q: q if u > 0 else math.pi - q)(math.radians(-60 + 24 * t + rnd.gauss(0, 12))), rnd.uniform(.05, .1), .8, 190)
-        for i in range(int(4600 * beard)): sd = rnd.choice((1, -1)); u = rnd.uniform(0, 2.05); v = np.interp(u, [0, .5, .9, 1.35, 1.8, 2.05], [-1.5, -1.47, -1.36, -1.16, -.84, -.4]) + rnd.gauss(0, .085); hair(sd * u, v, math.radians(-85 + rnd.gauss(0, 18)), rnd.uniform(.045, .09), .8, 185)
+            P = [(.56 + t / 14 * 1.02, .014 + .058 * math.sin(math.pi * min(1, t / 14 * .96))) for t in range(15)] + [(1.64, .062)]; [d.line([(X(sd * P[i][0]), Y(P[i][1])), (X(sd * P[i + 1][0]), Y(P[i + 1][1]))], fill=(24, 14, 12, int(215 * liner + 30)), width=int(S * (1.2 + 1.7 * i / 15))) for i in range(15)]
+        for i in range(80): t = i / 79; u = .56 + t * .93; hair(sd * u, .006 + (.08 if kid else .052) * math.sin(math.pi * min(1, t * 1.05)), math.radians(62 - 84 * t if sd > 0 else 118 + 84 * t), .07 if she else .045, .8, 170 if she else 130, (22, 14, 12))
+    lit = tuple(min(255, int(q * 1.5 + 26)) for q in BR)            # some hairs catch the light, most do not
+    if tash or beard > .1:
+        for i in range(int(1900 * max(tash, beard * .8))): u = rnd.uniform(-1, 1) * .84; t = abs(u); hair(u, -.79 - .19 * t ** 2 + rnd.gauss(0, .036) * (1.15 - .5 * t), (lambda q: q if u > 0 else math.pi - q)(math.radians(-66 + 26 * t + rnd.gauss(0, 13))), rnd.uniform(.045, .1), 1.0, 120, lit if rnd.random() < .16 else BR)
+        full2 = min(1, beard); line = lambda u: np.interp(u, [0, .5, .9, 1.35, 1.8, 2.05], [-1.21, -1.25, -1.0, -.93, -.66, -.12]); n = 0
+        while n < int(9500 * beard):                                  # a beard thins out upwards over the cheek, it does not stop at a line
+            u = rnd.uniform(0, 2.08); v = rnd.uniform(-1.72, .05); top2 = line(u); k = min(1, max(0, (top2 - v) / (.16 + .22 * (u > .8)))) * (1 if u > .22 or v < -1.36 else .45); n += 1
+            if rnd.random() > k: continue
+            sd = rnd.choice((1, -1)); hair(sd * u, v, math.radians(-90 + (14 if sd > 0 else -14) * min(1, u) + rnd.gauss(0, 20)), rnd.uniform(.035, .075) * (.6 + .6 * full2), 1.0, 150 + 45 * k, lit if rnd.random() < .2 else BR)
+        for i in range(int(500 * beard)): hair(rnd.gauss(0, .1), rnd.uniform(-1.24, -1.36), math.radians(-90 + rnd.gauss(0, 14)), rnd.uniform(.04, .07), 1., 170)
+    elif not she and not kid:                                         # shaved this morning
+        for i in range(9000):
+            u = rnd.uniform(0, 1.95); v = rnd.uniform(-1.66, -.7)
+            if v < np.interp(u, [0, .5, .9, 1.35, 1.9], [-1.24, -1.22, -.96, -.88, -.7]) or (abs(v + .8) < .06 and u < .8): sd = rnd.choice((1, -1)); hair(sd * u, v, math.radians(-90 + rnd.gauss(0, 25)), .012, .9, 60)
     for i in range(freckles): u, v = rnd.gauss(0, .85), rnd.gauss(-.32, .13); r = rnd.uniform(1.2, 2.6); d.ellipse([X(u) - r, Y(v) - r, X(u) + r, Y(v) + r], fill=(*[int(q * 255) for q in np.clip(K * np.array([.74, .55, .45]), 0, 1)], 105))
     if scar: d.line([(X(scar * .78), Y(.42)), (X(scar * .9), Y(.2)), (X(scar * .98), Y(-.18)), (X(scar * 1.06), Y(-.42))], fill=(*[int(q * 255) for q in np.clip(K * np.array([1.18, .98, .92]), 0, 1)], 235), width=5 * S // 2)
-    out = np.asarray(big.resize((W, H), Image.LANCZOS)).astype(np.float32) / 255; st = lambda x0, x1, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - x0) / (x1 - x0), 0, 1)); edge = np.interp(vv, [-1.72, -1.6, -1.45, -1.2, -1.0, -.5, 0, .4], [.3, .55, .9, 1.25, 1.45, 1.7, 1.8, 1.8]); M = (st(edge + .1, edge - .26, a) * st(-1.7, -1.56, vv) * st(.72, .5, vv))[..., None]
-    l = np.where(K <= .04045, K / 12.92, ((K + .055) / 1.055) ** 2.4); under = np.clip(1.055 * (l * 1.3) ** (1 / 2.4) - .055, 0, 1); Image.fromarray((np.clip(under * (1 - M) + out * M, 0, 1) * 255).astype(np.uint8)).save(f'assets-src/face-{name}.jpg', quality=92, subsampling=0)
+    out = np.asarray(big.resize((W, H), Image.LANCZOS)).astype(np.float32) / 255; hairs = np.clip((np.asarray(bare).astype(np.float32) / 255 - out).mean(2) * 3.2, 0, 1) * (1 - inside); st = lambda x0, x1, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - x0) / (x1 - x0), 0, 1)); edge = np.interp(vv, [-1.72, -1.6, -1.45, -1.2, -1.0, -.5, 0, .4], [.3, .55, .9, 1.25, 1.45, 1.7, 1.8, 1.8]); M = (st(edge + .1, edge - .26, a) * st(-1.7, -1.56, vv) * st(.72, .5, vv))[..., None]
+    R = soft(R + hairs * 1.1 - soft(hairs, 5) * .5, .55) * M[..., 0]; gx, gy = np.gradient(R, axis=1), np.gradient(R, axis=0); N = np.stack([-gx * .55, gy * .55, np.ones_like(R)], -1); N /= np.linalg.norm(N, axis=2, keepdims=True); Image.fromarray(((N * .5 + .5) * 255).astype(np.uint8)).save(f'assets-src/relief-{name}.jpg', quality=84, subsampling=0)
+    l = np.where(K <= .04045, K / 12.92, ((K + .055) / 1.055) ** 2.4); under = np.clip(1.055 * (l * 1.3) ** (1 / 2.4) - .055, 0, 1); Image.fromarray((np.clip(under * (1 - M) + out * M, 0, 1) * 255).astype(np.uint8)).save(f'assets-src/face-{name}.jpg', quality=88, subsampling=0)
 D, C, L, A = 0x1c1310, 0x3a2418, 0x7a5a38, 0x6e3420
 RICH = dict(
     vivaan=dict(skin=0xbb8a68, brow=D, beard=.12, tash=.55, lips=0xa06a5a), reyansh=dict(skin=0xcf9f82, brow=0x5e4228, beard=.16, lips=0xb87468, arch=.045), zorawar=dict(skin=0xcb9a7c, brow=C, beard=.2, lips=0xb06c60, freckles=30), aryaman=dict(skin=0xc0906c, brow=D, beard=.0, lips=0xa86a5a), rehan=dict(skin=0xc49474, brow=D, beard=.75, tash=.6, lips=0xa86458, arch=.04), ishaan=dict(skin=0xd2a488, brow=0x6a4a2c, beard=.1, lips=0xb87468, freckles=40),
