@@ -220,7 +220,7 @@ test('the riders, their camp and the map markers agree with each other', () => {
   }
   assert.ok(hi - lo < 1, `camp hollow varies by ${hi - lo} m over a 6 m ring`);
   assert.ok(roadAt(CAMP.x, CAMP.z).gap > 5, 'camp off the pass road');
-  assert.ok(Math.abs(country(LAUNCH.x, LAUNCH.z) - LAUNCH.y) < 0.5, 'launch height is the country height');
+  { const y = LAUNCH.y - country(LAUNCH.x, LAUNCH.z); assert.ok(y > 0 && y < 1.4, 'the launch deck lies just over the grass'); }
   assert.ok(roadAt(LAUNCH.x, LAUNCH.z).gap > 5, 'launch off the pass road');
   const start = dirtAt(TRACK_START.x, TRACK_START.z);
   assert.ok(start?.lap && start.gap < -4, 'the tournament start is the dirt track itself');

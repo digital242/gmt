@@ -14,7 +14,7 @@ import { siteAt } from './sites.js';
 import { circuit } from './circuit-build.js';
 import { railAt } from './rail.js';
 import { farms } from './farm-build.js';
-import { BUNGEE, CAMP, TRACK_START, ZIP_A, ZIP_B, inClearing } from './adventure-plan.js';
+import { BUNGEE, CAMP, TRACK_START, ZIP_MAN, inClearing } from './adventure-plan.js';
 import { RIDERS } from '../story/adventure.js';
 import { roadSigns } from './signs-build.js';
 import { surroundings } from './surroundings-build.js';
@@ -158,7 +158,7 @@ function containers(out, ci, cj) { const x = ci * C + 20, z = cj * C + 20; if (!
 function riders(out, ci, cj) {
   const post = (role, x, z, yaw, y) => { if (here(ci, cj, x, z)) (out.posts ??= []).push({ role, x, y, z, yaw, hours: [0, 24], roof: true, exit: { x, z } }); };
   for (const r of RIDERS) post(r.role, r.x, r.z, r.yaw, CAMP.y);
-  post('zipman', ZIP_A.x + 3.4, ZIP_A.z + 2.6, -0.6, ZIP_A.ground);
+  post('zipman', ZIP_MAN.x, ZIP_MAN.z, 0.5, ZIP_MAN.y);
   post('bungeeman', BUNGEE.x + 4.6, BUNGEE.z + 2.4, -1.4, BUNGEE.ground);
   post('marshal', TRACK_START.x - 7.5, TRACK_START.z - 4.5, 1.1, TRACK_START.y);
 }

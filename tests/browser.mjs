@@ -244,7 +244,7 @@ check('work for the city: a fire put out, the bins with the truck and not on foo
 });
 check('the mountain sports: the cable, the cord and the wing all bring him back on his feet', async (open) => {
   const { page, log } = await open('&skip', { width: 480, height: 270 }); await grown(page); const r = await page.evaluate(() => { const N = T.N, H = N.hero, out = {}, go = (x, z, y, say, keys = []) => { T.at(x, z, y); T.go(0.3); const a = N.act, ok = say.test(a?.text ?? ''); if (ok) a.go(); T.go(0.3); let t = 0, low = 1e9, high = -1e9; for (const k of keys) T.go(0.1, { press: [k] }); while (N.thrill && t < 260) { T.go(0.5); t += 0.5; low = Math.min(low, H.pos.y); high = Math.max(high, H.pos.y); } T.go(1.5); return { ok, said: a?.text, t, low, high, y: H.pos.y, floor: N.floorAt(H.pos.x, H.pos.z), stuck: !!N.col.blocked(H.pos.x, H.pos.z, 0.25, H.pos.y + 0.5, H.pos.y + 1.5), on: !!N.thrill, ground: H.grounded }; };
-    out.zip = go(-236.5, -2967.2, 170.6, /zipline/i); out.cord = go(3650.6, -597.6, 0.3, /bungee/i, ['use']); out.wing = go(-161, -3023, 163.3, /wing/i); return out; });
+    out.zip = go(-243.6, -2961.8, 173.2, /zipline/i); out.cord = go(3650.6, -597.6, 0.3, /bungee/i, ['use']); out.wing = go(-161, -3023, 163.3, /wing/i); return out; });
   for (const [k, q] of Object.entries(r)) assert.ok(q.ok && !q.on && q.ground && !q.stuck && q.t > 5 && Math.abs(q.y - q.floor) < 1.2, `${k} ${JSON.stringify(q)}`); assert.ok(r.cord.low > -1, 'dry'); assert.deepEqual(log.errors, []);
 });
 check('the big map: mark a place far away, a blue line on the roads, the corner map, covers and boards, all in one scene', async (open) => {

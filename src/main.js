@@ -173,7 +173,7 @@ import { Handset } from './player/handset.js';
 import { MAKE } from './vehicles/fleet.js';
 import { SEATS, vehicleMaterials } from './vehicles/models.js';
 import { Adventure, Bungee, ENTRY13, CROWN13, FEE as FEE13, Glider, RIDERS, Tournament, ZipLine } from './story/adventure.js';
-import { BUNGEE, CAMP, LAUNCH, TRACK_START, ZIP_A, ZIP_B } from './world/adventure-plan.js';
+import { BUNGEE, CAMP, LAUNCH, TRACK_START, ZIP_A, ZIP_B, ZIP_MAN } from './world/adventure-plan.js';
 import { AdventureView } from './world/adventure-view.js';
 import { BikeDash } from './vehicles/bike-dash.js';
 import { Services, SERVICE_NPCS, SLUM_BEATS, fineFor, treat, treatmentCost } from './story/services.js';
@@ -1355,7 +1355,7 @@ function adventureOffer() {
   if (ride) return null;
   if (nearPt({ x: CAMP.x + 4, z: CAMP.z - 3, y: CAMP.y }, 3.4)) return { text: `Fly Mehar’s wing off Baagh Pahad, ${rupees(FEE13.para)}`, short: 'Fly', go: () => { if (fee(FEE13.para, 'the wing')) startPara(); }, alt: { text: 'Talk to Mehar', short: 'Talk', go: () => ui.say('Mehar', RIDERS[1].say[word++ % RIDERS[1].say.length], 4.5) } };
   if (nearPt({ x: LAUNCH.x, z: LAUNCH.z, y: LAUNCH.y }, 6)) return { text: `Run off the mountain on the wing, ${rupees(FEE13.para)}`, short: 'Fly', go: () => { if (fee(FEE13.para, 'the wing')) startPara(); } };
-  if (nearPt({ x: ZIP_A.x + 3.4, z: ZIP_A.z + 2.6, y: ZIP_A.ground }, 4)) return { text: `The zipline to the lower hairpin, ${rupees(FEE13.zip)}`, short: 'Ride', go: () => { if (fee(FEE13.zip, 'the cable')) startZip(); }, alt: { text: 'Talk to the cable man', short: 'Talk', go: () => ui.say('The cable man', 'Space is the brake. Your stomach is the speedometer.', 4) } };
+  if (nearPt(ZIP_MAN, 4)) return { text: `The zipline to the lower hairpin, ${rupees(FEE13.zip)}`, short: 'Ride', go: () => { if (fee(FEE13.zip, 'the cable')) startZip(); }, alt: { text: 'Talk to the cable man', short: 'Talk', go: () => ui.say('The cable man', 'Space is the brake. Your stomach is the speedometer.', 4) } };
   if (nearPt({ x: BUNGEE.x + 4.6, z: BUNGEE.z + 2.4, y: BUNGEE.ground }, 4.5)) return { text: `Bungee, forty metres over the water, ${rupees(FEE13.bungee)}`, short: 'Jump', go: () => { if (fee(FEE13.bungee, 'the cord')) startBungee(); }, alt: { text: 'Talk to the bungee man', short: 'Talk', go: () => ui.say('The bungee man', 'Forty metres, eight hundred rupees, one cord, no refunds on screaming.', 4) } };
   return null;
 }
@@ -1374,12 +1374,12 @@ function startZip() {
 }
 function startBungee() {
   ui.blink(true); thrillBegin('bungee-ready', [[['E'], 'Jump'], [['C'], 'Climb back down, money back']]);
-  Object.assign(hero.pos, { x: BUNGEE.anchor.x + 1.6, y: BUNGEE.anchor.y - 0.45, z: BUNGEE.z }); hero.yaw = -Math.PI / 2; hero.grounded = true;
+  Object.assign(hero.pos, { x: BUNGEE.anchor.x + 1.6, y: BUNGEE.anchor.y - 0.4, z: BUNGEE.z }); hero.yaw = -Math.PI / 2; hero.grounded = true;
   cam.snap(hero.pos, hero.yaw - Math.PI); ui.say('The bungee man', 'Toes over the edge. When you are ready. Everybody says that part takes longest.', 4);
 }
 function startPara() {
   ui.blink(true); thrillBegin('para', [[['A', 'D'], 'Steer'], [['W'], 'Speed bar'], [['S'], 'Brakes'], [['Space'], 'Flare, near the ground']]);
-  glider.launch(hero.pos); hero.yaw = glider.yaw; cam.snap(hero.pos, hero.yaw - Math.PI);
+  glider.launch(hero.pos); hero.pos.y = LAUNCH.y; hero.yaw = glider.yaw; cam.snap(hero.pos, hero.yaw - Math.PI);
   ui.say('Mehar', 'Run. Hands up. Do not sit until the mountain lets go.', 3.5);
 }
 function thrilling(dt, inp, P) {
@@ -1388,9 +1388,9 @@ function thrilling(dt, inp, P) {
     const done = zipLine.update(dt, inp.jump); const q = zipLine.point();
     Object.assign(p, { x: q.x, y: q.y - 1.65, z: q.z }); hero.vel.x = Math.sin(hero.yaw) * zipLine.v; hero.vel.z = Math.cos(hero.yaw) * zipLine.v; hero.vel.y = 0;
     audio.engine('air', 0, 0, 0, Math.min(40, zipLine.v * 2.2));
-    if (done) { ui.blink(true); Object.assign(p, { x: ZIP_B.x + 3, y: ZIP_B.ground, z: ZIP_B.z + 2 }); hero.yaw = Math.atan2(ZIP_A.x - ZIP_B.x, ZIP_A.z - ZIP_B.z); audio.engine(null); adventure.zips++; thrillEnd(`Home. ${(zipLine.top * 3.6).toFixed(0)} km/h at the fastest, and the cousin caught you`); }
+    if (done) { ui.blink(true); Object.assign(p, { x: ZIP_B.x - 3.2, y: ZIP_B.ground, z: ZIP_B.z - 1 }); hero.yaw = Math.atan2(ZIP_A.x - ZIP_B.x, ZIP_A.z - ZIP_B.z); audio.engine(null); adventure.zips++; thrillEnd(`Home. ${(zipLine.top * 3.6).toFixed(0)} km/h at the fastest, and the cousin caught you`); }
   } else if (thrill === 'bungee-ready') {
-    Object.assign(p, { x: BUNGEE.anchor.x + 1.6, y: BUNGEE.anchor.y - 0.45, z: BUNGEE.z }); hero.grounded = true;
+    Object.assign(p, { x: BUNGEE.anchor.x + 1.6, y: BUNGEE.anchor.y - 0.4, z: BUNGEE.z }); hero.grounded = true;
     if (P.has('duck')) { ui.blink(true); Object.assign(p, { x: BUNGEE.x + 4.6, y: BUNGEE.ground, z: BUNGEE.z + 2.4 }); works.earn(FEE13.bungee, null); thrillEnd('Down the stairs, money back. The cord keeps its secret'); }
     else if (P.has('use')) { Object.assign(p, { x: BUNGEE.anchor.x, y: BUNGEE.anchor.y - 1.1, z: BUNGEE.z }); hero.grounded = false; bungee.jump(p); thrill = 'bungee'; audio.whoosh?.(1); cam.kick(0.7); buzz(70); ui.hint([], 0); }
   } else if (thrill === 'bungee') {
