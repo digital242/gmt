@@ -24,6 +24,10 @@ A third-person, story-driven open world, built in phases on one persistent map. 
 | 14, second half: the army | A military base in the desert with a wire, ten towers, a ring of round shelters, a radar, barracks and a bunker; soldiers who warn once and then shoot, take cover, throw grenades and leave their guns; seven special weapons no shop sells; fifteen jets of six kinds, six helicopters, thirty four-track tanks and thirty trucks, all of which can be taken; a machine gun and homing missiles on every jet and gunship; four and five stars, with squads and a helicopter that hunts him; ten weapons at a time, chosen from a ring; every weapon made again in Blender |
 | Opening, and things that break | The story begins in a cab: Viraj practises what to say, the driver overhears him, and Rahim pays the fare outside the boarded-up garage. Lamps, road signs, traffic lights, stalls and the army's wire shear off when a car is fast enough, fall the way a stick falls, go dark, and cost the car speed and paint |
 | Faces and the way people go | Every face blinks, talks with its mouth and shows what is on its mind; how a face moves, the teeth and the tongue come from Google's GNM head model (Apache 2.0, licence in public/GNM-LICENSE.txt). Walking and running follow the classic key poses: heel, down, pass, up; arms against legs; a runner leaves the ground. He can sit on anything of the right height, and rests there |
+| The surroundings | Six places dressed to the written brief — depth, street detail, wet ground, neon, sky, and things that react to the car: the neon street outside Club Raat Rani (sign blades, light spill, steam vents, wires, puddles), a tunnel bored through the shoulder of Baagh Pahad (ribs, guide lights that ripple as you pass, portals), the mountain pass (reflector posts on the drop side, rockfall, chevrons, mist, windswept pines, a summit cairn with prayer flags), the desert road to the base gate (scrub, cracked earth, mirage sheen, markers, a dust devil), the port (bollards, ropes, sodium lamps, crates a car can scatter, foam, gulls), and the Kharghar Circuit at night (floodlights, apex kerbs, tyre stacks, wet sheen on the racing line). Static detail streams with the chunks; the moving layer (steam, mist, haze, glow, spray and dust off the car) is pooled and picture-setting gated — phones keep the static detail and none of the moving layer |
+| Phase 13 | A live dashboard on every bike; the Baagh Riders camped below the cairn on Baagh Pahad, with five named riders to talk to; their three-heat off-road tournament on the dirt track west of Morgaon; a 228 m zipline between two pass hairpins; a 40 m bungee tower over the water at the port; and paragliding off the high shoulder of Baagh Pahad, with thermals, stall and flare. Fees, prizes, wins and the piston cup are kept in the save |
+| Phase 16 | The ending film: after dinner at home, one slow return through the garage, the square, the lion square, the circuit, the port, the neon street, Lal Basti and the Baagh Riders' camp, then credits — Space hurries it, and the phone replays it. Sixteen keepsakes are hidden where the story happened (a gold ring glints near each; E picks it up; half pays Rs 5,000, all sixteen Rs 25,000, and the phone keeps count). A last polish: service-worker cache bumped so returning players get 1.0.0, old saves from every earlier version still load |
+| Phase 15 | The city's services staffed and useful: duty desks and notice-board work at the three police stations, fire calls in the damkal with a hose to hold on the flames, garbage rounds from the depot, treatment and ambulance runs at the hospitals — and a six-beat story in Lal Basti that leaves a sign arch, a water tank, lane lights, painted walls and a community hall standing when it is done. One job of each kind a day; counts and the basti are kept in the save |
 
 The chapters before phase 12 (childhood, the city under the stepwell, the father in the tower) are no longer in the game. Their code is still here behind `?old`, because the tests of fighting, saving and driving walk through it.
 
@@ -33,14 +37,13 @@ Phase 5 also brings lamps that light streets and rooms at night, sleeping to cha
 
 The story ends with the last fight before Kesari's tower, and dinner at home.
 
-Still to come, each only after approval:
+**Improvement pass, 31 December 2026 (0.4.1):** feet no longer slide at a sprint or while accelerating (measured, with a regression test), the stride follows the way he is actually travelling, reversals brake harder, air momentum is kept, sticks have a proper dead zone, settings and saves survive bad values and ruined storage, and the adaptive picture can recover on a 60 Hz screen. Details in [docs/changes/CHANGES-improved.md](docs/changes/CHANGES-improved.md).
 
-- **Phase 13:** a dashboard on the bikes, the rider group on the mountain, an off-road tournament, ziplining, bungee jumping and paragliding.
-- **Phase 14:** planes, helicopters, parachutes and the military base.
-- **Phase 15:** the city's services and the slum.
-- **Phase 16:** the film at the end, and a last polish.
+**Phase 13, 31 December 2026 (0.6.0):** the mountain sports are in — bike dashboard, Baagh Riders, dirt tournament, zipline, bungee and paragliding. Details and measured physics in [docs/changes/CHANGES-phase13.md](docs/changes/CHANGES-phase13.md).
 
-The airport, the base, the port, the slum and the dirt track are only built as places so far. Nothing happens in them yet.
+**Phase 15, 31 December 2026 (0.7.0):** the city's services and the slum are in — police desks and notice-board work, fire calls, garbage rounds, hospital treatment and ambulance runs, and the Lal Basti story. Details in [docs/changes/CHANGES-phase15.md](docs/changes/CHANGES-phase15.md).
+
+**Phase 16, 31 December 2026 (1.0.0):** the ending film, sixteen keepsakes, a graphics upgrade (soft-edged shadows, caustics, tiered god-rays and colour grade; path tracing approximated with image-based light, AO and soft shadows), and a last polish. Every phase in the master prompt is done. Details in [docs/changes/CHANGES-phase16.md](docs/changes/CHANGES-phase16.md).
 
 ## Engine
 
@@ -93,6 +96,15 @@ Open the address it prints. `npm run build` writes the finished game to `dist`, 
 | Drive: handbrake | Space | A | Brake |
 | Drive: flat out | Shift | R3 | Run |
 | On a bike: change the camera | C | B | Crouch |
+| On a bike: the live dashboard | Shows in the helmet, tank and low cameras: speed, revs, gear, trip and fuel | Same, with B to change camera | Same, with the camera button |
+| Dirt tournament: enter a heat | Stop on a two-wheeler at the dirt-track line, west of Morgaon, then E | X | the gold button |
+| Zipline: ride and brake | E at the cable man; hold Space to brake | X; hold A | the gold button; hold Jump/Brake |
+| Bungee: pay, jump, or climb back down | E at the bungee man, E to jump, C before jumping for the money back | X, X, B | the gold button, the gold button, Crouch |
+| Paragliding: fly, steer, speed bar, brakes, flare | E with Mehar; A and D steer, W speed bar, S brakes, hold Space near the ground to flare | X; left stick; hold A to flare | the gold button; push sideways, up and down; hold Jump/Brake to flare |
+| City services: desk, board, bell, counter, depot | E at the duty desk, notice board, fire bell, hospital counter or garbage depot; X talks instead | X; Y talks | the gold button; Talk |
+| Fire call: the hose | In the damkal at the fire, stop within reach and hold Space (or left click) | hold A | hold Brake |
+| Garbage round and ambulance | Stop by each set of bins / beside the patient and wait; drive the ambulance gently | as driving | as driving |
+| Lal Basti | E at Kamla bai's chai stall and the other basti points; follow the marker between beats | X | the gold button |
 | In a car: from behind, inside the cabin, from the bonnet | C | B | Camera |
 | Walk or run | Q | R3 | |
 | Change clothes, and put gear on or off | O or the phone, the wardrobe, or in settings | in settings | in settings |
@@ -117,6 +129,35 @@ Open the address it prints. `npm run build` writes the finished game to `dist`, 
 | Pause, controls and settings | Esc, H or F1 | Start | II |
 
 T, Y, N, G and U are there for testing. The story change happens by itself at the stepwell gate.
+
+## Play test of phase 13, about twenty-five minutes
+
+Press T to be grown and Y a few times for money if needed. The map has a new **The mountain sports** legend kind, and the side-mission list has the riders, tournament, zipline, bungee and paragliding.
+
+1. **The dashboard.** Get on any bike and press C through the helmet, tank and low cameras. The cluster on the bars should steer with them and show live speed, revs, gear, trip distance and fuel where the bike uses petrol; the redline and low-fuel lamps should light when they should. The behind camera has no cluster in the way.
+2. **The Baagh Riders.** Ride the pass road up Baagh Pahad and follow the camp marker to the hollow below the cairn (-165, -3020). Jassi, Mehar, Tinku, Sardar ji and Pinky are camped there with dirt bikes parked round the tents and fire. Walk up and talk to each of them; the first arrival should introduce the group. Their bikes can be ridden if you need a way back down.
+3. **Paragliding, Rs 600.** Stand by Mehar at camp and press E. She takes you to the high launch (-200, -3140); run south, hands up, and do not sit until the ground lets go. A/D steers, W is the speed bar, S is brakes, and holding Space near the ground flares. Circle over the camp hollow or the south slope to find rising air; hold the brakes too long and the wing stalls and sinks. A straight flight should stay up for minutes and land gently far down the south slope.
+4. **The zipline, Rs 350.** At the upper hairpin tower (-239.9, -2969.8), press E with the cable man. The cable runs 228 m to the lower hairpin. Let it run for about 55 km/h at the fastest, or hold Space and feel the brake slow the ride without stranding you; the end springs should bring you in gently.
+5. **Bungee, Rs 800.** At the port tower (3646, -600), press E, then E again on the platform to jump, or C before jumping to climb back down with the money returned. The cord should stretch over the water, rebound twice or so, settle, and winch you back up.
+6. **The off-road tournament.** Take a dirt bike to the track start west of Morgaon (60, -1700), stop at the line and press E. Heat entries are Rs 400, Rs 600 and Rs 900; one lap against five riders each time, first three go through. Prizes run to Rs 3,500 / Rs 5,500 / Rs 9,000 for winning the heats, with Rs 15,000 and the piston cup for first taking Pinky's final heat. The ranking board should stay up during the heat, wrong-way and leaving should be called, and heat three should remain repeatable after the cup is won.
+7. **Save and come back.** Save after a heat or a flight, reload, and check the map list still knows the heat, wins, points and how many times each sport has been done. An older save from before phase 13 should load as a rider who has not met the group yet.
+
+## Play test of phase 15, about thirty minutes
+
+Press T to be grown and Y a few times for money if needed. The map legend already had police, hospital, fire and garbage; it now has **Lal Basti** too, and the side-mission list has the basti story and work for the city. One completed job of each kind per day (a day is forty-eight minutes), so the four services together are a good shift, not a money printer.
+
+1. **The duty desk.** Walk into any police station (Dheradhun, Purana Kharghar or Teen Batti) to the desk inside. With stars or traffic dues owing, E pays them off and clears the book; otherwise E talks to the duty officer. The notice board by the lobby gives work: recover a stolen vehicle, escort a witness, or follow a tip-off, then report back at the thana. Rs 400–850.
+2. **The fire bell.** At any fire brigade, E at the bell or muster point takes the call and a damkal is brought out. Drive to the marker, stop within reach of the flames and hold Space to hold the hose on them. Left alone the fire grows; put out early it pays about Rs 700–1,100.
+3. **The garbage round.** At the depot in Purana Kharghar (2858, -1308), E takes the round and the truck. Six stops: pull up by each set of bins and wait while the crew loads, then bring the truck home. Rs 80 a stop and Rs 300 for bringing her back.
+4. **The hospital counter.** E at reception is treatment: it prices your wounds, drink and injuries (up to Rs 500) and patches you up. X instead takes an ambulance call: pick the patient up, drive gently — hard knocks are felt in the back — and deliver them. About Rs 450–1,000.
+5. **Lal Basti.** Follow the map marker to Kamla bai's chai stall (3030, -1580). Six beats with Kamla bai, Rafiq, Imran, Dattaram, Priya and Sunita: tea, a water point (Rs 500 fittings), lane lights (fetch a cable drum from the garbage depot, Rs 300), the builder's notice (get the papers stamped at a duty desk), the mela (Rs 800), and the community hall. Each beat leaves something standing: the LAL BASTI arch, the water tank, lane lights, painted walls, the hall and paved lanes.
+6. **Save and come back.** Save mid-arc and after a job, reload, and check the basti keeps its upgrades and the side list keeps the counts. An older save from before phase 15 should load with the basti as it was.
+
+## Play test of phase 16, about fifteen minutes
+
+1. **The ending.** Finish the story — the last step is dinner at home. A few seconds after Rahim's last line the film begins: the garage, the square, Kharghar, the circuit, the port, the neon street, Lal Basti, the riders' camp, and home again by morning, then credits. Space hurries it like every scene. Afterwards you are in free play at home, and the phone offers **Watch the ending again**. Reloading mid-film is safe: you wake up playable, and the film can be replayed from the phone.
+2. **Keepsakes.** Sixteen small things are hidden where the story happened — a gold ring glints when you are near one, and E picks it up. The phone's **Keepsakes** row keeps count. Half of them pay Rs 5,000, all sixteen Rs 25,000. Hints only: look in the garage, on the square, by the stepwell, at the haveli, in the lion square, before the tower, at the gantry, on the quay, outside the club, in the basti, at the cairn, at the camp, at the tunnel, on the desert road, at the thana, and at the depot.
+3. **Old saves.** A save from any earlier version should load with keepsakes at zero and the ending unseen; finishing dinner then plays the film once.
 
 ## Play test of light and animals, about fifteen minutes
 
@@ -293,7 +334,7 @@ To skip ahead, press T to grow up and Y for money: the first press of Y also fre
 npm test
 ```
 
-223 checks on the town, the city and what lies below, the districts and the map, movement, driving, the big map and its bridges, the sea, the roads a cab takes, shops, helmets, fines, theft and what people drop, fighting, training, story, the childhood, Bhairav, Kharghar's crowds, traffic and story, the garage, the haveli and saving.
+Checks on the town, the city and what lies below, the districts and the map, movement, driving, the big map and its bridges, the sea, the roads a cab takes, shops, helmets, fines, theft and what people drop, fighting, training, story, the childhood, Bhairav, Kharghar's crowds, traffic and story, the garage, the haveli and saving.
 
 ```bash
 npm run build && npm run test:browser

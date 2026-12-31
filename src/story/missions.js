@@ -12,6 +12,7 @@ import { FLEET, RACE, ROOMS, piece } from '../world/showroom-plan.js';
 import { GATE as EAST, PLACES } from '../world/metro-plan.js';
 
 import { DESK, WAGE } from './delivery.js';
+import { BUNGEE, CAMP, TRACK_START, ZIP_A } from '../world/adventure-plan.js';
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 /** g: { era, hero: position, main: { head, sub, at }, crew, works, estate, house, training, shapes, feud, khar, deep, descent, passage, fans, life, car, bike, boats, iqbal }
  *  Returns [{ id, kind: 'story' | 'side' | 'ride', title, sub, x, y, z, under, done }]. */
@@ -33,6 +34,18 @@ export function missions(g) {
     add('height', 'side', 'The seal of Height', ['Pari, in Jhoola', 'The rope house, at the very top', 'Won'][D.height], D.height === 1 ? ROPEHOUSE : PARI, D.height === 2); if (W.basket.on) add('basket', 'ride', 'The basket', 'Bottom, middle and top of Jhoola', { x: BASKET.x + 3, y: -54, z: BASKET.z });
     add('water', 'side', 'The seal of Water', ['Salim, at the black docks', `${D.ashore.filter(Boolean).length} of 3 people brought across`, 'Won'][D.water], SALIM, D.water === 2); if (D.water === 1) SLEEPERS.forEach((s, i) => { if (!D.aboard[i]) add(`person ${i}`, 'side', s.name, 'Waiting for a boat', s, D.ashore[i], { small: true }); });
     const b = near(g, g.boats ?? []); if (b) add('boat', 'ride', 'Machhli', 'A boat with an engine', { ...b, y: -56 });
+  }
+  const A = g.adventure; if (A) {
+    add('riders', 'side', 'The Baagh Riders', A.met ? `Heat ${A.heat} of three on the dirt track. ${A.wins} wins, ${A.points} points` : 'A rider group camped on Baagh Pahad. Tea, a tournament, and three ways down', CAMP, A.crown);
+    add('dirt', 'side', 'The off-road tournament', A.crown ? 'The piston cup is his. Pinky wants it back' : `Heat ${A.heat}, one lap of dirt west of Morgaon. First three go through`, TRACK_START, A.crown);
+    add('zip', 'side', 'The zipline', A.zips ? `Ridden ${A.zips} ${A.zips === 1 ? 'time' : 'times'}. Hairpin to hairpin` : 'Hairpin to hairpin over the pass road, Rs 350', ZIP_A, false, { small: true });
+    add('bungee', 'side', 'Bungee at the port', A.bungees ? `Jumped ${A.bungees} ${A.bungees === 1 ? 'time' : 'times'}` : 'Forty metres over the water, Rs 800', BUNGEE, false, { small: true });
+    add('para', 'side', 'Paragliding', A.flights ? `${A.flights} ${A.flights === 1 ? 'flight' : 'flights'} off Baagh Pahad` : 'Mehar and her wing, at the riders’ camp, Rs 600', CAMP, false, { small: true });
+  }
+  const V = g.services; if (V) {
+    const beat = V.arc.current();
+    add('lalbasti', 'side', 'Lal Basti', beat ? `${beat.title}: ${beat.objective}` : 'Lit lanes, a water tank, a hall. The basti stands', beat ? beat.target : { x: 3030, z: -1580 }, V.arc.done);
+    add('citywork', 'side', 'Work for the city', `Fire ${V.counts.fire}, rounds ${V.counts.garbage}, ambulance ${V.counts.ambulance}, board ${V.counts.police}. One of each a day`, { x: 2857.9, z: -1308.1 }, false, { small: true });
   }
   const J = g.delivery; if (J) add('thermo', 'side', 'Deliver for Thermodrain', J.n ? `${J.n} covers delivered, Rs ${WAGE} each` : `His first steady job. Ask at the desk, Rs ${WAGE} a cover`, J.goal(g.van)?.at ?? DESK);
   const C = g.closet; if (C) { const own = (L) => L.filter((q) => C.looks.has(q.id)).length, n = own(LOOKS) + C.gear.size, m = own(STREET); add('clothes', 'side', 'Raat Tailors', `Fifteen outfits, and gear to go over them. ${n} of ${LOOKS.length + GEAR.length} yours`, { x: ROOMS.wear.seller.x, z: 53 }, n === LOOKS.length + GEAR.length); add('libaas', 'side', 'Libaas, clothes and suits', `Opposite the garage: six things for every day, four suits. ${m} of ${STREET.length} yours`, { x: LIBAAS.x0 + 1, z: LIBAAS.lot.cz }, m === STREET.length); }

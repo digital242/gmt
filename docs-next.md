@@ -1,3 +1,51 @@
+# Where the work stands: complete (31 December 2026, v1.0.0)
+
+Phase 16 is done: the ending film, sixteen keepsakes, a graphics upgrade
+(tiered god-rays/grade, soft-edged shadows, water caustics, environment
+re-bakes; path tracing approximated, see docs/changes/CHANGES-phase16.md), a last
+polish, and a headless play-through. Every phase in docs/MASTER-PROMPT.md
+is finished. The game is completable and stays playable after the ending.
+
+Honest wishlist, if work ever resumes: the player's visual pass on the
+ending camera, keepsake placement and graphics tiers on a real GPU;
+unique props per keepsake; acted ending scenes; recordings for new lines;
+less boxy building silhouettes; tunnel/neon screenshot framing.
+
+# Phase 15 (31 December 2026, v0.7.0)
+Done: the city's services and Lal Basti. Pure logic in src/story/services.js
+(fire/garbage/ambulance/police jobs, treatment, fines, the six-beat basti arc,
+daily cooldowns), dressing and posts in src/world/services-plan.js (391 props,
+51 posts, 34 interaction points across 11 sites), drawn by
+src/world/services-view.js with distance/detail gating and beat-by-beat slum
+upgrades; main.js owns prompts, money, job vehicles (damkal/ambulance/wagon
+guests) and the hose. Save state rides in the chronicle as an optional
+`services` field, so old saves still load. Tests: tests/phase15.test.mjs.
+See docs/changes/CHANGES-phase15.md. Next: phase 16 (Easter eggs, the ending film, a last
+polish and a full play-through).
+
+# Phase 13 (31 December 2026, v0.6.0)
+Done: bike dashboard (src/vehicles/bike-dash.js, values mapped in src/story/adventure.js),
+the Baagh Riders' camp on Baagh Pahad (posts in land-build.js, talk roles in roles.js),
+the three-heat dirt tournament on the Morgaon track, the hairpin zipline, the port
+bungee tower and paragliding off the high shoulder. Pure logic and physics live in
+src/story/adventure.js, places in src/world/adventure-plan.js, structures in
+src/world/adventure-view.js; main.js owns prompts, money, bodies and cameras. Save
+state rides in the chronicle as an optional `adventure` field, so old saves still load.
+Tests: tests/phase13.test.mjs. See docs/changes/CHANGES-phase13.md. Next: phases 15 and 16.
+
+# Surroundings pass (31 December 2026, v0.5.0)
+Done: the six places from the brief below — neon street (Club Raat Rani highway), tunnel
+(new: bored through the Baagh Pahad shoulder, pass road s 2240-2360, there was no surface
+tunnel before), mountain pass, desert road (Far Shore road to the base gate), port, night
+circuit. Static detail is chunk-streamed (src/world/surroundings-plan.js placements,
+surroundings-build.js drawing, hooked into buildLand); the moving/reactive layer is
+surroundings-view.js, pooled sprites, gated by the new `detail` picture setting
+(high 1 / medium 0.6 / low 0.25 / phone 0). Tests: tests/surroundings.test.mjs.
+See the surroundings section of docs/changes/CHANGES-improved.md. Next: phases 13, 15, 16.
+
+# Improvement pass (31 December 2026)
+Feet-slide/stiffness, movement feel, adaptive picture, settings/save robustness: see docs/changes/CHANGES-improved.md.
+
 # Where the work stands (29 December 2026)
 Phase 14, first half (airport and flying) is done: src/vehicles/craft.js (physics), craft-shapes.js (models), src/player/chute.js and chute-view.js, src/world/airspace.js (what lies below), airport-build.js (the hall), src/story/skies.js (what he has flown, the round flight), the part "the sky" in main.js. From above: `sky.u.above`, `LandView.paintChart`, `Streamer.near`.
 Phase 14, second half (the army) is done too: src/world/base-plan.js (what stands where), base-view.js, src/combat/militia.js (the soldiers), arms-look.js + scripts/blender/arms.py (all weapons), base.py (the base, the tank, armour), src/vehicles/tank.js, src/ui/wheel.js (the rows of machines: FIELD in base-plan.js, drawn many at a time by BaseView until he is close, real in garage.js after that), and the part "the army" in main.js.

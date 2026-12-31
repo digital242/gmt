@@ -8,6 +8,7 @@ import { LIBAAS } from '../world/libaas-plan.js';
 import { SITES } from '../world/sites.js';
 import { METRO, RAIL } from '../world/rail.js';
 import { yards } from '../world/farm-plan.js';
+import { BUNGEE, CAMP, LAUNCH, ZIP_A } from '../world/adventure-plan.js';
 
 const place = (k) => SITES.filter((q) => q.kind === k), civic = (k) => CIVIC.filter((q) => q.kind === k), room = (...ids) => ids.map((i) => ROOMS[i]).map((r) => ({ name: r.name, x: (r.x0 + r.x1) / 2, z: r.front }));
 /** kind, what it is called, its colour, its picture on a field 24 across, and where they are. */
@@ -34,11 +35,13 @@ export const LEGEND = [
   ['beach', 'Beach', '#d09a2a', 'M12 3 C17.5 3 21.5 7 21.5 12 C19.6 10.4 17.4 10.4 15.8 12 C14.8 10.8 13.9 10.4 13.1 10.3 V19 H20 V21.5 H4 V19 H10.9 V10.3 C10.1 10.4 9.2 10.8 8.2 12 C6.6 10.4 4.4 10.4 2.5 12 C2.5 7 6.5 3 12 3 Z', [{ name: 'Samudra beach', x: 0, z: 300 }]],
   ['peak', 'Mountain', '#7d7466', 'M9 5 L13 12 L15.5 8 L22.5 20.5 H1.5 Z', [{ name: PEAK.name, x: PEAK.x, z: PEAK.z }]],
   ['village', 'Village', '#a0642c', 'M12 3 L22 11.5 H19 V21 H14 V14.5 H10 V21 H5 V11.5 H2 Z', VILLAGES],
+  ['adventure', 'The mountain sports', '#e85a1e', 'M12 2 L15 9 L22 9 L16.5 13.5 L18.5 21 L12 16.5 L5.5 21 L7.5 13.5 L2 9 L9 9 Z', [{ name: 'The Baagh Riders’ camp', x: CAMP.x, z: CAMP.z }, { name: 'Paragliding, Baagh Pahad', x: LAUNCH.x, z: LAUNCH.z }, { name: 'The zipline', x: ZIP_A.x, z: ZIP_A.z }, { name: 'Bungee, the port', x: BUNGEE.x, z: BUNGEE.z }]],
   ['track', 'Off-road track', '#b4561c', 'M4 2.5 H6.4 V21.5 H4 Z M7.4 4 H11 V7.6 H14.6 V4 H18.2 V7.6 H21 V11.2 H18.2 V14.8 H14.6 V11.2 H11 V14.8 H7.4 V11.2 H11 V7.6 H7.4 Z', [{ name: 'The dirt track', x: TRACK.lap[0].x, z: TRACK.lap[0].z }]],
   ['motors', 'Cars and bikes for sale', '#b03a6a', 'M6.4 6 H17.6 L20 11 L22 12.4 V18 H19.8 V20.4 H16.8 V18 H7.2 V20.4 H4.2 V18 H2 V12.4 L4 11 Z M7.8 8.2 L6.6 11 H17.4 L16.2 8.2 Z', room('motors', 'cycles')],
   ['shop', 'Clothes and helmets', '#8a4ac0', 'M8.5 3 L12 5.6 L15.5 3 L22 7 L19.6 11.4 L17.4 10.2 V21 H6.6 V10.2 L4.4 11.4 L2 7 Z', [...room('wear', 'helmets'), { name: 'Libaas, clothes and suits', x: LIBAAS.x0, z: LIBAAS.lot.cz }]],
   ['arms', 'Weapon shops', '#4a4038', 'M2 7 H21 V11 H13.5 L12.6 13.4 H9.8 L8.6 20 H4 L5.6 12.4 L2 11 Z', place('arms')],
   ['gym', 'Gym', '#4a6a8a', 'M2 9.5 H4 V7 H7 V10.7 H17 V7 H20 V9.5 H22 V14.5 H20 V17 H17 V13.3 H7 V17 H4 V14.5 H2 Z', [{ name: 'Surya Gym', x: (GYM.room.x0 + GYM.room.x1) / 2, z: (GYM.room.z0 + GYM.room.z1) / 2 }]],
+  ['basti', 'Lal Basti', '#b8453a', 'M4 21 V10 L12 3 L20 10 V21 H15 V15 H9 V21 Z M2 21 H22 V23 H2 Z', [{ name: 'Lal Basti, Kamla bai’s chai stall', x: 3030, z: -1580 }]],
   ['home', 'Home and garage', '#e08a1e', 'M12 3 L22 11.5 H19 V21 H5 V11.5 H2 Z M12 12 A2.6 2.6 0 1 0 12.01 12 Z', [{ name: 'The haveli', x: (HAVELI.x0 + HAVELI.x1) / 2, z: (HAVELI.z0 + HAVELI.z1) / 2 }, { name: 'Rahim & Son', x: 26, z: 45 }]],
 ].map(([kind, name, hex, d, spots]) => ({ kind, name, hex, d, spots: spots.map((q) => ({ name: q.name, x: q.x, z: q.z, kind })) }));
 

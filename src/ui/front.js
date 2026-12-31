@@ -52,4 +52,5 @@ export const front = new Front();
 // Kept on the telephone itself, where the page has an address of its own and may be put on the home screen.
 if (navigator.serviceWorker && window.top === window && location.protocol === 'https:' && !/claude/.test(location.hostname)) navigator.serviceWorker.register(`${base}sw.js`).catch(() => {});
 // The picture first, and the big script once it can be seen.
-if (front.on) requestAnimationFrame(() => setTimeout(() => { front.come(0.06); import('../main.js').catch((e) => { console.error(e); clearInterval(front.talk); $('#road .said').textContent = 'The road is blocked. Reload the page to try again.'; }); }, 60)); else import('../main.js');
+const blocked = (e) => { console.error(e); clearInterval(front.talk); const said = $('#road .said'); if (said) said.textContent = 'The road is blocked. Your saved game is safe. Reload the page to try again.'; };
+if (front.on) requestAnimationFrame(() => setTimeout(() => { front.come(0.06); import('../main.js').catch(blocked); }, 60)); else import('../main.js').catch(blocked);

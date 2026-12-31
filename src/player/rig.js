@@ -56,14 +56,31 @@ export class Rig {
   /** The two legs of a stride are half a cycle apart; arms and shoulders go against them, the hips with them. The body is lowest just after a heel comes
    *  down and highest when it leaves the ground. */
   walk(c) {
-    if (c.toddle) return this.#toddle(c); const k = this.k, v = c.speed / Math.sqrt(k), run = smooth(2.0, 3.4, v), fast = smooth(3.9, 6.6, v), s0 = lerp(0.585, 0.37, run) - fast * 0.08, T = lerp(lerp(1.35, 0.95, smooth(0.5, 1.6, v)), 0.68, run) * Math.sqrt(k) - fast * 0.09, low = c.low ?? 0;
-    this.phase += c.dt / T; const f = this.phase, amp = smooth(0, 1.2, v), A = Math.min(c.speed * s0 * T * 0.5, (this.L1 + this.L2) * 0.62), sw = Math.sin(f * TAU), cw = Math.cos(f * TAU), late = Math.cos((f - 0.07) * TAU), F = {}, base = this.rest.hips.y + Math.min(0, this.footY.L, this.footY.R), deep = lerp(0.08, 0.15, run), bob = -Math.cos((f - deep) * 2 * TAU); for (const s of ['L', 'R']) F[s] = this.#foot(frac(f + (s === 'L' ? 0 : 0.5)), s0, A, k, run, fast, amp);
-    let y = base - (0.004 + lerp(0.012, 0.055, run) * amp) * k + bob * lerp(0.017, 0.05 - fast * 0.012, run) * k * amp - low * 0.34 * k; const len = (this.L1 + this.L2) * 0.992, top = this.rest.thighL.y; for (const s of ['L', 'R']) if (F[s].down) y = Math.min(y, F[s].y + this.footY[s] + Math.sqrt(Math.max(0.01, len * len - F[s].z ** 2)) - top); /* a leg is only so long: with both feet far apart the body comes down between them */
-    this.hipY = this.mode === 'walk' && this.hipY !== undefined && this.blend > 0.99 ? this.hipY + (y - this.hipY) * damp(38, c.dt) : y; this.hip.set(this.rest.hips.x + sw * lerp(0.02, 0.01, run) * k * amp, Math.min(this.hipY, y + 0.012 * k), this.rest.hips.z - low * 0.1 * k);
-    const lean = 0.025 + run * 0.17 + fast * 0.2, dip = bob * -0.03 * run; this.set('hips', lean * 0.55 + low * 0.5, -cw * lerp(0.11, 0.17, run) * amp, sw * lerp(0.05, 0.035, run) * amp + this.lean * 0.5); this.set('spine', lean * 0.5 + low * 0.32 + dip, cw * lerp(0.09, 0.15, run) * amp, -sw * 0.04 * amp + this.lean * 0.25); this.set('chest', lean * 0.2 + dip, cw * lerp(0.12, 0.22, run) * amp, -sw * 0.012 * amp); this.set('neck', -lean * 0.45 - low * 0.3 - dip, -cw * 0.06 * amp, 0); this.set('head', -lean * 0.55 - low * 0.42 - dip * 0.8, -cw * lerp(0.05, 0.13, run) * amp + this.look * 0.5, 0);
+    if (c.toddle) return this.#toddle(c); const k = this.k, low = c.low ?? 0;
+    // The gait follows a smoothed speed, so the stride length cannot jump under a planted foot
+    // while he accelerates; the phase still advances by the ground actually covered, so the
+    // planted foot moves backwards at exactly ground speed. At a sprint the legs cannot reach
+    // the stride that speed asks for: rather than slide, the stride quickens until it fits.
+    this.gaitV = this.gaitV === undefined ? c.speed : this.gaitV + (c.speed - this.gaitV) * damp(7, c.dt);
+    const ve = Math.max(0.05, this.gaitV), v = ve / Math.sqrt(k), run = smooth(2.0, 3.4, v), fast = smooth(3.9, 6.6, v), s0 = lerp(0.585, 0.37, run) - fast * 0.08;
+    const reach = (this.L1 + this.L2) * 0.62; let T = lerp(lerp(1.35, 0.95, smooth(0.5, 1.6, v)), 0.68, run) * Math.sqrt(k) - fast * 0.09;
+    T = Math.min(T, (2 * reach) / (ve * s0));
+    const step = (c.speed * c.dt) / (ve * T); this.phase += step;
+    // The stride points the way he is actually travelling, not only the way he faces: turning,
+    // strafing and backing up no longer drag the feet sideways through the ground.
+    const dirL = Math.hypot(c.vx ?? 0, c.vz ?? 1) || 1, dirX = (c.vx ?? 0) / dirL, dirZ = (c.vz ?? 1) / dirL;
+    const f = this.phase, amp = smooth(0, 1.2, v), A = Math.min(ve * s0 * T * 0.5, reach), sw = Math.sin(f * TAU), cw = Math.cos(f * TAU), late = Math.cos((f - 0.07) * TAU), F = {}, base = this.rest.hips.y + Math.min(0, this.footY.L, this.footY.R), deep = lerp(0.08, 0.15, run), bob = -Math.cos((f - deep) * 2 * TAU); for (const s of ['L', 'R']) F[s] = this.#foot(frac(f + (s === 'L' ? 0 : 0.5)), s0, A, k, run, fast, amp);
+    let y = base - (0.004 + lerp(0.012, 0.055, run) * amp) * k + bob * lerp(0.023, 0.05 - fast * 0.012, run) * k * amp - low * 0.34 * k; const len = (this.L1 + this.L2) * 0.992, top = this.rest.thighL.y; for (const s of ['L', 'R']) if (F[s].down) y = Math.min(y, F[s].y + this.footY[s] + Math.sqrt(Math.max(0.01, len * len - F[s].z ** 2)) - top); /* a leg is only so long: with both feet far apart the body comes down between them */
+    this.hipY = this.mode === 'walk' && this.hipY !== undefined && this.blend > 0.99 ? this.hipY + (y - this.hipY) * damp(38, c.dt) : y; const sway = sw * lerp(0.027, 0.01, run) * k * amp; this.hip.set(this.rest.hips.x + sway * dirZ, Math.min(this.hipY, y + 0.012 * k), this.rest.hips.z - sway * dirX - low * 0.1 * k);
+    const lean = (0.025 + run * 0.17 + fast * 0.2) * Math.max(-0.4, dirZ), dip = bob * -0.03 * run; this.set('hips', lean * 0.55 + low * 0.5, -cw * lerp(0.11, 0.17, run) * amp, sw * lerp(0.05, 0.035, run) * amp + this.lean * 0.5); this.set('spine', lean * 0.5 + low * 0.32 + dip, cw * lerp(0.09, 0.15, run) * amp, -sw * 0.04 * amp + this.lean * 0.25); this.set('chest', lean * 0.2 + dip, cw * lerp(0.12, 0.22, run) * amp, -sw * 0.012 * amp); this.set('neck', -lean * 0.45 - low * 0.3 - dip, -cw * 0.06 * amp, 0); this.set('head', -lean * 0.55 - low * 0.42 - dip * 0.8, -cw * lerp(0.05, 0.13, run) * amp + this.look * 0.5, 0);
     for (const s of ['L', 'R']) {
-      const S = s === 'L' ? 1 : -1, q = F[s], x = this.rest['thigh' + s].x * lerp(0.72, 0.4, run); this.leg(s, new V(x, q.y + this.footY[s], q.z), q.a, 0.05); if (frac(f + (S > 0 ? 0 : 0.5)) < c.dt / T && c.onStep) c.onStep(c.speed);
-      const g = S * cw, l = S * late; this.hang(s, g * (lerp(0.44, 0.82, run) + fast * 0.24) * amp - lerp(0.06, 0.2, run) * amp, lerp(0.12, 0.2, run), lerp(0.24, 1.5, run) - l * lerp(0.2, 0.32, run) * amp, run * 0.3 - g * run * 0.18);
+      const S = s === 'L' ? 1 : -1, q = F[s], x = this.rest['thigh' + s].x * lerp(0.72, 0.4, run);
+      // The ground under this foot, where it actually lands, and its slope along the stride:
+      // a foot planted uphill sits higher and toes-up, instead of floating or digging in.
+      let gy = this.footY[s], pitch = q.a;
+      if (c.ground) { const at = (d) => clamp(c.ground(x + dirX * (q.z + d), dirZ * (q.z + d)), -0.35, 0.35); this.groundY ??= { L: 0, R: 0 }; this.groundY[s] += (at(0) - this.groundY[s]) * damp(18, c.dt); gy = this.groundY[s]; if (q.down) pitch -= Math.atan2(at(0.13) - at(-0.13), 0.26); }
+      this.leg(s, new V(x + dirX * q.z, q.y + gy, dirZ * q.z), pitch, 0.05); if (frac(f + (S > 0 ? 0 : 0.5)) < step && c.onStep) c.onStep(c.speed);
+      const g = S * cw, l = S * late; this.hang(s, g * (lerp(0.52, 0.82, run) + fast * 0.24) * amp - lerp(0.06, 0.2, run) * amp, lerp(0.12, 0.2, run), lerp(0.24, 1.5, run) - l * lerp(0.2, 0.32, run) * amp, run * 0.3 - g * run * 0.18);
     }
   }
   #toddle(c) {
@@ -197,8 +214,8 @@ export class Rig {
 
   /** c: { dt, mode, speed, vy, crouch, toddle, lean, look, onStep, ground(x, z) -> height relative to the feet } */
   update(c) {
-    this.time += c.dt; if (c.mode !== this.mode) { this.mode = c.mode; this.blend = this.started ? 0 : 1; this.started = true; for (const n of NAMES) this.from[n].copy(this.out[n]); this.fromHip.copy(this.outHip); }
-    this.blend = Math.min(1, this.blend + c.dt / ({ air: 0.14, cling: 0.12, haul: 0.1, swim: 0.35, fight: 0.12 }[c.mode] ?? 0.24)); this.lean += ((c.lean ?? 0) - this.lean) * damp(8, c.dt); this.look += ((c.look ?? 0) - this.look) * damp(4, c.dt);
+    this.time += c.dt; if (c.mode !== this.mode) { this.mode = c.mode; this.gaitV = undefined; this.blend = this.started ? 0 : 1; this.started = true; for (const n of NAMES) this.from[n].copy(this.out[n]); this.fromHip.copy(this.outHip); }
+    this.blend = Math.min(1, this.blend + c.dt / ({ air: 0.14, cling: 0.12, haul: 0.1, swim: 0.35, fight: 0.12, walk: 0.12, stand: 0.18 }[c.mode] ?? 0.24)); /* setting off blends as fast as he accelerates, or the feet lag the ground */ this.lean += ((c.lean ?? 0) - this.lean) * damp(8, c.dt); this.look += ((c.look ?? 0) - this.look) * damp(4, c.dt);
     for (const s of ['L', 'R']) { const y = c.ground && (c.mode === 'stand' || c.mode === 'walk' || c.mode === 'fight' || c.mode === 'perch') ? clamp(c.ground(this.rest['thigh' + s].x, c.mode === 'stand' ? 0 : 0.02), -0.3, 0.3) : 0; this.footY[s] += (y - this.footY[s]) * damp(14, c.dt); }
     if (this.fought) this.fought--; this[c.mode](c); const w = smooth(0, 1, this.blend);
     for (const n of NAMES) { this.out[n].copy(this.from[n]).slerp(this.q[n], w); this.bone[n].quaternion.copy(this.out[n]); } const fist = c.mode === 'fight' ? clamp(this.pose[31] / 2.75, 0, 1) : 0; if (fist || this.fist) { this.fist = fist; for (const s of ['L', 'R']) this.bone['fingers' + s].scale.set(1 - fist * 0.12, 1, 1 - fist * 0.32); } this.outHip.lerpVectors(this.fromHip, this.hip, w); this.bone.hips.position.copy(this.outHip);

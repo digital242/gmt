@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Sun } from './sunlight.js';
 import { clamp, damp, lerp, smooth } from '../core/math.js';
+import { envStale } from '../core/graphics.js';
 import { isBelow } from './layout.js';
 
 // t: 0 sunrise, 0.5 noon, 1 sunset, 1..2 night
@@ -93,7 +94,7 @@ export class Sky {
     mix(this.u.top.value, 'top'); mix(this.u.hor.value, 'hor'); mix(this.u.sunC.value, 'sun'); mix(this.u.land.value, 'gnd'); const r = this.rain ?? 0; this.u.rain.value = r; if (r > 0) { const g = lerp(0.62, 0.07, this.night), h = A.setRGB(g * 0.9, g * 0.96, g * 1.04); this.sun.intensity *= 1 - 0.78 * r; this.hemi.intensity = this.hemiBase *= 1 + 0.12 * r; this.u.top.value.lerp(h, 0.82 * r); this.u.hor.value.lerp(h, 0.72 * r); this.u.sunC.value.multiplyScalar(1 - 0.8 * r); } this.hor.copy(this.u.hor.value); this.#clear();
   }
   /** Soft reflections for brass, eyes and glass, taken from the sky itself. */
-  bakeReflections() { this.#paint(true); const s = new THREE.Scene(), d = this.dome.clone(); s.add(d); const day = 1 - this.night, g = new THREE.Mesh(new THREE.CircleGeometry(700, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: A.copy(this.hemi.groundColor).multiplyScalar(0.16 + 0.44 * day), side: THREE.DoubleSide, fog: false })); g.position.y = -14; s.add(g); if (day > 0) { const o = new THREE.Mesh(new THREE.SphereGeometry(26, 12, 8), new THREE.MeshBasicMaterial({ color: B.copy(this.sun.color).multiplyScalar(9 * day * (1 - 0.95 * (this.rain ?? 0))), fog: false })); o.position.copy(this.dir).multiplyScalar(640); s.add(o); } if (this.night > 0.3) for (let i = 0; i < 9; i++) { const o = new THREE.Mesh(new THREE.BoxGeometry(60, 26 + (i % 3) * 18, 8), new THREE.MeshBasicMaterial({ color: B.setHex([0xffb060, 0xffd9a0, 0x86a8ff][i % 3]).multiplyScalar(0.9), fog: false })); o.position.set(Math.sin(i * 0.7) * 420, 14, Math.cos(i * 0.7) * 420); o.lookAt(0, 0, 0); s.add(o); } const old = this.scene.environment; this.scene.environment = this.pmrem.fromScene(s, 0.02, 0.1, 2000).texture; this.scene.environmentIntensity = 0.52; s.traverse((o) => { if (o.isMesh && o !== d) { o.geometry.dispose(); o.material.dispose(); } }); for (const m of this.mirrors) { m.envMap = this.scene.environment; m.needsUpdate = true; } old?.dispose(); }
+  bakeReflections() { this.#paint(true); const s = new THREE.Scene(), d = this.dome.clone(); s.add(d); const day = 1 - this.night, g = new THREE.Mesh(new THREE.CircleGeometry(700, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: A.copy(this.hemi.groundColor).multiplyScalar(0.16 + 0.44 * day), side: THREE.DoubleSide, fog: false })); g.position.y = -14; s.add(g); if (day > 0) { const o = new THREE.Mesh(new THREE.SphereGeometry(26, 12, 8), new THREE.MeshBasicMaterial({ color: B.copy(this.sun.color).multiplyScalar(9 * day * (1 - 0.95 * (this.rain ?? 0))), fog: false })); o.position.copy(this.dir).multiplyScalar(640); s.add(o); } if (this.night > 0.3) for (let i = 0; i < 9; i++) { const o = new THREE.Mesh(new THREE.BoxGeometry(60, 26 + (i % 3) * 18, 8), new THREE.MeshBasicMaterial({ color: B.setHex([0xffb060, 0xffd9a0, 0x86a8ff][i % 3]).multiplyScalar(0.9), fog: false })); o.position.set(Math.sin(i * 0.7) * 420, 14, Math.cos(i * 0.7) * 420); o.lookAt(0, 0, 0); s.add(o); } const old = this.scene.environment; this.scene.environment = this.pmrem.fromScene(s, 0.02, 0.1, 2000).texture; this.scene.environmentIntensity = 0.52 * (this.envLevel ?? 1) * (1 - 0.45 * this.night); this.envBaked = { t: this.t, rain: this.rain ?? 0 }; /* night reflections are dimmer and bluer: the dome itself is */ s.traverse((o) => { if (o.isMesh && o !== d) { o.geometry.dispose(); o.material.dispose(); } }); for (const m of this.mirrors) { m.envMap = this.scene.environment; m.needsUpdate = true; } old?.dispose(); }
   /** Paint, chrome and water reflect more of the sky than plaster does. */
   reflect(...m) { this.mirrors.push(...m); for (const q of m) q.envMap = this.scene.environment; }
 
@@ -108,6 +109,7 @@ export class Sky {
   }
 
   update(dt, focus, camera) {
+    if (envStale(this.envBaked, this.t, this.rain ?? 0) && this.cave < 0.5) this.bakeReflections(); /* the environment follows the hour, re-baked only when it has truly moved */
     { const P = this.painted, jump = !P || Math.abs(P.t - this.t) > 0.03 || Math.abs(P.rain - (this.rain ?? 0)) > 0.12; if (jump) this.#paint(true); else if ((this.odd = !this.odd)) this.#paint(false); }
     this.u.time.value += dt;
     const glow = this.night * smooth(1960, 2120, camera.position.x) * (1 - this.cave); this.hemi.intensity = this.hemiBase * (1 + glow * 3.4); // a city is never quite dark

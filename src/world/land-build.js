@@ -14,7 +14,10 @@ import { siteAt } from './sites.js';
 import { circuit } from './circuit-build.js';
 import { railAt } from './rail.js';
 import { farms } from './farm-build.js';
+import { BUNGEE, CAMP, TRACK_START, ZIP_A, ZIP_B, inClearing } from './adventure-plan.js';
+import { RIDERS } from '../story/adventure.js';
 import { roadSigns } from './signs-build.js';
+import { surroundings } from './surroundings-build.js';
 import { CROPS, farmAt, fieldAt } from './farm-plan.js';
 
 const RANK = [0, 1, 3, 4, 2], C = 40, TAR = 0x2e2f32, WORN = 0x4a4540, TRACK = 0x8a6c48, LINE = 0xd8d4c4, GOLD = 0xe0b040, SLAB = 0xb4aea0, STONE = 0xa8a090;
@@ -151,6 +154,14 @@ function things(out, ci, cj) {
 /** Iron boxes in heaps, where the ships are unloaded. */
 function containers(out, ci, cj) { const x = ci * C + 20, z = cj * C + 20; if (!PORTS.some((p) => inside(p, x, z)) || hash2(ci, cj, 33) < 0.35) return; const rng = makeRng(ci, cj, 71); for (let k = 0; k < 5; k++) { const a = ci * C + 6 + rng() * 28, b = cj * C + 6 + rng() * 28, yaw = 0.7; if (roadAt(a, b).gap < 7 || shore(a, b) < 9 || MAKERS.taken(out, a, b, 7.2)) continue; MAKERS.turned(out, { x: a, y: PLAIN, z: b, yaw, low: 0 }, () => { const n = 1 + Math.floor(rng() * 3); for (let i = 0; i < n; i++) { const hex = rng.pick([0x9a3a22, 0x2f5d8a, 0x3f7a5a, 0xc98a2a, 0x7a7e82, 0x5a3a6a]); out.shell.box('tin', -6, i * 2.6, -1.2, 6, i * 2.6 + 2.55, 1.2, hex, { skip: i ? '' : 'b' }); } MAKERS.solid(out, -6, -1, -1.2, 6, n * 2.6, 1.2); }); } }
 /** People who work by the water. */
+/** The Baagh Riders at their camp, and the men who run the cable, the cord and the heats. */
+function riders(out, ci, cj) {
+  const post = (role, x, z, yaw, y) => { if (here(ci, cj, x, z)) (out.posts ??= []).push({ role, x, y, z, yaw, hours: [0, 24], roof: true, exit: { x, z } }); };
+  for (const r of RIDERS) post(r.role, r.x, r.z, r.yaw, CAMP.y);
+  post('zipman', ZIP_A.x + 3.4, ZIP_A.z + 2.6, -0.6, ZIP_A.ground);
+  post('bungeeman', BUNGEE.x + 4.6, BUNGEE.z + 2.4, -1.4, BUNGEE.ground);
+  post('marshal', TRACK_START.x - 7.5, TRACK_START.z - 4.5, 1.1, TRACK_START.y);
+}
 function soldiers(out, ci, cj) {
   for (const [role, x, z, yaw, h] of [['builder', 3700, -612, 1, [7, 18]], ['builder', 3706, -616, 3, [7, 18]], ['builder', 3690, -604, 5, [7, 18]], ['sailor', 3732, -588, 2, [6, 20]]]) if (here(ci, cj, x, z)) (out.posts ??= []).push({ role, x, y: PLAIN, z, yaw, hours: h });
 }
@@ -159,7 +170,7 @@ function soldiers(out, ci, cj) {
 /** plants: [[kind, x, y, z, size, turn]] */
 function* green(out, ci, cj) {
   const P = (out.plants ??= []), rng = makeRng(ci, cj, 131), X = ci * C, Z = cj * C, g = (x, z) => MAKERS.groundHeight(x, z), put = (kind, x, z, k = 1) => { const y = g(x, z); P.push([kind, x, y, z, k, rng() * 6.283]); const [r, h] = TRUNK[kind]; if (r) out.boxes.push({ x0: x - r * k * 0.8, x1: x + r * k * 0.8, z0: z - r * k * 0.8, z1: z + r * k * 0.8, y0: y - 1, y1: y + h * k, soft: true, sheer: kind !== 'rock' }); }, cx = X + 20, cz = Z + 20, wild = Math.max(wildAt(cx, cz), wildAt(X + 4, Z + 4), wildAt(X + 36, Z + 36)), wood = hill(cx, cz) > -24;
-  const clear = (x, z, m) => { if (siteAt(x, z, 0.6)) return false; if (onIsle(x, z)) { const l = lapAt(x, z); if ((l && l.d < 30 + m) || (z < -90 && x > 3300 && x < 3860)) return false; } { const r = railAt(x, z); if (r && r.d < (r.line.stops.some((q) => Math.abs(q.s - r.s) < r.line.reach + 4) ? 14 : 7.4)) return false; } const q = roadAt(x, z); if (q.e && q.gap <= m) return false; const t = wild > 0 ? dirtAt(x, z) : null; return !t || t.gap > m; };
+  const clear = (x, z, m) => { if (inClearing(x, z, m)) return false; if (siteAt(x, z, 0.6)) return false; if (onIsle(x, z)) { const l = lapAt(x, z); if ((l && l.d < 30 + m) || (z < -90 && x > 3300 && x < 3860)) return false; } { const r = railAt(x, z); if (r && r.d < (r.line.stops.some((q) => Math.abs(q.s - r.s) < r.line.reach + 4) ? 14 : 7.4)) return false; } const q = roadAt(x, z); if (q.e && q.gap <= m) return false; const t = wild > 0 ? dirtAt(x, z) : null; return !t || t.gap > m; };
   if (wild > 0.05 || wood) { const thick = 0.45 + 0.75 * smooth(0.25, 0.75, hash2(Math.floor(ci / 2), Math.floor(cj / 2), 9)); for (let n = 0; n < 34; n++) { const x = X + rng() * C, z = Z + rng() * C, k = Math.max(wildAt(x, z), smooth(0, 14, hill(x, z))), r = rng(), y = g(x, z); if (rng() > k * thick || lake(x, z) > -9 || !clear(x, z, 3.4)) continue; const steep = Math.abs(g(x + 2, z) - g(x - 2, z)) + Math.abs(g(x, z + 2) - g(x, z - 2)); if (steep > 6) { put('rock', x, z, 0.8 + rng() * 2.4); continue; } put(r < 0.34 ? 'broad' : r < 0.62 ? 'sal' : r < 0.7 ? 'banyan' : r < 0.84 ? 'bamboo' : r < 0.93 && y < 18 ? 'palm' : 'broad', x, z, 0.8 + rng() * 0.55); } yield; for (let n = 0; n < 90; n++) { const x = X + rng() * C, z = Z + rng() * C, r = rng(); if (rng() > Math.max(wildAt(x, z), smooth(0, 14, hill(x, z))) || !clear(x, z, 0.9) || lake(x, z) > -7) continue; put(r < 0.3 ? 'bush' : r < 0.56 ? 'fern' : r < 0.95 ? 'tuft' : 'rock', x, z, r > 0.95 ? 0.3 + rng() * 0.7 : 0.8 + rng() * 0.9); } yield; }
   // Palms where the sand begins, and grass at the top of the beach.
   const d = shore(cx, cz); if (d < 60 && d > -30) for (let n = 0; n < 9; n++) { const x = X + rng() * C, z = Z + rng() * C, q = shore(x, z), city = cityAt(x, z) > 0.5; if (q < (city ? 5 : 15) || q > (city ? 11 : 36) || !clear(x, z, 1.6) || MAKERS.taken(out, x, z, 1.6)) continue; put('palm', x, z, 0.85 + rng() * 0.4); }
@@ -173,7 +184,7 @@ function* green(out, ci, cj) {
 /** Is there anything here for this builder? */
 export const country = (ci, cj) => Math.max(Math.abs(ci * C + 20), Math.abs(cj * C + 20)) > 150;
 export function* buildLand(out, ci, cj, era) {
-  if (era) { yield* streets(out, ci, cj); yield; for (const q of lampsIn(ci, cj)) MAKERS.lamp(out, { ...q, way: true, flat: true }, q.y); for (const q of plotsIn(ci, cj)) { raise(out, q, era); yield; } if (cityAt(ci * C + 20, cj * C + 20) > 0) { tarmac(out, ci, cj); things(out, ci, cj); containers(out, ci, cj);  yield; } { const R = roadsIn(ci, cj); covers(out, ci, cj, R); billboards(out, ci, cj, R); } yield* landmarks(out, ci, cj); circuit(out, ci, cj); yield; yield* farms(out, ci, cj); yield* roadSigns(out, ci, cj); soldiers(out, ci, cj); }
+  if (era) { yield* streets(out, ci, cj); yield; for (const q of lampsIn(ci, cj)) MAKERS.lamp(out, { ...q, way: true, flat: true }, q.y); for (const q of plotsIn(ci, cj)) { raise(out, q, era); yield; } if (cityAt(ci * C + 20, cj * C + 20) > 0) { tarmac(out, ci, cj); things(out, ci, cj); containers(out, ci, cj);  yield; } { const R = roadsIn(ci, cj); covers(out, ci, cj, R); billboards(out, ci, cj, R); } yield* landmarks(out, ci, cj); circuit(out, ci, cj); yield; yield* farms(out, ci, cj); yield* roadSigns(out, ci, cj); soldiers(out, ci, cj); riders(out, ci, cj); yield* surroundings(out, ci, cj); }
   yield* green(out, ci, cj);
 }
 /** The colour of the open ground: r, g, b, and how much of it is paved. */

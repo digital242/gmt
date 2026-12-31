@@ -15,7 +15,13 @@ import { asEye, asHair, asSkin, gaze } from './flesh.js';
 // Embedded pictures load as ordinary images, because hosts with a strict security policy refuse to fetch blob: addresses.
 const cache = new Map(), loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register((parser) => { parser.textureLoader = new THREE.TextureLoader(parser.options.manager); return { name: 'plain-images' }; });
 export function load(name) {
-  if (!cache.has(name)) cache.set(name, loader.loadAsync(`${import.meta.env.BASE_URL}models/${name}.glb`).then(async (g) => {
+  // One dropped fetch must not lose a person for the whole visit: try twice, and if both fail
+  // forget the failure so whoever asks next can try again (the bikes already worked this way).
+  if (!cache.has(name)) cache.set(name, (async () => { try { return await once(name); } catch { await new Promise((r) => setTimeout(r, 600)); return once(name); } })().catch((e) => { cache.delete(name); throw e; }));
+  return cache.get(name);
+}
+function once(name) {
+  return loader.loadAsync(`${import.meta.env.BASE_URL}models/${name}.glb`).then(async (g) => {
     if (lite.on) { const L = []; g.scene.traverse((o) => { if (o.isMesh) L.push(o); }); for (const o of L) o.geometry = await lighten(o.geometry, lite.people); }
     g.scene.traverse((o) => {
       if (!o.isMesh) return; const old = o.material;
@@ -24,8 +30,7 @@ export function load(name) {
       if (old.map) old.map.anisotropy = 4; lamplit(o.material); o.material.defines = { ...o.material.defines, PERSON: '' }; o.castShadow = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 2.7); else o.frustumCulled = false; /* whoever is behind the camera is not drawn */
     });
     await summon(); gaze(g.scene, enliven(g.scene)); return name.startsWith('suit_') ? sew(g.scene) : g.scene;
-  }));
-  return cache.get(name);
+  });
 }
 /** A file as it is, for whoever wants only its shapes. */
 export const raw = (name) => loader.loadAsync(`${import.meta.env.BASE_URL}models/${name}.glb`);

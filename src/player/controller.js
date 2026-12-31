@@ -64,11 +64,16 @@ export class Controller {
     if (buttons.cap !== undefined) top = Math.min(top, buttons.cap); if (baby && this.toddle < 0) top = 0;                                   // sat down with a bump
     const tx = len ? (wish.x / Math.hypot(wish.x, wish.z)) * top * len : 0, tz = len ? (wish.z / Math.hypot(wish.x, wish.z)) * top * len : 0;
     const dvx = tx - this.vel.x, dvz = tz - this.vel.z, dv = Math.hypot(dvx, dvz);
-    const rate = (len > 0.05 ? b.accel : b.stop) * (this.grounded ? 1 : 0.38) * dt;
+    // Turning back on yourself plants a foot and brakes harder than setting off, so a reversal
+    // does not skate; in the air, letting go keeps your momentum instead of braking against nothing.
+    const reversing = this.grounded && len > 0.05 && (this.vel.x * tx + this.vel.z * tz) < 0;
+    const rate = (len > 0.05 ? b.accel * (reversing ? 1.65 : 1) : b.stop) * (this.grounded ? 1 : 0.38) * dt;
     if (buttons.force && this.grounded) { this.vel.x = buttons.force.x; this.vel.z = buttons.force.z; }
+    else if (!this.grounded && len <= 0.05) { const drag = 1 - damp(0.12, dt); this.vel.x *= drag; this.vel.z *= drag; }
     else if (dv > 0) { const k = Math.min(1, rate / dv); this.vel.x += dvx * k; this.vel.z += dvz * k; }
     if (buttons.face !== undefined) this.yaw = wrapAngle(this.yaw + wrapAngle(buttons.face - this.yaw) * damp(15, dt));
-    else if (len > 0.05 && top > 0) this.yaw = wrapAngle(this.yaw + clamp(wrapAngle(Math.atan2(wish.x, wish.z) - this.yaw) * damp(b.turn, dt), -0.4, 0.4));
+    // The turn cap is a rate, not a per-frame allowance: the same turn takes the same time at any frame rate.
+    else if (len > 0.05 && top > 0) this.yaw = wrapAngle(this.yaw + clamp(wrapAngle(Math.atan2(wish.x, wish.z) - this.yaw) * damp(b.turn, dt), -20 * dt, 20 * dt));
 
     // Jump, with a short grace period after leaving a ledge and a short memory of an early press.
     this.coyote = this.grounded ? COYOTE : Math.max(0, this.coyote - dt);
@@ -153,7 +158,7 @@ export class Controller {
   #swim(dt, wish, len, buttons) {
     const p = this.pos, v = this.vel, w = waterAt(p.x, p.z, p.y), rest = w - this.float; this.depth = w - p.y; this.under = this.depth > this.float + 0.35; this.sprinting = buttons.sprint && len > 0.1; this.airTime = 0;
     const top = this.sprinting ? 2.9 : 1.9, k = damp(3.4, dt); v.x += (wish.x * top - v.x) * k; v.z += (wish.z * top - v.z) * k;
-    if (len > 0.05) this.yaw = wrapAngle(this.yaw + clamp(wrapAngle(Math.atan2(wish.x, wish.z) - this.yaw) * damp(5, dt), -0.2, 0.2));
+    if (len > 0.05) this.yaw = wrapAngle(this.yaw + clamp(wrapAngle(Math.atan2(wish.x, wish.z) - this.yaw) * damp(5, dt), -12 * dt, 12 * dt));
     // Far out there is a current, and it only knows the way back.
     this.adrift = 0; if (w === SEA && Math.max(Math.abs(p.x), Math.abs(p.z)) > 190) { const d = shore(p.x, p.z), f = clamp((-d - 92) / 36, 0, 1); if (f > 0) { const q = ashore(p.x, p.z); this.adrift = f; v.x += q.x * f * 13 * dt; v.z += q.z * f * 13 * dt; } }
     // Hold to dive. Let go and you float back up by yourself: the water here is not out to get anyone.
