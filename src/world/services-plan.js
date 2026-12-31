@@ -31,6 +31,7 @@ import { CIVIC, PLACES, POOR, inside, plotsIn, roadAt } from './atlas.js';
 import { groundHeight, standing } from './layout.js';
 import { THANAS, out, siteAt } from './sites.js';
 import { HOUSE, YARD } from './thana-plan.js';
+import { FIRE, HOSPITAL } from './civic-plan.js';
 import { WARDS, STATIONS, POSTS, front } from './wards.js';
 import { hash2 } from '../core/math.js';
 
@@ -133,7 +134,14 @@ const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^
 
 // -------------------------------------------------------------------- fire
 // Shutter bays at u -4.4 / 0 / 4.4 (4 m wide) on every face (land-build civic).
-for (const f of STATIONS) {
+/** The stations with an inside: the desk, the bell and the crew are where the plan has them, and need no dressing on the pavement. */
+function indoorsOf(f, kind, spots) {
+  const t = f.hall, id = `${kind}-${slug(f.name)}`, y = standing(t) + 0.05, at = (r) => { const q = out(t, r.x, r.z); return [q.x, y, q.z]; }; site(id, kind, f.name, t.x, t.z, t.yaw, 260, { front: f });
+  for (const [k, p, yaw, r, label] of spots) point(id, k, ...at(p), t.yaw + yaw, r, label); 
+}
+const roomOf = (P, n) => { const r = P.rooms.find((q) => q.n === n || q.t === n); return { x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2, r }; };
+for (const f of STATIONS.filter((q) => q.hall)) { const b = roomOf(FIRE, 'bays'), l = roomOf(FIRE, 'LOBBY'), T = roomOf(FIRE, 'TURNOUT'); indoorsOf(f, 'fire', [['bell', { x: b.r.x1 - 1.2, z: 3.4 }, Math.PI / 2, 2.6, 'Fire bell'], ['muster', { x: T.x + 1.6, z: T.z }, 0, 2.4, 'Crew muster'], ['board', { x: l.x, z: l.z + 0.6 }, Math.PI, 2.4, 'Duty board']]); }
+for (const f of STATIONS.filter((q) => !q.hall)) {
   const id = `fire-${slug(f.name)}`, C = forecourt(f);
   site(id, 'fire', f.name, f.x, f.z, f.yaw, 260, { front: f });
   C.prop(id, 'hose-rack', 'box', 0.95, -7.9, 0.8, 1.9, 1.6, 0.55, 0x8a929c, { solid: true });
@@ -158,7 +166,8 @@ for (const f of STATIONS) {
 // ---------------------------------------------------------------- hospital
 // Porch door at u 0 (glass 3.4 wide, pillars u +/-2.9). Reception to one side,
 // pharmacy window the other end, stretchers in the ambulance bay.
-for (const f of WARDS) {
+for (const f of WARDS.filter((q) => q.hall)) { const r = roomOf(HOSPITAL, 'reception'), p = roomOf(HOSPITAL, 'PHARMACY'), e = roomOf(HOSPITAL, 'EMERGENCY DOCTOR'); indoorsOf(f, 'hospital', [['reception', { x: r.x, z: r.z + 0.6 }, Math.PI, 2.6, 'Reception'], ['pharmacy', { x: p.x, z: p.r.z1 - 2.2 }, Math.PI, 2.4, 'Pharmacy'], ['reception', { x: e.x, z: e.r.z0 - 1.2 }, 0, 2.2, 'Emergency']]); points.at(-1).id += '2'; }
+for (const f of WARDS.filter((q) => !q.hall)) {
   const id = `hospital-${slug(f.name)}`, C = forecourt(f);
   site(id, 'hospital', f.name, f.x, f.z, f.yaw, 260, { front: f });
   C.prop(id, 'reception-desk', 'box', 1.2, -4.7, 0.55, 2.3, 1.1, 0.8, 0xe8e8e2, { solid: true });

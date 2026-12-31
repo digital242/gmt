@@ -10,6 +10,7 @@ import { petrol } from './petrol-build.js';
 import { terminal } from './airport-build.js';
 import { tower } from './tower-build.js';
 import { thana } from './thana-build.js';
+import { firehall, hospital } from './civic-build.js';
 import { works } from './works-build.js';
 import { MOSQUE, TEMPLE } from '../player/prayers.js';
 
@@ -182,7 +183,7 @@ function arms(q, a) {
   for (const s of [-1, 1]) { const x = s * (x1 - 0.42); D.box('wood', Math.min(x, x - s * 0.06), 0.95, -2.5, Math.max(x, x - s * 0.06), 3.1, 5, 0x5a3a24, { skip: '' }); for (const y of [1.0, 2.05, 3.05]) D.box('metal', Math.min(x - s * 0.06, x - s * 0.1), y, -2.5, Math.max(x - s * 0.06, x - s * 0.1), y + 0.04, 5, 0xc99b46, { skip: '' }); a.block('wood', s > 0 ? x1 - 1.05 : -x1 + 0.4, G, -2.5, s > 0 ? x1 - 0.4 : -x1 + 1.05, 0.9, 5, 0x4a2e1c, { fine: true, skip: '' }); for (let i = 0; i < 9; i++) D.box('paint', s * 5.6 - 0.15, 0.9, -2.2 + i * 0.8, s * 5.6 + 0.15, 0.96 + (i % 3) * 0.03, -1.75 + i * 0.8, [0x7a2a1c, 0x3a5a3a, 0xc99b46][i % 3], { skip: '' }); }
   a.block('wood', -4.2, G, -3.3, 4.2, G + 1.02, -2.6, 0x4a2e1c); D.box('metal', -4.3, G + 1.02, -3.4, 4.3, G + 1.08, -2.5, 0x8a8a8e, { skip: '' }); D.box('dark', 1.6, G + 1.08, -3.2, 2.5, G + 1.36, -2.75, 0x2a2c30, { skip: '' }); D.box('metal', -2.6, G + 1.08, -3.1, -2.1, G + 1.2, -2.8, 0xb0281e, { skip: '' }); a.post('bouncer', 1.7, z1 + 0.9, 0, [0, 24], { exit: { x: 0, z: 9 }, tall: 1.06 });
 }
-const MAKE = { thana, terminal, petrol, works, tower, arms, temple, mosque, church, hotel, gate, station, club, bar };
+const MAKE = { thana, firehall, hospital, terminal, petrol, works, tower, arms, temple, mosque, church, hotel, gate, station, club, bar };
 
 // ------------------------------------------------------------------ the promenade of the sea road, and the beach
 const PROM = [805, 829, 871, 956, 962, 968];

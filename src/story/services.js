@@ -44,8 +44,8 @@ import { groundHeight } from '../world/layout.js';
 /** Where the work lives. Coordinates as surveyed; the basti is a polygon with a centre to aim markers at. */
 export const SERVICE_SITES = {
   police: [{ x: 370, z: -36 }, { x: 2900.4, z: -1334.8 }, { x: 3341.6, z: -2230.6 }],
-  hospital: [{ x: 292.3, z: 94.7 }, { x: 4000.8, z: -2639.8 }, { x: 3546.4, z: -1957.3 }],
-  fire: [{ x: -352.3, z: 0.9 }, { x: 3343.4, z: -1351.2 }, { x: 2516.7, z: -2180 }],
+  hospital: [{ x: 292.3, z: 94.7 }, { x: 4351.1, z: -2716.2 }, { x: 3546.4, z: -1957.3 }],
+  fire: [{ x: -654.5, z: -72.1 }, { x: 3396.5, z: -1585.3 }, { x: 2568.9, z: -2184.7 }],
   garbage: [{ x: 2857.9, z: -1308.1 }],
 };
 export const SLUM = {

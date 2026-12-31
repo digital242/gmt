@@ -372,7 +372,7 @@ test('service dressing is placed clear of roads and doors, at every site', () =>
   assert.deepEqual(auditServices(), []);
   const c = serviceCounts();
   assert.equal(c.sites, 11);
-  assert.ok(c.props > 300 && c.posts >= 40 && c.points >= 30, JSON.stringify(c));
+  assert.ok(c.props > 300 && c.posts >= 35 && c.points >= 30, JSON.stringify(c)); // the crews of the stations with an inside are in civic-build.js
   assert.deepEqual(c.upgrades.map((n) => n > 0), [true, true, true, false, true, true]); // stage 3: the notice board already stands
 });
 

@@ -2,6 +2,7 @@
 // with its front looking along +z of that frame, towards its street or its water. Pure numbers.
 import { bend, swing } from './bend.js';
 import { LAMPS } from './thana-plan.js';
+import { FIRE, HOSPITAL } from './civic-plan.js';
 export const SITES = [
   { id: 'hotel', kind: 'hotel', name: 'The Samrat Palace Hotel', x: 2826, z: 334, yaw: Math.PI / 2, w: 58, d: 30 },
   { id: 'gate', kind: 'gate', name: 'Sagar Darwaza, the sea gate', x: 2896, z: 342, yaw: Math.PI / 2, w: 62, d: 62 },
@@ -34,9 +35,11 @@ export const SITES = [
 ].map((q) => ({ ...q, ...bend(q.x, q.z), yaw: q.yaw + (swing(q.x, q.z, 'x') + swing(q.x, q.z, 'z')) / 2 })).concat([
   // Found on the finished map, so nothing is bent any more.
   ['Dheradhun, sea side', 250.8, 165.2, 1.465], ['the forest road', 654.5, 85.7, -1.846], ['downtown', 2840.5, 72.2, 1.244], ['Mill Road', 3031.3, -928.3, 2.619], ['Bada Bazaar', 3009, -2271.5, 0.29], ['Highway Colony', 4157.7, -2721.5, 1.768],
-].map(([n, x, z, yaw], i) => ({ id: `petrol${i + 1}`, kind: 'petrol', name: `Surya petrol pump, ${n}`, x, z, yaw, w: 30, d: 22 })), [['Dheradhun', 370, -36, 1.49], ['Purana Kharghar', 2900.4, -1334.8, 3.0391], ['Teen Batti', 3341.6, -2230.6, 1.5727]].map(([n, x, z, yaw], i) => ({ id: `thana${i + 1}`, kind: 'thana', name: `${n} police station`, x, z, yaw, w: 28.4, d: 27.6 })), [{ id: 'airport', kind: 'terminal', name: 'Kharghar airport', x: 3400, z: -2584, yaw: Math.PI, w: 124, d: 42 }]).map((q) => ({ ...q, s: Math.sin(q.yaw), c: Math.cos(q.yaw) }));
+].map(([n, x, z, yaw], i) => ({ id: `petrol${i + 1}`, kind: 'petrol', name: `Surya petrol pump, ${n}`, x, z, yaw, w: 30, d: 22 })), [['Dheradhun', 370, -36, 1.49], ['Purana Kharghar', 2900.4, -1334.8, 3.0391], ['Teen Batti', 3341.6, -2230.6, 1.5727]].map(([n, x, z, yaw], i) => ({ id: `thana${i + 1}`, kind: 'thana', name: `${n} police station`, x, z, yaw, w: 28.4, d: 27.6 })), [['firehall1', 'Dheradhun fire brigade', -654.5, -72.1, -0.048], ['firehall2', 'Kharghar fire brigade', 3396.5, -1585.3, -1.234], ['firehall3', 'Sagar Nagar fire brigade', 2568.9, -2184.7, -1.646]].map(([id, name, x, z, yaw]) => ({ id, kind: 'firehall', name, x, z, yaw, w: FIRE.w, d: FIRE.d })), [{ id: 'hospital1', kind: 'hospital', name: 'Kharghar general hospital', x: 4351.1, z: -2716.2, yaw: -3.496, w: HOSPITAL.w, d: HOSPITAL.d }, { id: 'airport', kind: 'terminal', name: 'Kharghar airport', x: 3400, z: -2584, yaw: Math.PI, w: 124, d: 42 }]).map((q) => ({ ...q, s: Math.sin(q.yaw), c: Math.cos(q.yaw) }));
 /** The police stations. Each has a jail under it. */
 export const THANAS = SITES.filter((q) => q.kind === 'thana');
+/** The fire stations and the hospital one can walk through: civic-plan.js. */
+export const HALLS = SITES.filter((q) => q.kind === 'firehall' || q.kind === 'hospital'), planOf = (q) => (q.kind === 'hospital' ? HOSPITAL : FIRE);
 export const HOLY = SITES.filter((q) => ['temple', 'mosque', 'church'].includes(q.kind));
 /** From the frame of a site to the world, and back. */
 export const out = (q, x, z) => ({ x: q.x + x * q.c + z * q.s, z: q.z - x * q.s + z * q.c });
@@ -51,6 +54,7 @@ export const SEA_ROAD = { x0: 2330, x1: 2530, z0: 262, z1: 668 };
 export const OPEN = { club: [20, 4], bar: [16, 2] };
 /** Lamps inside and in front of these places, in their own frames: [x, y, z, how bright, only at night]. */
 const LIT = {
+  firehall: [...FIRE.lamps, [-1, 5.4, 16, 3, true], [-14, 3.4, 19, 2.4, true]].map(([x, y, z, k, night]) => [x, y + 0.14, z, k, night]), hospital: [...HOSPITAL.lamps, ...Array.from({ length: 8 }, (_, i) => [Math.sin((i * Math.PI) / 4) * 9.4, 2.9, -2 + Math.cos((i * Math.PI) / 4) * 9.4, 2.2, true]), [0, 3.3, 37, 3, true], [25, 3, -19, 2.6, true]].map(([x, y, z, k, night]) => [x, y + 0.14, z, k, night]),
   thana: LAMPS.map(([x, y, z, k, night]) => [x, y + 0.14, z, k, night]),
   terminal: [[-40, 9, 6, 4, false], [-14, 9, 6, 4, false], [14, 9, 6, 4, false], [40, 9, 6, 4, false], [-40, 9, -8, 4, false], [-14, 9, -8, 4, false], [14, 9, -8, 4, false], [40, 9, -8, 4, false], [-30, 6, 19, 3, true], [0, 6, 19, 3, true], [30, 6, 19, 3, true]],
   tower: [[-8, 6, 4, 3, false], [0, 6, 4, 3.4, false], [8, 6, 4, 3, false], [0, 3.4, -5, 2.4, false], [-9, 7.6, -6, 3, false], [0, 7.6, -6, 3, false], [8, 7.6, -6, 3, false], [0, 5, 11, 2.8, true]],

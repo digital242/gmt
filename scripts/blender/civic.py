@@ -9,7 +9,14 @@ from thana import Post
 PI = math.pi
 WHITE, CREAM, BRICK, RED, TEAL, TEAL2, STEEL, DARK, WOOD, WOOD2, GREEN, GRASS, ASPH, CONC, STONE, BLUE, YEL, PALE, LINEN, SKYB = 0xf0eee8, 0xece2cc, 0x9a4a36, 0xb8221c, 0x1f8a8a, 0x15605f, 0x9aa0a6, 0x1d1f23, 0x9a6c42, 0x6c4828, 0x3f7a4a, 0x4f7a34, 0x44474b, 0xb8b2a6, 0xcfcac0, 0x2a5a8e, 0xe8b42c, 0xdfe4e2, 0xf4f4f0, 0xa8c8d8
 FLOOR = dict(hall=('tile', 0xd8d6cc), wait=('tile', 0xd8d6cc), entry=('tile', 0xd8d6cc), reception=('tile', 0xd8d6cc), station=('tile', 0xd8d6cc), ward=('tile', 0xc4d2cc), ot=('tile', 0xa8c4c0), wc=('tile', 0xb4c4cc), kitchen=('tile', 0xc8bca8), lab=('tile', 0xc8d0d0), bays=('concrete', 0x8f8e8a), dorm=('wood', 0xa88058), lounge=('wood', 0xa88058), dining=('wood', 0xa88058), office=('wood', 0x9a7450), meet=('wood', 0x9a7450), gym=('dark', 0x34373b), class_=('wood', 0x9a7450), store=('concrete', 0xa8a49a), server=('concrete', 0x9a9c9c))
+ZONES = [('ina', lambda x, z: z < -13.8), ('inb', lambda x, z: z < 6.3 and x < 0), ('inc', lambda x, z: z < 6.3), ('ind', lambda x, z: x < 0), ('ine', lambda x, z: True)]
 class Civic(Post):
+    def finish(s, *a, **k):
+        """The hospital is large: its insides are five parts, and the game draws only those one is near to."""
+        if getattr(s, 'zoned', False):
+            for q in s.obs:
+                if q['node'] == 'inside': o = q['o']; V = [o.matrix_basis @ v.co for v in o.data.vertices]; x = sum(v.x for v in V) / len(V); z = -sum(v.y for v in V) / len(V); q['node'] = next(n for n, f in ZONES if f(x, z))
+        return super().finish(*a, **k)
     def at(s, x, y, z, yaw, f, *a):
         """Something made about the origin and put in its place."""
         n = len(s.obs); f(*a); M = Matrix.Translation(kit.W((x, y, z))) @ Matrix.Rotation(yaw, 4, 'Z')
@@ -200,7 +207,7 @@ def hospital(s, P):
 VIEWS = dict(f1=('fire', (18, 15, 44), (-2, 1, 4), 26), f2=('fire', (-9, 3.4, 13.6), (-15, 1.4, -4), 15), f3=('fire', (8.6, 2.7, 16.6), (13, 1, 9), 14), f4=('fire', (1.9, 2.4, -22.4), (7.5, 1.4, -5), 16), f5=('fire', (6.8, 2.8, 5.6), (1.6, 0.9, -1.5), 13), h1=('hospital', (30, 26, 78), (0, 0, 18), 26), h2=('hospital', (0, 95, 60), (0, 0, -6), 30), h3=('hospital', (3.8, 2.9, 25.4), (-1, 1.3, 14), 15), h4=('hospital', (-22, 2.8, 0.6), (-30, 0.8, -3.6), 14), h5=('hospital', (5.8, 2.9, -30.2), (2.5, 0.9, -34.5), 13), h6=('hospital', (9.6, 2.6, -11), (-6, 1.6, 2), 17))
 if __name__ == '__main__':
     folder, P, rest = sys.argv[1], json.load(open(sys.argv[2])), sys.argv[3:]; os.makedirs(folder, exist_ok=True); MAKE = dict(fire=fire, hospital=hospital)
-    if rest[0] == 'join': out = {}; [out.update({f'{n}-{k}': v for k, v in pickle.load(open(f'{folder}/{n}.pkl', 'rb')).items() if k != 'inside_lo'}) for n in MAKE]; kit.write('public/models/civic.glb', out); print(list(out)); sys.exit()
+    if rest[0] == 'join': out = {}; [out.update({f'{n}-{k}': v for k, v in pickle.load(open(f'{folder}/{n}.pkl', 'rb')).items() if not (k.startswith('in') and k.endswith('_lo'))}) for n in MAKE]; kit.write('public/models/civic.glb', out); print(list(out)); sys.exit()
     if rest[0] == 'look':
         import look
         done = None
@@ -213,4 +220,4 @@ if __name__ == '__main__':
                     if math.hypot(x - a[0], z - a[2]) < 14: L = bpy.data.lights.new('t', 'POINT'); L.energy = 60; L.shadow_soft_size = 0.3; o = bpy.data.objects.new('t', L); o.location = kit.W((x, y - 0.35, z)); s.col.objects.link(o); lamps.append(o)
             look.shoot(s, f'{folder}/{v}.png', 0x888888, (960, 600), a, e, l); [bpy.data.objects.remove(o) for o in lamps]
         sys.exit()
-    for k in rest: s = Civic(); MAKE[k](s, P); s.reach = 1.0; raw = []; kit.write = lambda path, nodes: raw.append(nodes); t = s.finish('', {}, dict(fire=9000, hospital=16000)[k], 8, 700000); pickle.dump(raw[0], open(f'{folder}/{k}.pkl', 'wb')); print(k, t, list(raw[0]), flush=True)
+    for k in rest: s = Civic(); s.zoned = k == 'hospital'; MAKE[k](s, P); s.reach = 1.0; raw = []; kit.write = lambda path, nodes: raw.append(nodes); t = s.finish('', {}, dict(fire=9000, hospital=16000)[k], 8, 700000); pickle.dump(raw[0], open(f'{folder}/{k}.pkl', 'wb')); print(k, t, list(raw[0]), flush=True)
