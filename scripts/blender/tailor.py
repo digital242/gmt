@@ -211,7 +211,7 @@ class Sewn:
             q = np.arange(len(l)); ring = np.concatenate([np.stack([q, np.roll(q, -1)], 1), np.stack([np.roll(q, -1), q], 1)]); X[l] = smooth(X[l], ring, 0.5, times=14)
         X[:] = smooth(X, s.E, 0.4, keep=np.isin(np.arange(len(X)), np.concatenate(L_)), times=2); s.N = N = normals(X, s.c.f); s.tree = BVHTree.FromPolygons([tuple(p) for p in X], [tuple(map(int, f)) for f in s.c.f]); mark = np.zeros(len(X), bool); [mark.__setitem__(l, True) for l in L_]; inn = np.zeros_like(X); e = s.E[~mark[s.E[:, 1]]]; np.add.at(inn, e[:, 0], X[e[:, 1]] - X[e[:, 0]]); inn /= np.linalg.norm(inn, axis=1, keepdims=True) + 1e-9; s.inn = inn
         for l in L_:
-            n = len(l); I = smooth(inn[l], np.concatenate([np.stack([np.arange(n), (np.arange(n) + 1) % n], 1), np.stack([(np.arange(n) + 1) % n, np.arange(n)], 1)]), 0.6, times=12); I /= np.linalg.norm(I, axis=1, keepdims=True) + 1e-9; Nl = smooth(N[l], np.concatenate([np.stack([np.arange(n), (np.arange(n) + 1) % n], 1), np.stack([(np.arange(n) + 1) % n, np.arange(n)], 1)]), 0.6, times=8); Nl /= np.linalg.norm(Nl, axis=1, keepdims=True) + 1e-9; V = np.concatenate([X[l], X[l] - I * thick * 0.35 - Nl * thick * 0.5, X[l] - Nl * thick, X[l] - Nl * thick + I * min(deep, 0.012)]); NN = np.concatenate([Nl, -I, -Nl, -Nl]); q = np.arange(n); r = (q + 1) % n; F = np.concatenate([np.concatenate([np.stack([j * n + q, j * n + r, (j + 1) * n + r], 1), np.stack([j * n + q, (j + 1) * n + r, (j + 1) * n + q], 1)]) for j in range(3)]); s.new.append((V, NN, np.tile(s.W[l], (4, 1)), np.concatenate([s.col[l] * k for k in (1.05, tone, 0.5, 0.25)]), np.tile(s.uv[l], (4, 1)), F))
+            n = len(l); I = smooth(inn[l], np.concatenate([np.stack([np.arange(n), (np.arange(n) + 1) % n], 1), np.stack([(np.arange(n) + 1) % n, np.arange(n)], 1)]), 0.6, times=12); I /= np.linalg.norm(I, axis=1, keepdims=True) + 1e-9; Nl = smooth(N[l], np.concatenate([np.stack([np.arange(n), (np.arange(n) + 1) % n], 1), np.stack([(np.arange(n) + 1) % n, np.arange(n)], 1)]), 0.6, times=8); Nl /= np.linalg.norm(Nl, axis=1, keepdims=True) + 1e-9; V = np.concatenate([X[l], X[l] - I * thick * 0.35 - Nl * thick * 0.5, X[l] - Nl * thick, X[l] - Nl * thick + I * min(deep, 0.012)]); NN = np.concatenate([Nl, -I, -Nl, -Nl]); q = np.arange(n); r = (q + 1) % n; F = np.concatenate([np.concatenate([np.stack([j * n + q, j * n + r, (j + 1) * n + r], 1), np.stack([j * n + q, (j + 1) * n + r, (j + 1) * n + q], 1)]) for j in range(3)]); s.new.append((V, NN, np.tile(s.W[l], (4, 1)), np.concatenate([s.col[l] * k for k in (1.05, tone, 0.74, 0.6)]), np.tile(s.uv[l], (4, 1)), F))
             if stitch is not None: s.ribbon([X[i] + v * at for i, v in zip([*l, l[0]], [*I, I[0]])], 0.0021, 0.0009, stitch)
         return L_
     def outline(s, pts, back, w, lift, tone, closed=True, step=0.012):
@@ -300,7 +300,7 @@ if {'shirt', 'jacket'} <= {t.c.kind for t in sew.values()}:                     
     a, b = (next((k, t) for k, t in sew.items() if t.c.kind == q) for q in ('shirt', 'jacket')); P, N, W, C, U, F = RES[a[0]]; X = skin(P, W); n = normals(X, F); full = b[1].W[:, arm].sum(1).max() > 0.9; h = under(X, n, b[1], W[:, arm].sum(1), 0.075) | (((W[:, arm].sum(1) > 0.45) | (X[:, 2] < 0.0) | (np.abs(X[:, 0]) > 0.2)) & full & (X[:, 1] > b[1].c.X[:, 1].min() + 0.03)); RES[a[0]] = (P, N, W, C, U, F[~h[F].all(1)])
 for (k, kind), v in RES.items(): new.setdefault(k, []).append(v)
 coat = next((t for t in sew.values() if t.c.kind == 'jacket'), None); worn = [BVHTree.FromPolygons([tuple(p) for p in t.c.X], [tuple(map(int, f)) for f in t.c.f if t.W[f][:, arm].sum(1).max() < 0.15]) for t in sew.values() if t.c.kind in ('trousers', 'shirt', 'skirt', 'gown')]
-for q in (q for q in LIST if q['kind'] == 'band'):                    # a belt lies on top of what it holds, all the way round, and stops where the coat covers it
+for q in (q for q in LIST if q['kind'] == 'band' and abs((q['lo'] + q['hi']) / 2 - L['waist']) < 0.12):                    # a belt lies on top of what it holds, all the way round, and stops where the coat covers it
     b = Cloth(q['k']); b.F = b.F[mine(b, q)]; b.tight(); X = skin(b.P, b.W); mid = np.array([X[:, 0].mean(), 0, X[:, 2].mean()]); d = X - mid; d[:, 1] = 0; rad = np.linalg.norm(d, axis=1); d /= rad[:, None]; an = np.arctan2(d[:, 0], d[:, 2]); bins = np.linspace(-math.pi, math.pi, 73); need = np.zeros(72); y0, y1 = X[:, 1].min(), X[:, 1].max()
     for i in range(72):
         a = (bins[i] + bins[i + 1]) / 2; v = Vector((math.sin(a), 0, math.cos(a)))
@@ -331,7 +331,7 @@ for k, p in enumerate(prims):
     if J['materials'][p['material']]['name'] != 'skin' or 'TEXCOORD_0' in p['attributes']: continue
     m = Cloth(k); X = skin(m.P, m.W); N = normals(X, m.F); hid = np.zeros(len(X), bool)
     for t in sew.values():
-        hid |= under(X, N, t, m.W[:, arm].sum(1))
+        hid |= under(X, N, t, m.W[:, arm].sum(1), 0.045)
     keep = ~hid[m.F].all(1); print('skin under cloth', int((~keep).sum()), 'of', len(keep), flush=True); KEPT[k] = m.F[keep]
 blob = bytearray(); views, accs = [], []
 def view(b, **k):
