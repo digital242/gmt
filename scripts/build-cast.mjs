@@ -1,5 +1,6 @@
 // Builds every person in the game from MakeHuman's CC0 data. Usage: npm run cast [-- veer tara]
 // Needs a checkout of github.com/makehumancommunity/makehuman, with makehuman/data linked at assets-src/makehuman.
+// The people in the leather jacket and the green jersey (veer, veer_fit, veer_buff, raghu) get their clothes from scripts/blender/tailor.py afterwards: build them again there, or they stand in painted ones.
 // Output is one vertex-coloured, skinned GLB per character. No textures, and body surface hidden by clothes is removed.
 import fs from 'node:fs';
 import { Document, NodeIO } from '@gltf-transform/core';
@@ -214,6 +215,7 @@ export function buildCharacter(name, c) {
   });
 
   // ---------------------------------------------------------------- body: only what the clothes leave visible is written
+  if (process.env.DUMP) fs.writeFileSync(`${process.env.DUMP}/${name}.json`, JSON.stringify({ P: P.slice(0, 13380).map((p) => (p ? p.map((v) => +v.toFixed(5)) : [0, 0, 0])), F: groups.body.map((f) => [...f]), W: Array.from({ length: 13380 }, (_, i) => [...(weights[i] ?? [])]), t: { waist: t.waist, hip: t.hip, neck: t.neck, chest: t.chest, knee: t.knee, ankle: t.ankle, H } })); // the whole body, for the tailor
   const skin = srgb(c.skin), lip = srgb(c.lips ?? 0x8a4a3c), hairC = srgb(c.hair.color), h = c.hair;
   const BN = normals(P, groups.body), headIds = []; for (let i = 0; i < 13380; i++) if (region(i) === 'head') headIds.push(i);
   const lipIds = headIds.filter((i) => lipW[i] > 0.8), mouth = lipIds.reduce((s, i) => add(s, P[i], 1 / lipIds.length), [0, 0, 0]);
@@ -464,5 +466,6 @@ for (const [name, c] of Object.entries(CAST)) {
   if (only.length && !only.some((q) => q === name || (q.endsWith('*') && name.startsWith(q.slice(0, -1))))) continue;
   const { doc, tris } = buildCharacter(name, c), f = `public/models/${name}.glb`;
   await new NodeIO().write(f, doc);
+  if (/^(veer|raghu)(_fit|_buff)?$/.test(name)) console.log(`${name}: now scripts/blender/tailor.py`);
   console.log(name.padEnd(8), tris, 'tris', (fs.statSync(f).size / 1024).toFixed(0), 'KB');
 }

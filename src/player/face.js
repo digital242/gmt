@@ -51,7 +51,7 @@ function teeth(H) {
 }
 export const FACES = new Set();
 /** What is on somebody's mind: which movements, and how much of each. */
-export const MOODS = { calm: {}, warm: { smile: 0.3, squint: 0.15 }, happy: { smile: 0.62, squint: 0.35 }, sad: { sad: 0.6, up: 0.28, squint: 0.1 }, angry: { down: 0.85, snarl: 0.22, squint: 0.25 }, strain: { down: 1, grin: 0.35, squint: 0.5 }, hurt: { squint: 0.9, snarl: 0.55, down: 0.5 }, fear: { up: 0.95, oh: 0.25 }, ask: { up: 0.45 }, out: { blink: 1, aa: 0.08 }, stern: { down: 0.5, sad: 0.18 } };
+export const MOODS = { calm: { squint: 0.2, down: 0.08 }, warm: { smile: 0.3, squint: 0.25 }, happy: { smile: 0.62, squint: 0.35 }, sad: { sad: 0.6, up: 0.28, squint: 0.1 }, angry: { down: 0.85, snarl: 0.22, squint: 0.25 }, strain: { down: 1, grin: 0.35, squint: 0.5 }, hurt: { squint: 0.9, snarl: 0.55, down: 0.5 }, fear: { up: 0.95, oh: 0.25 }, ask: { up: 0.45 }, out: { blink: 1, aa: 0.08 }, stern: { down: 0.5, sad: 0.18 } };
 /** Which shape the mouth makes for a letter. */
 const SOUND = { a: ['aa', 0.42], e: ['ee', 0.6], i: ['ee', 0.5], y: ['ee', 0.4], o: ['oh', 0.55], u: ['oo', 0.55], w: ['oo', 0.65], r: ['oo', 0.25], m: ['mm', 0.9], b: ['mm', 0.9], p: ['mm', 0.9], f: ['mm', 0.45], v: ['mm', 0.45], l: ['aa', 0.2], t: ['ee', 0.25], s: ['ee', 0.35], n: ['ee', 0.2], d: ['aa', 0.16], k: ['aa', 0.2], g: ['aa', 0.22], h: ['aa', 0.22], c: ['ee', 0.25] };
 export class Face {

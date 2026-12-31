@@ -15,5 +15,5 @@ export function streetWear({ hero, shoes, top, belt, creases, jeans, chinos, lin
   };
   /** One white cloth for everything that is one colour, dyed as it is cut. */
   const dye = (g) => { const f = g.fabric; if (f?.kind !== 'plain') return g; const hue = f.base, mine = g.tint; return { ...g, fabric: { kind: 'plain', base: 0xffffff, weave: 0.3 }, tint: (p, q, t) => { const c = lin(hue); return mine ? mine(p, q, t).map((v, i) => v * c[i]) : c; } }; };
-  const out = {}; for (const [s, k] of [['', 0], ['_fit', 0.5], ['_buff', 1]]) { const h = hero(k); for (const [n, f] of Object.entries(LOOKS)) out[`wear_${n}${s}`] = { ...h, only: 'wear', buttons: null, stud: 0, face: { shape: h.face.shape }, beard: 0, hair: { ...h.hair, style: 'none' }, rings: [], kit: {}, garments: f().map(dye) }; } return out;
+  const out = {}; for (const [s, k] of [['', 0], ['_fit', 0.3], ['_buff', 0.58]]) { const h = hero(k); for (const [n, f] of Object.entries(LOOKS)) out[`wear_${n}${s}`] = { ...h, only: 'wear', buttons: null, stud: 0, face: { shape: h.face.shape }, beard: 0, hair: { ...h.hair, style: 'none' }, rings: [], kit: {}, garments: f().map(dye) }; } return out;
 }

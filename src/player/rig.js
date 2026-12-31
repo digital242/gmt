@@ -10,6 +10,7 @@ const NAMES = ['hips', ...Object.keys(PARENT)], m = new M(), m2 = new M(), e = n
 const frac = (v) => v - Math.floor(v);
 const basis = (d, pole, o) => { const p = pole.clone().addScaledVector(d, -pole.dot(d)).normalize(); return o.makeBasis(d, p, new V().crossVectors(d, p)); };
 
+const PRON = 1.0;
 export class Rig {
   constructor(root) {
     this.root = root; this.bone = {}; this.rest = {}; this.q = {}; this.from = {}; this.out = {};
@@ -33,14 +34,15 @@ export class Rig {
   aim(n, dir, pole, d0, p0) { basis(dir, pole, m).multiply(basis(d0, p0, m2).transpose()); this.q[n].setFromRotationMatrix(m).premultiply(this.modelQ(PARENT[n]).invert()); }
   leg(s, target, pitch = 0, out = 0.08) { const S = s === 'L' ? 1 : -1; this.reach('thigh' + s, 'shin' + s, target, new V(S * out, 0.1, 1), this.L1, this.L2, new V(0, -1, 0), new V(0, 0, 1)); this.q['foot' + s].setFromEuler(e.set(pitch, S * out, 0)).premultiply(this.modelQ('shin' + s).invert()); }
   arm(s, target, pole) { const S = s === 'L' ? 1 : -1; this.reach('upperArm' + s, 'foreArm' + s, target, pole, this.A1, this.A2, new V(S, 0, 0), new V(0, 0, -1)); }
-  hang(s, swing, out, bend, twist = 0) { const S = s === 'L' ? 1 : -1; this.set('upperArm' + s, swing, S * twist, -S * (1.42 - out)); this.set('foreArm' + s, 0, -S * bend, 0); this.set('hand' + s, 0, 0, -S * 0.08); this.set('fingers' + s, 0, 0, -S * (0.62 + bend * 0.5)); }
+  /** An arm left to itself: the palm turns to the thigh. */
+  hang(s, swing, out, bend, twist = 0) { const S = s === 'L' ? 1 : -1; this.set('upperArm' + s, swing, S * twist, -S * (1.42 - out)); this.set('foreArm' + s, PRON * 0.5, -S * bend, 0); this.set('hand' + s, PRON * 0.55, 0, -S * 0.08); this.set('fingers' + s, 0, 0, -S * (0.78 + bend * 0.5)); }
 
   // ------------------------------------------------------------------ poses
   stand(c) {
     const t = this.time, k = this.k, br = Math.sin(t * 1.5), sway = Math.sin(t * 0.45), drop = 0.012 * k + (c.crouch ?? 0) * 0.3 * k;
     this.hip.copy(this.rest.hips); this.hip.y -= drop - Math.min(0, this.footY.L, this.footY.R); this.hip.x += sway * 0.016 * k; this.set('hips', (c.crouch ?? 0) * 0.35, 0, sway * 0.02);
     this.set('spine', 0.02, 0, -sway * 0.025); this.set('chest', br * 0.013, this.look * 0.25, 0); this.set('neck', 0.02, this.look * 0.35, 0); this.set('head', -(c.crouch ?? 0) * 0.3 + Math.sin(t * 0.6) * 0.03, this.look * 0.4, 0);
-    for (const s of ['L', 'R']) { const S = s === 'L' ? 1 : -1; this.leg(s, new V(this.rest['thigh' + s].x + S * 0.03 * k, this.ankle + this.footY[s], (S * 0.05 - 0.01) * k), 0, 0.16); this.hang(s, 0.03 + S * 0.02, 0.1 + br * 0.008 + (c.crouch ?? 0) * 0.4, 0.22, 0.12); }
+    for (const s of ['L', 'R']) { const S = s === 'L' ? 1 : -1; this.leg(s, new V(this.rest['thigh' + s].x + S * 0.03 * k, this.ankle + this.footY[s], (S * 0.05 - 0.01) * k), 0, 0.16); this.hang(s, 0.03 + S * 0.02, 0.055 + br * 0.008 + (c.crouch ?? 0) * 0.4, 0.22, 0.12); }
   }
   /** One foot at p (0..1, from the moment its heel comes down). Walking: heel, flat, over the ball of the foot, a low swing with the knee in front, heel
    *  again. Running: flat almost at once, a long push, the heel up behind, the knee through, and a moment in which nothing touches the ground. */

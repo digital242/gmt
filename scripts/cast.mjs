@@ -118,7 +118,7 @@ function guard(k, { bone = 0xa65a3c, hood = 0x5e3226, mask = 0xd6b98e, ...more }
     { cover: false, fine: 1, fit: (p, r, t) => 0.021 + 0.004 * Math.sin((p[1] + Math.abs(p[0] + 0.03) * 0.75) / t.H * 260 + Math.sin(p[0] / t.H * 30)), fold: 0.002, fabric: { kind: 'plain', base: hood, weave: 0.34 }, tile: 0.09, shade: (p, r, t) => 0.82 + 0.24 * Math.sin((p[1] + Math.abs(p[0] + 0.03) * 0.75) / t.H * 260 + Math.sin(p[0] / t.H * 30)), field: (p, r, t) => { if (/head|foot|shin|thigh/.test(r)) return NO; if (arm.test(r)) return (0.16 - t.along(p, side(r))) * t.armLen; const y = p[1] - (t.chest + 0.082 * t.H), front = p[2] > t.mid(p[1]) + 0.01 * t.H; return min(t.neck + 0.03 * t.H - p[1], front ? y + Math.abs(p[0]) * 0.38 : y + 0.1 * t.H); } },
   ], rings: [] };
 }
-export const OUTFITS = Object.fromEntries([['', 0], ['_fit', 0.5], ['_buff', 1]].flatMap(([s, k]) => [[`veer_cloak${s}`, cloaked(k)], [`veer_guard${s}`, guard(k)]]));
+export const OUTFITS = Object.fromEntries([['', 0], ['_fit', 0.3], ['_buff', 0.58]].flatMap(([s, k]) => [[`veer_cloak${s}`, cloaked(k)], [`veer_guard${s}`, guard(k)]]));
 
 // ------------------------------------------------------------------ Viraj as a child
 const anklet = (r) => [{ bone: 'shinL', to: 'footL', at: 0.93, r, t: 0.0036, color: 0xd9a441 }], beads = (r) => [{ bone: 'foreArmR', to: 'handR', at: 0.9, r, t: 0.0038, count: 1, beads: 18, color: 0x0d0b0b }];
@@ -175,7 +175,7 @@ Object.assign(CAST, {
 });
 
 // ------------------------------------------------------------------ the same man after the gym: broader, sharper, better kept
-Object.assign(CAST, { veer_fit: hero(0.5), veer_buff: hero(1) });
+Object.assign(CAST, { veer_fit: hero(0.3), veer_buff: hero(0.58) });
 
 // ------------------------------------------------------------------ three women of the square, all grown up and with work of their own
 const jeans = (base) => bottom({ to: 0.0, waist: 0.0, fit: 0.0065, fold: 0.0014, fabric: { kind: 'denim', base, motif: base + 0x1a1c20 }, tile: 0.08, shade: creases(0.35) });
@@ -232,7 +232,7 @@ const buzz = { ...short, tufts: 240, length: 0.012, thick: 0.003, lift: 0.001 },
 Object.assign(CAST, {
   // Kartik, the best friend a man can have: broad, dark, bearded, a rugby shirt with its sleeves pushed up.
   raghu: him('kartik', { wide: 0.8, nose: 0.57, jaw: 1.06, chin: 0.02 }, { height: 1.83, muscle: ['maxmuscle', 0.55], weight: ['maxweight', 0.14], beard: 0.9, lips: 0x804a3c, iris: 0x1c100a, hair: { ...crop, ...dark, tip: 0x3a2c24, body: 0.5 }, detail: { 'head/head-square': 0.35, 'head/head-fat-decr': 0, 'chin/chin-width-incr': 0.35, 'nose/nose-width3-incr': 0.25 },
-    garments: [chinos(0xa8946c), belt(0x3a2416), top({ sleeve: 0.62, hem: 0.03, collar: 0.016, fit: 0.0125, fold: 0.0026, fabric: { kind: 'plain', base: 0xffffff, weave: 0.34 }, tile: 0.09, shade: creases(0.25), cuts: [(p, r, t) => 0.03 * t.H - Math.abs(p[1] - (t.chest - 0.02 * t.H)), (p, r, t) => (arm.test(r) ? 1 : p[1] - (t.neck - 0.006 * t.H))], part: (p, r, t) => (!arm.test(r) && p[1] > t.neck - 0.006 * t.H ? 2 : Math.abs(p[1] - (t.chest - 0.02 * t.H)) < 0.03 * t.H ? 1 : 0), tint: (p, q) => lin([0x1f4a3a, 0xe8dcc0, 0xe8dcc0][q]) }), trainer(0xefeae0)], rings: [watch(0x2a2a2e, 1.12), ...ringOf(0xb87a3a, 1.12)] }),
+    garments: [chinos(0xa8946c), top({ sleeve: 0.62, hem: 0.03, collar: 0.016, fit: 0.0125, fold: 0.0026, fabric: { kind: 'plain', base: 0xffffff, weave: 0.34 }, tile: 0.09, shade: creases(0.25), cuts: [(p, r, t) => 0.03 * t.H - Math.abs(p[1] - (t.chest - 0.02 * t.H)), (p, r, t) => (arm.test(r) ? 1 : p[1] - (t.neck - 0.006 * t.H))], part: (p, r, t) => (!arm.test(r) && p[1] > t.neck - 0.006 * t.H ? 2 : Math.abs(p[1] - (t.chest - 0.02 * t.H)) < 0.03 * t.H ? 1 : 0), tint: (p, q) => lin([0x1f4a3a, 0xe8dcc0, 0xe8dcc0][q]) }), trainer(0xefeae0)], rings: [watch(0x2a2a2e, 1.12), ...ringOf(0xb87a3a, 1.12)] }),
   raghu_boy: kid('kartik_kid', { ...tone('kartik'), height: 1.33, weight: ['maxweight', 0.2], hair: { ...buzz, tufts: 700, length: 0.02, thick: 0.007, color: 0x120d0b, tip: 0x2a201a }, chain: { color: 0xc8c4ba, drop: 0.07, out: 0.021 }, garments: [bottom({ to: 0.2, fit: 0.0155, fold: 0.003, waist: -0.02, fabric: flat(0x7a6a4c), tile: 0.1, shade: creases(0.35) }), tee(0x2f6a4a, 0.44, { fit: 0.0145, fabric: { kind: 'stripe', base: 0x2f6a4a, motif: 0xe8dcc0, accent: 0xe8dcc0 }, tile: 0.13 }), shoes({ upper: 0x2a2a30, sole: 0xe0d6c4, trim: 0xe0d6c4, top: 0.0, fit: 0.007 })] }),
   // Rahim, who raised him: a white beard, silver hair combed back, blue overalls that have met every engine in the town.
   iqbal: him('rahim', { wide: 0.76, nose: 0.56, jaw: 1.0, chin: 0.03 }, { age: { old: 0.7, young: 0.3 }, height: 1.75, weight: ['maxweight', 0.2], lips: 0x8a5a4a, beard: 1.15, goatee: 0.9, proud: 2.0, moustache: { w: 1.6, curl: 0.02, span: 1.1 }, hair: { ...slick, ...silver }, detail: { 'expression/units/caucasian/mouth-corner-puller': 0.35, 'nose/nose-hump-incr': 0.4 },
