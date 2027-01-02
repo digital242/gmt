@@ -11,7 +11,7 @@
 <div id="hud" hidden>
   <div id="goal"><b></b><span></span></div>
   <div id="nav" hidden><i></i><div><b></b><span></span></div></div>
-  <div id="status"><div><span>Covers</span><b id="whole">100%</b><em><i id="wholeBar"></i></em></div><div><span>Truck</span><b id="truckOk">100%</b><em><i id="truckBar"></i></em></div><div><span>Safety</span><b id="safety">100</b><em><i id="safetyBar"></i></em></div><div id="clockBox"><span>Time left</span><b id="left"></b></div><div><span>Money</span><b id="money"></b></div></div>
+  <div id="status"><div><span>Load</span><b id="whole">100%</b><em><i id="wholeBar"></i></em></div><div><span>Truck</span><b id="truckOk">100%</b><em><i id="truckBar"></i></em></div><div><span>Safety</span><b id="safety">100</b><em><i id="safetyBar"></i></em></div><div id="clockBox"><span>Time left</span><b id="left"></b></div><div><span>Money</span><b id="money"></b></div></div>
   <div id="dash"><div id="limit"></div><div id="kmh"><b>0</b><span>km/h</span></div></div>
   <canvas id="mini" width="220" height="220" aria-label="Small map"></canvas><div id="area"></div>
   <div id="parkbox" hidden><canvas width="180" height="220"></canvas><span></span></div>
@@ -20,6 +20,8 @@
   <button id="prompt" hidden><kbd>E</kbd><span></span></button>
   <div id="tie" hidden><p></p><div class="bar"><i class="green"></i><i class="needle"></i></div><small></small></div>
 </div>
+<div id="plan" hidden><canvas width="260" height="236" aria-label="The plan of the channel"></canvas><span>The plan. Yellow comes next</span></div>
+<div id="work" hidden></div>
 <div id="touch" hidden><button data-k="left" aria-label="Steer left">◀</button><button data-k="right" aria-label="Steer right">▶</button><button data-k="brake" aria-label="Brake and reverse">Brake</button><button data-k="gas" aria-label="Go">Go</button><button data-t="KeyC" aria-label="Camera">Camera</button><button data-t="KeyM" aria-label="Map">Map</button><button data-t="Escape" aria-label="Pause">II</button></div>
 <div id="panel" hidden><div id="card" role="dialog" aria-modal="true"></div></div>
 <div id="bigmap" hidden><canvas></canvas><div class="bar"><b>Mumbai and Navi Mumbai</b><span>© OpenStreetMap contributors</span><button>Close</button></div></div>

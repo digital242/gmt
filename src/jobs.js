@@ -1,4 +1,5 @@
 // The work: which orders there are, what happens to the covers on the way, and what is paid in the end. No drawing, no sound.
+import { CALLBACK } from './install.js';
 import { clamp } from './util.js';
 export const PER_PALLET = 10, BEST = { dist: 1.15, tall: 0.1 };
 const COVERS = [['round covers, 600 mm', 1], ['square covers, 450 mm', 0.9], ['covers, 600 x 450 mm', 1], ['drain gratings', 1.1], ['round covers, 1000 mm', 1.35]];
@@ -20,6 +21,10 @@ export function parked(p, yaw, bay, T) { const x = Math.abs(p.x - bay.x), z = Ma
 export function settle(job, { whole, left, park, backed, counted, safety, repair = 0 }) {
   const rows = [['Delivery', job.pay]], hurt = Math.round((job.pay * (100 - whole)) / 100 / 1.25), late = left < 0 ? Math.min(0.4, 0.1 + -left / 300) : 0; if (hurt > 0) rows.push([`Damage, ${Math.round(100 - whole)}%`, -hurt]); if (late) rows.push(['Late', -Math.round(job.pay * late)]); else if (left > 20) rows.push(['On time', Math.round(job.pay * 0.08)]); if (park >= 60) rows.push([backed ? 'Reversed in cleanly' : 'Parked cleanly', Math.round(job.pay * (backed ? 0.12 : 0.06) * (park / 100))]); if (!counted) rows.push(['Wrong count on the note', -60]); if (whole > 99.5) rows.push(['Not a scratch', Math.round(job.pay * 0.1)]); const safe = Math.round(rows.reduce((a, r) => a + r[1], 0) * (0.5 - safety / 200)); if (safe > 0) rows.push([`Safety rating ${Math.round(safety)}`, -safe]); if (repair) rows.push(['Repair of the truck', -repair]); return { rows, total: Math.max(0, rows.reduce((a, r) => a + r[1], 0)) };
 }
+/** A drain channel to bring and to lay. cells: how many pieces of a metre. */
+export function laying(stop, len, cells, T, scale = 3) { const pallets = Math.min(T.load, 4); return { fit: cells * 65, cells, to: stop, len, km: (len * scale) / 1000, what: 'drain channel pieces with gratings', pallets, covers: cells, urgent: false, time: Math.round((len / (5.2 + Math.min(2.6, len / 3500)) + 90) / 5) * 5, pay: Math.round((180 + len * 0.16 + pallets * 55 + (len * pallets) / 60) / 10) * 10 }; }
+/** The bill when the channel has been laid as well. */
+export function settleFit(job, trip, quality, faults) { const rows = [...settle(job, { ...trip, counted: true }).rows, [`Laying the channel, ${quality}%`, Math.round((job.fit * quality) / 100)]]; if (quality >= 95 && !faults) rows.push(['Not one mistake', Math.round(job.fit * 0.2)]); if (faults) rows.push([faults === 1 ? 'One thing to put right' : `${faults} things to put right`, -Math.round(job.fit * 0.08 * faults)]); if (quality < CALLBACK) rows.push(['Crew called back', -Math.round(job.fit * 0.4)]); return { rows, total: Math.max(0, rows.reduce((a, r) => a + r[1], 0)) }; }
 /** What Kavita at dispatch says, and when: after so many deliveries. The story begins here. */
 export const STORY = [
   ['Welcome, Arjun. I am Kavita, dispatch. Your first load is a short one. Tie it well, drive gently, and reverse into the bay if you can.', 'Ninety days to the monsoon. Every cover we deliver closes a hole before the water comes.'],

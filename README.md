@@ -54,3 +54,7 @@ HDR sky that also lights and reflects, soft shadows, ambient occlusion, light sh
 - Ground heights: Mapzen terrain tiles on AWS, https://github.com/tilezen/joerd/blob/master/docs/attribution.md
 - three.js, MIT.
 - Thermodrain's logo and cover photographs belong to Thermodrain.
+
+## Laying a drain channel
+
+A job of its own on the list of orders: bring the pieces, then lay them. The steps, the order and the numbers (326 mm channel, trench 200 mm wider, fall 1 mm per metre) are those of "Method of Installation" on frpmanholecover.com. They live in `src/install.js`, apart from the picture, so a correction is one line there; `src/sitework.js` shows them. Customers and sites (`SITES` in `src/map.js`) are made up. How firm the soil must be and how long the filling cures is not given in numbers, because the method does not give any.

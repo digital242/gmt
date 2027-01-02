@@ -1,6 +1,6 @@
 // Smoke, sparks, splinters of glass and dust; and the covers that jump off the truck.
 import * as THREE from 'three';
-import { many } from './models.js';
+import { geo, many } from './models.js';
 export class Effects {
   constructor(scene, n = 420) {
     this.n = n; this.list = []; const g = new THREE.BufferGeometry(); for (const [k, s] of [['position', 3], ['tone', 4], ['size', 1]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * s), s).setUsage(THREE.DynamicDrawUsage)); this.u = { uTall: { value: 600 }, uLight: { value: 1 } };
@@ -14,6 +14,8 @@ export class Effects {
     this.u.uTall.value = tall; const A = this.o.geometry.attributes; let k = 0; for (let i = this.list.length - 1; i >= 0; i--) { const q = this.list[i]; q.t += dt; if (q.t > q.life) { this.list.splice(i, 1); continue; } q.vy -= q.g * dt; if (!q.g) { q.vx *= 1 - dt * 1.3; q.vz *= 1 - dt * 1.3; } q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; const f = q.t / q.life, L = q.lit ? light : 1; A.position.setXYZ(k, q.x, q.y, q.z); A.tone.setXYZW(k, q.c[0] * L, q.c[1] * L, q.c[2] * L, q.a * (1 - f) * Math.min(1, f * 9 + 0.1)); A.size.setX(k, q.size * (1 + q.grow * f * 2)); k++; } this.o.geometry.setDrawRange(0, k); for (const n of ['position', 'tone', 'size']) A[n].needsUpdate = true;
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1); this.lids = this.lids.filter((q) => (q.t += dt) < 45); this.lids.forEach((q, i) => { if (!q.still) { q.vy -= 9.8 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; const y = q.floor(q.x, q.z, q.y + 0.6); if (q.y < y) { q.y = y; const hard = -q.vy; q.vy = hard > 1.2 ? hard * 0.28 : 0; q.vx *= 0.6; q.vz *= 0.6; q.w = q.w.map((w) => w * 0.45); if (hard > 1.2) this.clatter?.(hard, q); if (!q.vy) { q.r[0] *= 0.4; q.r[2] *= 0.4; if (Math.hypot(q.vx, q.vz) < 0.3) { q.still = true; q.r[0] = q.r[2] = 0; } } } for (let k = 0; k < 3; k++) q.r[k] += q.w[k] * dt; } this.pile.setMatrixAt(i, M.compose(P.set(q.x, q.y, q.z), Q.setFromEuler(E.set(...q.r)), S)); }); this.pile.count = this.lids.length; this.pile.instanceMatrix.needsUpdate = true;
   }
+  /** What lies about when the load is lost. */
+  lid(name) { this.pile.geometry = geo(name); }
   clear() { this.list.length = this.lids.length = 0; }
 }
 /** Bends a body where it was struck. at, way: in its own frame. */

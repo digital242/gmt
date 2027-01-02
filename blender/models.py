@@ -205,6 +205,60 @@ def yardgear():
     for i in range(7):
         for j in range(7): t.box(-.24 + i * .08, .062, -.24 + j * .08, .045, .012, .045, COVER2, .003)
     t.done()
+# ------------------------------------------------------------------ the drain channel: 326 mm wide, 300 high, a metre long, and what belongs to it
+CH = mat('channel grp', 0x8f979c, .55); CHI = mat('channel inside', 0x7b848a, .5); GRT = mat('grating grp', 0x4c545b, .7); SOILC = mat('fill concrete', 0xa9a59a, .95)
+ARMS = {'straight': 'FB', 'bend': 'BL', 'tee': 'FBL', 'cross': 'FBLR'}
+def arm(d, a, o, l, w):  # a box on the arm d: a from the middle outwards, o to the side of it, l long, w wide -> x, z, size x, size z
+    c = a + l / 2; return {'F': (o, c, w, l), 'B': (o, -c, w, l), 'L': (c, o, l, w), 'R': (-c, o, l, w)}[d]
+def channel():
+    W, H, T = .326, .3, .022; h = W / 2
+    for n, A in ARMS.items():
+        t = Thing('ch.' + n); f = Thing('ch.' + n + '.fill'); g = Thing('ch.' + n + '.grate'); t.box(0, -H + T / 2, 0, W, T, W, CHI, 0); g.box(0, -.022, 0, W - .06, .03, .03, GRT, .004)
+        for d in 'FBLR':
+            if d in A:
+                x, z, sx, sz = arm(d, h, 0, .5 - h, W); t.box(x, -H + T / 2, z, sx, T, sz, CHI, 0)
+                for q in (-1, 1):
+                    x, z, sx, sz = arm(d, h, q * (h - T / 2), .5 - h, T); t.box(x, -H / 2, z, sx, H, sz, CH, .003); x, z, sx, sz = arm(d, h, q * (h - T - .008), .5 - h, .016); t.box(x, -.05, z, sx, .02, sz, CH, .002); x, z, sx, sz = arm(d, .44, q * (h + .006), .05, .014); t.box(x, -H / 2, z, sx, H, sz, CH, .003); x, z, sx, sz = arm(d, h + .1, q * (h + .05), .4 - h, .1); f.box(x, -.18, z, sx, .36, sz, SOILC, 0); x, z, sx, sz = arm(d, h, q * (h - .045), .5 - h, .03); g.box(x, -.022, z, sx, .036, sz, GRT, .004)
+                for i in range(9):
+                    x, z, sx, sz = arm(d, h + .012 + i * .0375, 0, .016, W - .07); g.box(x, -.022, z, sx, .034, sz, GRT, .003)
+                for q in (-1, 0, 1): x, z, sx, sz = arm(d, h, q * .07, .5 - h, .014); g.box(x, -.026, z, sx, .026, sz, GRT, .002)
+            else:
+                x, z, sx, sz = arm(d, h - T, 0, T, W); t.box(x, -H / 2, z, sx, H, sz, CH, .003); x, z, sx, sz = arm(d, h, 0, .1, W + .2); f.box(x, -.18, z, sx, .36, sz, SOILC, 0)
+        for a, b in (('F', 'L'), ('F', 'R'), ('B', 'L'), ('B', 'R')):
+            x = (h + .05) * (1 if b == 'L' else -1); z = (h + .05) * (1 if a == 'F' else -1); f.box(x, -.18, z, .1, .36, .1, SOILC, 0)
+        for i in range(-3, 4): g.box(i * .037, -.022, 0, .014, .034, W - .07, GRT, .002)
+        t.done(); f.done(); g.done()
+    t = Thing('pallet.channel')
+    for x in (-.3, 0, .3): t.box(x, .05, 0, .09, .1, .66, WOOD2, .006)
+    for i in range(6): t.box(0, .11, -.29 + i * .116, .74, .022, .095, WOOD2, .004)
+    for y in range(2):
+        for x in (-.18, .18):
+            Y = .125 + y * .2; t.box(x, Y + .01, 0, .32, .02, .7, CHI, .003)
+            for q in (-1, 1): t.box(x + q * .15, Y + .1, 0, .02, .19, .7, CH, .004); t.box(x + q * .132, Y + .17, 0, .02, .014, .7, CH, .002)
+    for i in range(12): t.box(0, .55, -.3 + i * .054, .66, .026, .018, GRT, .003)
+    for x in (-.3, 0, .3): t.box(x, .55, 0, .02, .026, .66, GRT, .003)
+    t.done(); t = Thing('cone'); OR = mat('cone orange', 0xe8501c, .6); t.box(0, .015, 0, .36, .03, .36, OR, .01); t.tube(0, .33, 0, .035, .62, OR, 'y', 20, .13, .004); t.tube(0, .36, 0, .075, .1, WHITE, 'y', 20, .096, .002); t.done()
+    t = Thing('barrier')
+    for s in (-1, 1): t.box(s * .85, .5, 0, .05, 1.0, .05, STEEL, .01); t.box(s * .85, .03, 0, .07, .05, .6, STEEL, .01)
+    for y in (.62, .9):
+        for i in range(8): t.box(-.875 + i * .25, y, .03, .25, .16, .025, RED if i % 2 else WHITE, .003)
+    t.done()
+def digger():
+    t = Thing('compactor'); t.box(0, .05, 0, .42, .05, .6, STEEL, .02); t.box(0, .2, .02, .34, .22, .38, YELLOW, .03); t.tube(0, .38, .02, .1, .16, DARK, 'y', 18); t.pipe([(-.16, .2, -.18), (-.18, .95, -.72), (.18, .95, -.72), (.16, .2, -.18)], .018, DARK); t.done()
+    t = Thing('digger')
+    for s in (-1, 1):
+        t.side([(-.95, .1), (-1.1, .26), (-.95, .46), (.95, .46), (1.1, .26), (.95, .1)], .3, RUBBER, s * .62, .06, 3)
+        for i in range(5): t.tube(s * .78, .28, -.8 + i * .4, .13, .06, STEEL, 'x', 18)
+        for i in range(16): t.box(s * .62, .475, -.9 + i * .12, .32, .03, .05, RUBBER, .004)
+    t.box(0, .36, 0, .9, .2, 1.1, CHASSIS, .03); t.tube(0, .54, 0, .42, .12, STEEL, 'y', 28); t.shell([(-1.15, [(0, .62), (.5, .62), (.62, .74), (.6, 1.1), (.46, 1.24), (0, 1.27)]), (-.95, [(0, .6), (.6, .6), (.72, .72), (.72, 1.16), (.58, 1.32), (0, 1.35)]), (-.3, [(0, .6), (.6, .6), (.72, .72), (.72, 1.1), (.6, 1.2), (0, 1.22)]), (.55, [(0, .6), (.58, .6), (.7, .7), (.7, .84), (.6, .9), (0, .9)]), (.7, [(0, .62), (.5, .62), (.6, .7), (.6, .8), (.5, .86), (0, .86)])], lambda i, k: 0, [YELLOW], 2); t.box(0, 1.0, -1.17, .9, .3, .03, NAVY, .01)
+    for x in (.12, .68):
+        for z in (-.3, .58): t.pipe([(x, .85, z), (x, 2.2, z - .06)], .028, DARK)
+    t.box(.4, 2.24, .1, .72, .06, 1.06, YELLOW, .03, seg=3); t.box(.4, 1.6, .56, .5, 1.0, .015, GLASS, .004); t.box(.69, 1.6, .12, .015, 1.0, .74, GLASS, .004); t.box(.4, .98, -.06, .42, .14, .42, SEAT, .05, seg=3); t.box(.4, 1.3, -.26, .42, .55, .1, SEAT, .04)
+    HV = mat('safety vest', 0xf06a1c, .85, 0, 0, .05); SK = mat('skin', 0x8a5a3c, .6); t.ball(.4, 1.3, -.06, .2, HV, (.95, 1.35, .7)); t.ball(.4, 1.68, -.04, .105, SK, (1, 1.15, 1)); t.ball(.4, 1.72, -.04, .13, WHITE, (1, .9, 1.1), 18, True)
+    t.done(); t = Thing('digger.boom')  # it turns where it meets the machine: x -.22, y .8, z .6
+    t.side([(-.1, -.02), (.1, .7), (.85, 1.62), (1.35, 1.62), (1.4, 1.46), (.96, 1.4), (.35, .62), (.2, -.02)], .2, YELLOW, 0, .03); t.pipe([(0, .1, .18), (0, 1.05, .66)], .04, CHROME); t.done(); t = Thing('digger.arm'); t.side([(-.3, .12), (.06, .14), (.16, -.1), (.16, -1.15), (.02, -1.2), (-.06, -.1), (-.3, .0)], .15, YELLOW, 0, .02); t.side([(.1, -1.1), (.26, -1.16), (.3, -1.5), (.1, -1.72), (-.22, -1.66), (-.3, -1.5), (-.02, -1.52), (.06, -1.36)], .44, STEEL, 0, .012, 1)
+    for i in range(4): t.box(-.15 + i * .1, -1.58, -.3, .05, .05, .14, DARK, .008)
+    t.pipe([(0, .1, -.22), (0, -.7, -.12)], .03, CHROME); t.done()
 # ------------------------------------------------------------------ the famous places
 def places():
     ST = mat('basalt', 0xb89a6c, .9); DK = mat('basalt dark', 0x94774e, .9); HO = mat('hollow', 0x2c241c, 1); t = Thing('gateway'); 
@@ -250,7 +304,7 @@ def places():
     for s in (-1, 1): t.side([(-1.3, 0), (1.3, 0), (1.1, 1), (-1.1, 1)], .001, CO) if False else None; t.pipe([(s * .30, -.2, 0), (s * .34, .16, 0), (s * .03, .72, 0)], .034, CO, 12)
     t.tube(0, .85, 0, .032, .32, CO, 'y', 12, .04, .004); t.box(0, .155, 0, .68, .03, .05, CO, .006); t.done()
 want = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-for f in (tempo, truck, lambda: car('car', BODY, BODY), lambda: car('taxi', BLACKP, TAXIY, True), auto, bus, scooter, tanker, person, trees, yardgear, places): f()
+for f in (tempo, truck, lambda: car('car', BODY, BODY), lambda: car('taxi', BLACKP, TAXIY, True), auto, bus, scooter, tanker, person, trees, yardgear, channel, digger, places): f()
 # the same things again, light, for when they are far away
 for n, tris in (('car', 900), ('taxi', 900), ('auto', 800), ('bus', 800), ('scooter', 700), ('tanker', 900), ('person', 420), ('leg', 90), ('pallet', 320), ('lamp', 130), ('tank', 150)):
     a = bpy.data.objects[n]; me = a.data; have = sum(len(f.vertices) - 2 for f in me.polygons); o = bpy.data.objects.new(n + '.far', me.copy()); bpy.context.scene.collection.objects.link(o); d = o.modifiers.new('d', 'DECIMATE'); d.ratio = min(1, tris / have); dg = bpy.context.evaluated_depsgraph_get(); new = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); new.name = n + '.far'; o.modifiers.clear(); o.data = new

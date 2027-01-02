@@ -99,3 +99,21 @@ Old saved games will not open in the new game.
 ## Confirmed: people on the road
 
 People stay in the streets and always jump clear, at any speed. Nobody on foot can be hit. A driver who makes somebody jump and does not brake loses 10 points of safety rating (out of 100), and the rating sets the pay: all of it at 100, half at 0. Each delivery without a scare gives 5 points back.
+
+## Installation jobs
+
+**Job 1, drain channel: built.** The six steps from the company's website, then a water test that shows every mistake.
+
+**Job 2, manhole cover with frame: not built, waiting for approval.** The steps below are general practice that the owner passed on. The sources are about other makers' covers, so Thermodrain has to confirm each step and number before the game teaches it.
+
+1. Match cover and frame to the place by load class; check the clear opening and the seals.
+2. Clean the top of the chamber. Adjust the height with precast rings, brickwork or grouting mortar, never with hollow bricks or loose shims.
+3. Dampen the base lightly, so that it does not draw the water out of the mortar.
+4. Lay an even mortar bed without gaps (15 to 50 mm in the sources: *to be confirmed*).
+5. Centre the frame so that it rests on the chamber all round; press it down evenly; check with a level or a string line. No wood or metal stays under it.
+6. Pack mortar or concrete round the flange and into the keying holes.
+7. Finish the surface flush with the road, or falling slightly for the water.
+8. Clean the rim, lower the cover, lock it, check for rattle.
+9. Let it cure before traffic (24 to 72 hours in the sources: *to be confirmed*).
+
+Mistakes that come back later: a thin or patchy bed rocks and rattles; a frame wider than its support cracks; a road opened too early breaks the bed.

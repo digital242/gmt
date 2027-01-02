@@ -24,7 +24,7 @@ export function makeTruck(id) {
   const cargo = new THREE.Group(); body.add(cargo); return { root, body, wheels, lamps, cargo, inside, steer, shell };
 }
 /** Ten covers on a pallet, with the owner's own photograph on top. */
-export function pallet(covers) { const g = new THREE.Group(); g.add(piece('pallet')); const t = new THREE.Mesh(new THREE.PlaneGeometry(0.59, 0.59).rotateX(-Math.PI / 2), covers), uv = t.geometry.attributes.uv; for (let i = 0; i < 4; i++) uv.setXY(i, uv.getX(i) * 0.25, 0.5 + uv.getY(i) * 0.5); t.position.y = 0.479; t.receiveShadow = true; g.add(t); return g; }
+export function pallet(covers, kind = 'pallet') { const g = new THREE.Group(); g.add(piece(kind)); if (kind !== 'pallet') return g; const t = new THREE.Mesh(new THREE.PlaneGeometry(0.59, 0.59).rotateX(-Math.PI / 2), covers), uv = t.geometry.attributes.uv; for (let i = 0; i < 4; i++) uv.setXY(i, uv.getX(i) * 0.25, 0.5 + uv.getY(i) * 0.5); t.position.y = 0.479; t.receiveShadow = true; g.add(t); return g; }
 /** Where the n-th pallet stands on the bed. */
 export function seatOf(T, n) { const [b0, b1, h] = T.bed, per = 2, rows = Math.ceil(T.load / per), gap = (b1 - b0 - 0.2) / rows, k = T.load % 2 && n === T.load - 1; return { x: k ? 0 : (n % per ? -1 : 1) * 0.38, y: h, z: b1 - 0.12 - gap * (Math.floor(n / per) + 0.5) }; }
 const ROPE = new THREE.MeshStandardMaterial({ color: 0xe0701a, roughness: 0.9 });
