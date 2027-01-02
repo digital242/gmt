@@ -1,6 +1,5 @@
 node_modules
 dist
-assets-src/*
-!assets-src/README.md
-!assets-src/*-face.jpg
-tests/shots
+map-source/check.png
+blender/*.blend1
+__pycache__

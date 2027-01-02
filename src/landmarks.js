@@ -1,0 +1,13 @@
+// The places everybody knows, modelled in Blender: the cables of the sea link, the Gateway, and the great old railway station.
+import * as THREE from 'three';
+import { piece } from './models.js';
+/** Somewhere free near here: on land, and m metres from any road. */
+function room(map, p, m) { for (let r = 0; r < 340; r += 8) for (let a = 0; a < 6.28; a += 0.5) { const x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; if (map.dry(x, z, m + 4) && map.free(x, z, m) && map.free(x + m * 0.6, z, 2) && map.free(x - m * 0.6, z, 2)) return { x, z }; if (!r) break; } return null; }
+export function landmarks(scene, world, map) {
+  const out = [];
+  // two towers over the Bandra channel, one over the Worli channel; each holds up the road on both sides of it
+  for (const [lat, lon, H] of [[19.0353, 72.8163, 44], [19.0238, 72.8157, 30]]) { const q = map.at(lat, lon), n = map.nearest(q.x, q.z, 500, (e) => /Sea Link/.test(e.name)); if (!n) continue; const yaw = Math.atan2(n.tx, n.tz), c = Math.cos(yaw), d = Math.sin(yaw), P = (x, y, z) => new THREE.Vector3(n.x + x * c + z * d, y, n.z - x * d + z * c), o = piece('pylon'); o.scale.set(44, H, 40); o.position.set(n.x, n.y, n.z); o.rotation.y = yaw; scene.add(o);
+    const span = H * 1.9, N = Math.round(H / 4), R = []; for (let i = 1; i <= N; i++) for (const k of [-1, 1]) for (const a of [-1, 1]) R.push([P(a * 0.6, n.y + H * (0.74 + 0.24 * (i / N)), 0), P(a * 10.5, n.y + 0.6, k * (span * i) / N)]); const g = new THREE.CylinderGeometry(0.09, 0.09, 1, 6), C = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0xeceae2, roughness: 0.5 }), R.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0); R.forEach(([a, b], i) => { const v = b.clone().sub(a), l = v.length(); C.setMatrixAt(i, M.compose(a.clone().addScaledVector(v, 0.5), Q.setFromUnitVectors(up, v.divideScalar(l)), new THREE.Vector3(1, l, 1))); }); C.castShadow = true; C.computeBoundingSphere(); scene.add(C); out.push(['Sea link', n.x, n.z]); }
+  for (const [name, model, at, m, yaw, W, D] of [['Gateway of India', 'gateway', [18.922, 72.8346], 13, 0.3, 0, 0], ['CSMT', 'csmt', [18.9402, 72.8352], 17, -0.5, 31, 15]]) { const p = room(map, map.at(...at), m); if (!p) continue; const y = Math.max(0, map.height(p.x, p.z)), o = piece(model); o.position.set(p.x, y, p.z); o.rotation.y = yaw; scene.add(o); if (W) world.solid({ x: p.x, z: p.z, yaw, w: W, d: D, h: 18, y }); else for (const s of [-1, 1]) world.solid({ x: p.x + Math.cos(yaw) * 10 * s, z: p.z - Math.sin(yaw) * 10 * s, yaw, w: 11, d: 7, h: 14, y }); out.push([name, p.x, p.z]); }
+  return out;
+}

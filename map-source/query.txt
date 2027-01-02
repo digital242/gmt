@@ -1,0 +1,14 @@
+[out:json][timeout:170][maxsize:600000000][bbox:18.86,72.765,19.305,73.205];
+(
+ way[highway~"^(motorway|trunk|primary|secondary|tertiary)(_link)?$"];
+ way[highway=unclassified](18.895,73.115,18.955,73.18);
+ way[natural=coastline];
+ way[natural~"^(water|wood|scrub|wetland|beach)$"]; relation[natural~"^(water|wood|wetland|beach)$"];
+ way[waterway=riverbank]; way[landuse~"^(forest|industrial)$"]; relation[landuse=forest];
+ way[leisure~"^(park|golf_course|nature_reserve)$"]; relation[leisure~"^(park|nature_reserve)$"]; relation[boundary=national_park];
+ way[aeroway~"^(aerodrome|runway|taxiway)$"]; relation[aeroway=aerodrome];
+ way[railway=rail][!service];
+ node[place~"^(city|town|suburb|neighbourhood|quarter|village)$"];
+ node[railway=station]; node[tourism=attraction][name];
+);
+out geom;

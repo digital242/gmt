@@ -1,0 +1,8 @@
+# The sky over Mumbai at four heights of the sun, worked out by Blender from real air, haze and ozone, as HDR panoramas without the sun itself.
+import bpy, os, math
+bpy.ops.wm.read_factory_settings(use_empty=True); import addon_utils; addon_utils.enable('cycles'); s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.samples = 16; s.view_settings.view_transform = 'Raw'
+c = bpy.data.cameras.new('c'); c.type = 'PANO'; c.panorama_type = 'EQUIRECTANGULAR'; o = bpy.data.objects.new('c', c); s.collection.objects.link(o); o.rotation_euler = (math.pi / 2, 0, 0); s.camera = o
+w = bpy.data.worlds.new('w'); w.use_nodes = True; s.world = w; n = w.node_tree.nodes.new('ShaderNodeTexSky'); n.sky_type = 'MULTIPLE_SCATTERING'; n.sun_disc = False; n.altitude = 10; n.air_density = 1; n.aerosol_density = 2.2; n.ozone_density = 1; w.node_tree.links.new(n.outputs[0], w.node_tree.nodes['Background'].inputs[0]); s.render.resolution_x, s.render.resolution_y = 768, 384; s.render.image_settings.file_format = 'HDR'; out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'sky'); os.makedirs(out, exist_ok=True)
+import numpy as np
+for k, e in enumerate((1, 10, 32, 62)):
+    n.sun_elevation = math.radians(e); n.sun_rotation = 0; f = os.path.join(out, f'sky{k}.hdr'); s.render.filepath = f; bpy.ops.render.render(write_still=True); i = bpy.data.images.load(f); a = np.empty(len(i.pixels), 'f'); i.pixels.foreach_get(a); a = a.reshape(384, 768, 4); up = a[192:, :, :3]; print('SKY', e, 'mean', up.mean((0, 1)).round(3), 'max', up.max().round(2), 'brightest column', int(up.sum((0, 2)).argmax()), os.path.getsize(f) // 1024, 'KB')
