@@ -117,3 +117,7 @@ People stay in the streets and always jump clear, at any speed. Nobody on foot c
 9. Let it cure before traffic (24 to 72 hours in the sources: *to be confirmed*).
 
 Mistakes that come back later: a thin or patchy bed rocks and rattles; a frame wider than its support cracks; a road opened too early breaks the bed.
+
+## Names
+
+Cities, areas, roads and stations carry only their real names, as they are in OpenStreetMap. No invented societies, schools, markets or streets. People in the story stay fictional.
